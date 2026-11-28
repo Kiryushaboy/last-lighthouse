@@ -370,7 +370,7 @@ func _spawn_boss() -> void:
 	boss.beam = beam
 	boss.projectile_container = enemy_projectiles
 	# Босс крепчает от главы к главе медленнее мелочи, чтобы бой не затягивался.
-	boss.max_hp = int(boss.max_hp * pow(night.hp, 0.7))
+	boss.max_hp = int(boss.max_hp * pow(night.hp, 0.55))
 	if endless:
 		boss.max_hp = int(boss.max_hp * (1.0 + elapsed / 400.0))  # каждый следующий спрут крепче
 	boss.killed.connect(_on_boss_killed)
