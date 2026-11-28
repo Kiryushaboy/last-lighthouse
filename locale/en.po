@@ -75,8 +75,8 @@ msgstr "Harpoons at the nearest enemy. Simple and reliable."
 msgid "Механик"
 msgstr "Mechanic"
 
-msgid "Молния: бьёт мгновенно и перескакивает ещё на двух врагов рядом."
-msgstr "Lightning: strikes instantly and jumps to two more enemies nearby."
+msgid "Молния: бьёт мгновенно и перескакивает ещё на двух врагов рядом, а одинокую цель бьёт дважды."
+msgstr "Lightning: strikes instantly and jumps to two more enemies nearby; a lone target is struck twice."
 
 msgid "Ведьма"
 msgstr "Witch"

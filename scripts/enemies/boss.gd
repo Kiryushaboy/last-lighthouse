@@ -1,6 +1,6 @@
 class_name Boss
 extends Enemy
-## Босс главы. Приходит на 4:30 последней ночи главы, победа над ним — рассвет.
+## Босс главы. Приходит на 2:30 последней ночи главы, победа над ним — рассвет.
 ## Атаки, все с предупреждением, чтобы их можно было избежать:
 ## 1. Залп чернил по кругу (сначала босс сжимается и мигает).
 ## 2. Удар: красный круг под игроком, через 1,2 с — удар по кругу.
@@ -14,35 +14,35 @@ const INK_SCENE := preload("res://scenes/enemies/ink.tscn")
 ## Боссы по главам. hp — базовое, дальше умножается на сложность ночи.
 const KINDS := {
 	"crab_king": {"title": "Краб-король", "subtitle": "Хозяин старого причала", "texture": "res://art/sprites/boss_crab.svg",
-		"color": Color(0.95, 0.35, 0.25), "hp": 260, "speed": 62.0, "barrage_count": 10, "barrage_every": 7.0,
+		"color": Color(0.95, 0.35, 0.25), "hp": 180, "speed": 62.0, "barrage_count": 7, "barrage_every": 9.1,
 		"slam_every": 4.0, "slam_radius": 120.0, "summon": "crab", "summon_count": 5, "summon_every": 9.0},
 	"octopus": {"title": "Спрут из тумана", "subtitle": "Поднимается из глубин", "texture": "res://art/sprites/boss.svg",
-		"color": Color(0.8, 0.25, 0.45), "hp": 300, "speed": 55.0, "barrage_count": 14, "barrage_every": 6.0,
+		"color": Color(0.8, 0.25, 0.45), "hp": 210, "speed": 55.0, "barrage_count": 10, "barrage_every": 7.8,
 		"slam_every": 4.5, "slam_radius": 110.0, "summon": "", "summon_count": 0, "summon_every": 0.0},
 	"serpent": {"title": "Морской змей", "subtitle": "Приходит вместе с бурей", "texture": "res://art/sprites/boss_serpent.svg",
-		"color": Color(0.2, 0.8, 0.6), "hp": 340, "speed": 95.0, "barrage_count": 12, "barrage_every": 5.0,
+		"color": Color(0.2, 0.8, 0.6), "hp": 240, "speed": 95.0, "barrage_count": 8, "barrage_every": 6.5,
 		"slam_every": 5.5, "slam_radius": 100.0, "summon": "eel", "summon_count": 4, "summon_every": 10.0},
 	"whale": {"title": "Ледяной кит", "subtitle": "Лёд трещит под его спиной", "texture": "res://art/sprites/boss_whale.svg",
-		"color": Color(0.55, 0.8, 0.95), "hp": 460, "speed": 42.0, "barrage_count": 20, "barrage_every": 6.5,
+		"color": Color(0.55, 0.8, 0.95), "hp": 320, "speed": 42.0, "barrage_count": 14, "barrage_every": 8.5,
 		"slam_every": 3.2, "slam_radius": 150.0, "summon": "narwhal", "summon_count": 2, "summon_every": 12.0},
 	"kraken": {"title": "Кракен", "subtitle": "Хозяин бездны", "texture": "res://art/sprites/boss_kraken.svg",
-		"color": Color(0.6, 0.35, 1.0), "hp": 520, "speed": 60.0, "barrage_count": 18, "barrage_every": 4.5,
+		"color": Color(0.6, 0.35, 1.0), "hp": 360, "speed": 60.0, "barrage_count": 13, "barrage_every": 5.9,
 		"slam_every": 3.0, "slam_radius": 125.0, "summon": "angler", "summon_count": 4, "summon_every": 9.0},
 	"jelly_queen": {"title": "Королева медуз", "subtitle": "Риф светится от её свиты", "texture": "res://art/sprites/boss_jelly.svg",
-		"color": Color(1.0, 0.5, 0.75), "hp": 520, "speed": 58.0, "barrage_count": 16, "barrage_every": 5.0,
+		"color": Color(1.0, 0.5, 0.75), "hp": 360, "speed": 58.0, "barrage_count": 11, "barrage_every": 6.5,
 		"slam_every": 3.6, "slam_radius": 120.0, "summon": "jellyfish", "summon_count": 6, "summon_every": 8.0},
 	"ghost_ship": {"title": "Летучий голландец", "subtitle": "Корабль, который не тонет", "texture": "res://art/sprites/boss_ship.svg",
-		"color": Color(0.4, 0.95, 0.78), "hp": 540, "speed": 80.0, "barrage_count": 22, "barrage_every": 4.5,
+		"color": Color(0.4, 0.95, 0.78), "hp": 380, "speed": 80.0, "barrage_count": 15, "barrage_every": 5.9,
 		"slam_every": 4.0, "slam_radius": 115.0, "summon": "ghost", "summon_count": 4, "summon_every": 9.0},
 	"lava_turtle": {"title": "Огненная черепаха", "subtitle": "На её спине дремлет вулкан", "texture": "res://art/sprites/boss_turtle.svg",
-		"color": Color(1.0, 0.5, 0.15), "hp": 600, "speed": 40.0, "barrage_count": 24, "barrage_every": 5.5,
+		"color": Color(1.0, 0.5, 0.15), "hp": 420, "speed": 40.0, "barrage_count": 17, "barrage_every": 7.2,
 		"slam_every": 2.6, "slam_radius": 165.0, "summon": "ember", "summon_count": 2, "summon_every": 11.0},
 	"hydra": {"title": "Гидра", "subtitle": "Три головы и ни капли жалости", "texture": "res://art/sprites/boss_hydra.svg",
-		"color": Color(0.65, 0.85, 0.25), "hp": 620, "speed": 66.0, "barrage_count": 18, "barrage_every": 3.6,
-		"slam_every": 3.0, "slam_radius": 125.0, "summon": "leech", "summon_count": 8, "summon_every": 7.0},
+		"color": Color(0.65, 0.85, 0.25), "hp": 430, "speed": 66.0, "barrage_count": 13, "barrage_every": 4.7,
+		"slam_every": 3.0, "slam_radius": 125.0, "summon": "leech", "summon_count": 5, "summon_every": 9.0},
 	"leviathan": {"title": "Левиафан", "subtitle": "Сердце вечной бури", "texture": "res://art/sprites/boss_leviathan.svg",
-		"color": Color(0.4, 0.6, 1.0), "hp": 700, "speed": 72.0, "barrage_count": 24, "barrage_every": 3.8,
-		"slam_every": 2.6, "slam_radius": 140.0, "summon": "wisp", "summon_count": 5, "summon_every": 8.0},
+		"color": Color(0.4, 0.6, 1.0), "hp": 490, "speed": 72.0, "barrage_count": 17, "barrage_every": 4.9,
+		"slam_every": 2.6, "slam_radius": 140.0, "summon": "wisp", "summon_count": 4, "summon_every": 9.0},
 }
 
 const BARRAGE_WARN := 0.8
@@ -136,7 +136,7 @@ func _fire_barrage() -> void:
 	for i in barrage_count:
 		var ink := INK_SCENE.instantiate() as Ink
 		ink.direction = Vector2.RIGHT.rotated(offset + TAU * i / barrage_count)
-		ink.speed = 220.0
+		ink.speed = 170.0  # между кляксами залпа можно проскользнуть
 		projectile_container.add_child(ink)
 		ink.global_position = global_position
 

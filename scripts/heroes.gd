@@ -8,7 +8,7 @@ const LIST := [
 		"hp": 5, "speed": 260.0, "damage": 1, "interval": 0.45, "pierce": 0,
 		"tint": Color(1, 1, 1), "neon": Color(1.0, 0.75, 0.3)},
 	{"id": "mechanic", "sprite": "res://art/sprites/mechanic.svg", "title": "Механик", "weapon": "lightning", "cost": 1000,
-		"desc": "Молния: бьёт мгновенно и перескакивает ещё на двух врагов рядом.",
+		"desc": "Молния: бьёт мгновенно и перескакивает ещё на двух врагов рядом, а одинокую цель бьёт дважды.",
 		"hp": 5, "speed": 260.0, "damage": 1, "interval": 0.6, "pierce": 0,
 		"tint": Color(1, 1, 1), "neon": Color(0.5, 0.8, 1.0)},
 	{"id": "witch", "sprite": "res://art/sprites/witch.svg", "title": "Ведьма", "weapon": "bats", "cost": 2500,

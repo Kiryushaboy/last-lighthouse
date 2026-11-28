@@ -5,10 +5,10 @@ extends Enemy
 const INK_SCENE := preload("res://scenes/enemies/ink.tscn")
 
 @export var keep_distance := 320.0
-@export var shoot_interval := 2.5
+@export var shoot_interval := 3.5
 
 var projectile_container: Node
-var _cooldown := 1.5
+var _cooldown := 2.0
 
 
 func _move(delta: float, current_speed: float) -> void:
