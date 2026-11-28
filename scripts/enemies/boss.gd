@@ -35,13 +35,13 @@ const KINDS := {
 		"color": Color(0.4, 0.95, 0.78), "hp": 380, "speed": 80.0, "barrage_count": 15, "barrage_every": 5.9,
 		"slam_every": 4.0, "slam_radius": 115.0, "summon": "ghost", "summon_count": 4, "summon_every": 9.0},
 	"lava_turtle": {"title": "Огненная черепаха", "subtitle": "На её спине дремлет вулкан", "texture": "res://art/sprites/boss_turtle.svg",
-		"color": Color(1.0, 0.5, 0.15), "hp": 420, "speed": 40.0, "barrage_count": 17, "barrage_every": 7.2,
-		"slam_every": 2.6, "slam_radius": 165.0, "summon": "ember", "summon_count": 2, "summon_every": 11.0},
+		"color": Color(1.0, 0.5, 0.15), "hp": 300, "speed": 40.0, "barrage_count": 17, "barrage_every": 7.2,
+		"slam_every": 3.4, "slam_radius": 150.0, "summon": "ember", "summon_count": 2, "summon_every": 11.0},
 	"hydra": {"title": "Гидра", "subtitle": "Три головы и ни капли жалости", "texture": "res://art/sprites/boss_hydra.svg",
-		"color": Color(0.65, 0.85, 0.25), "hp": 430, "speed": 66.0, "barrage_count": 13, "barrage_every": 4.7,
+		"color": Color(0.65, 0.85, 0.25), "hp": 370, "speed": 66.0, "barrage_count": 13, "barrage_every": 4.7,
 		"slam_every": 3.0, "slam_radius": 125.0, "summon": "leech", "summon_count": 5, "summon_every": 9.0},
 	"leviathan": {"title": "Левиафан", "subtitle": "Сердце вечной бури", "texture": "res://art/sprites/boss_leviathan.svg",
-		"color": Color(0.4, 0.6, 1.0), "hp": 490, "speed": 72.0, "barrage_count": 17, "barrage_every": 4.9,
+		"color": Color(0.4, 0.6, 1.0), "hp": 410, "speed": 72.0, "barrage_count": 17, "barrage_every": 4.9,
 		"slam_every": 2.6, "slam_radius": 140.0, "summon": "wisp", "summon_count": 4, "summon_every": 9.0},
 }
 
