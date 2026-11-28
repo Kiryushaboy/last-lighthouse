@@ -1,0 +1,216 @@
+extends Node
+## Причины зайти завтра. Автозагрузка «Daily».
+##
+## 1. Задания дня: три задания (лёгкое, среднее, трудное), каждый день новые. За каждое — ракушки,
+##    за все три — ещё BONUS. Ход считается по итогам ночей (main.gd зовёт report()).
+## 2. Серия входов: календарь на 7 дней. Каждый день можно забрать награду; пропустил день —
+##    серия начинается с первого. После седьмого дня круг идёт заново.
+## День меняется в полночь по часам телефона. Всё хранится в SaveData.daily.
+
+signal changed
+
+## Награды серии входов по дням, в ракушках. За неделю 430.
+const STREAK := [20, 30, 40, 50, 60, 80, 150]
+## Награда за все три задания дня.
+const BONUS := 40
+## Награды растут с главой, до которой дошёл игрок: +10% за главу (как и цены мастерской).
+const CHAPTER_GROWTH := 0.1
+
+## Задания: вид, цель, награда. Одна ночь — это около 250–400 врагов, 60–110 ракушек, 8–10 улучшений.
+## Виды: play — сыграть ночей, wins — выиграть, kills — враги, beam_kills — враги в луче,
+## shells — ракушки за ночи, levels — улучшения, clean — победы с потерей не больше 2 сердец.
+const POOL := [
+	# Лёгкие: хватает одной-двух ночей.
+	[["play", 2, 20], ["kills", 250, 20], ["levels", 12, 20], ["shells", 80, 20]],
+	# Средние: две-три ночи.
+	[["wins", 2, 30], ["kills", 600, 30], ["beam_kills", 80, 30], ["shells", 200, 30]],
+	# Трудные: три ночи или чистая игра.
+	[["wins", 3, 40], ["kills", 1000, 40], ["clean", 2, 40], ["levels", 30, 40]],
+]
+
+const TEXT := {
+	"play": "Сыграть %d ночи",
+	"wins": "Выиграть %d ночи",
+	"kills": "Победить %d врагов",
+	"beam_kills": "Победить %d врагов в луче маяка",
+	"shells": "Собрать %d ракушек за ночи",
+	"levels": "Взять %d улучшений",
+	"clean": "Выиграть %d ночи, потеряв не больше 2 сердец",
+}
+
+
+func _state() -> Dictionary:
+	return SaveData.daily
+
+
+## Номер сегодняшнего дня (дней с 1970 года по часам телефона). Тестовый режим может сдвигать день вперёд.
+func day() -> int:
+	var bias: int = Time.get_time_zone_from_system().bias * 60
+	return int(floor((Time.get_unix_time_from_system() + bias) / 86400.0)) + int(_state().get("offset", 0))
+
+
+## Сегодняшняя дата строкой ГГГГ-ММ-ДД (для сундука дня).
+func today() -> String:
+	return Time.get_date_string_from_unix_time(day() * 86400)
+
+
+## Сколько секунд до новых заданий.
+func seconds_to_reset() -> int:
+	var bias: int = Time.get_time_zone_from_system().bias * 60
+	return 86400 - posmod(int(Time.get_unix_time_from_system()) + bias, 86400)
+
+
+# --- Задания дня ---------------------------------------------------------
+
+## Три задания на сегодня: [{kind, goal, reward, progress, claimed}]. Новый день — новые задания.
+func quests() -> Array:
+	var s := _state()
+	if s.get("day", -1) != day() or not s.has("quests"):
+		s["day"] = day()
+		s["quests"] = _roll(day())
+		s["bonus"] = false
+		SaveData.save_daily()
+	return s["quests"]
+
+
+## Набор заданий дня: по одному из каждой группы, виды не повторяются. У всех игроков в один день одинаковый.
+func _roll(for_day: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(for_day)
+	var mult := 1.0 + CHAPTER_GROWTH * maxi(Nights.CHAPTERS.find(Nights.progress_chapter()), 0)
+	var out := []
+	var used := []
+	for tier: Array in POOL:
+		var options := tier.filter(func(q: Array) -> bool: return not q[0] in used)
+		var q: Array = options[rng.randi() % options.size()]
+		used.append(q[0])
+		# Награда округляется до 5, чтобы числа были ровными.
+		out.append({"kind": q[0], "goal": q[1], "reward": int(round(q[2] * mult / 5.0)) * 5, "progress": 0, "claimed": false})
+	return out
+
+
+func quest_text(q: Dictionary) -> String:
+	return Lang.t(TEXT[q.kind]) % q.goal
+
+
+func quest_done(q: Dictionary) -> bool:
+	return q.progress >= q.goal
+
+
+## Итог ночи: {kills, beam_kills, shells, levels, won, hits}. Возвращает тексты заданий, выполненных этой ночью.
+func report(run: Dictionary) -> Array:
+	var gain := {
+		"play": 1,
+		"wins": 1 if run.get("won", false) else 0,
+		"kills": run.get("kills", 0),
+		"beam_kills": run.get("beam_kills", 0),
+		"shells": run.get("shells", 0),
+		"levels": run.get("levels", 0),
+		"clean": 1 if run.get("won", false) and run.get("hits", 99) <= Nights.MAX_HITS_FOR_STAR else 0,
+	}
+	var finished := []
+	for q: Dictionary in quests():
+		if quest_done(q):
+			continue
+		q.progress = mini(q.progress + int(gain.get(q.kind, 0)), q.goal)
+		if quest_done(q):
+			finished.append(quest_text(q))
+	SaveData.save_daily()
+	changed.emit()
+	return finished
+
+
+## Забрать награду за задание. Возвращает, сколько ракушек выдано (0 — нечего забирать).
+func claim_quest(index: int) -> int:
+	var q: Dictionary = quests()[index]
+	if q.claimed or not quest_done(q):
+		return 0
+	q.claimed = true
+	return _give(q.reward)
+
+
+func bonus_amount() -> int:
+	var mult := 1.0 + CHAPTER_GROWTH * maxi(Nights.CHAPTERS.find(Nights.progress_chapter()), 0)
+	return int(round(BONUS * mult / 5.0)) * 5
+
+
+func bonus_claimed() -> bool:
+	quests()
+	return _state().get("bonus", false)
+
+
+## Все три задания выполнены, а награда за это ещё не забрана?
+func bonus_ready() -> bool:
+	return not bonus_claimed() and quests().all(func(q: Dictionary) -> bool: return quest_done(q))
+
+
+func claim_bonus() -> int:
+	if not bonus_ready():
+		return 0
+	_state()["bonus"] = true
+	return _give(bonus_amount())
+
+
+# --- Серия входов --------------------------------------------------------
+
+## Сколько дней подряд уже забрано в текущей серии (пропуск дня обнуляет).
+func streak() -> int:
+	var s := _state()
+	if day() - int(s.get("streak_day", -10)) > 1:
+		return 0
+	return int(s.get("streak", 0))
+
+
+## Награду за сегодня ещё не забирали?
+func streak_ready() -> bool:
+	return day() > int(_state().get("streak_day", -10))
+
+
+## Сколько клеток календаря (0..7) закрашено как забранные.
+func streak_filled() -> int:
+	var n := streak()
+	if n > 0 and n % STREAK.size() == 0 and not streak_ready():
+		return STREAK.size()
+	return n % STREAK.size()
+
+
+## Сколько ракушек за день календаря (0..6).
+func streak_reward(index: int) -> int:
+	return STREAK[index % STREAK.size()]
+
+
+func claim_streak() -> int:
+	if not streak_ready():
+		return 0
+	var n := streak()
+	var s := _state()
+	s["streak"] = n + 1
+	s["streak_day"] = day()
+	return _give(streak_reward(n))
+
+
+# --- Общее ---------------------------------------------------------------
+
+## Сколько наград сейчас можно забрать (для метки на кнопке меню).
+func pending() -> int:
+	var n := 1 if streak_ready() else 0
+	for q: Dictionary in quests():
+		if quest_done(q) and not q.claimed:
+			n += 1
+	if bonus_ready():
+		n += 1
+	return n
+
+
+func _give(amount: int) -> int:
+	SaveData.save_daily()
+	SaveData.add_shells(amount)
+	changed.emit()
+	return amount
+
+
+## Тестовый режим: «наступил следующий день» — новые задания, вход и сундук дня.
+func debug_next_day() -> void:
+	_state()["offset"] = int(_state().get("offset", 0)) + 1
+	SaveData.save_daily()
+	changed.emit()

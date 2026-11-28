@@ -60,6 +60,7 @@ func _rebuild() -> void:
 		_button(tr("Сюжет и обучение заново"), _reset_tutorial, false)
 		_button(tr("Посмотреть финал"), _play_outro, false)
 		_button(tr("Сбросить покупки и сундук"), _reset_shop, false)
+		_button(tr("Наступил следующий день"), _next_day, false)
 		_button(tr("Выключить и вернуть бонусы"), _turn_off, false)
 	else:
 		_hint.text = tr("Введите код")
@@ -112,13 +113,19 @@ func _reset_tutorial() -> void:
 	SaveData.set_tutorial_done(false)
 	Settings.reset_intro()
 	Sound.play("shell")
-	_hint.text = tr("Пролог покажется при следующем запуске игры, обучение — по кнопке «Играть», сцены глав — перед их первой ночью.")
+	_hint.text = tr("Пролог и обучение покажутся по кнопке «Играть», сцены глав — перед их первой ночью.")
 
 
 func _reset_shop() -> void:
 	SaveData.reset_shop()
 	Sound.play("shell")
 	_hint.text = tr("Покупки забыты, сундук дня снова доступен.")
+
+
+func _next_day() -> void:
+	Daily.debug_next_day()
+	Sound.play("shell")
+	_hint.text = tr("Новый день: свежие задания, награда за вход и сундук дня.")
 
 
 func _play_outro() -> void:
