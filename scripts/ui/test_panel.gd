@@ -57,8 +57,8 @@ func _rebuild() -> void:
 		_hint.text = tr("Включён. Все ночи и герои открыты, а в мастерской у каждого бонуса кнопки «−» и «+».")
 		_hint.add_theme_color_override("font_color", Color(0.6, 1.0, 0.82))
 		_button(tr("+1000 ракушек"), _add_shells, true)
-		_button(tr("Интро и обучение заново"), _reset_tutorial, false)
-		_button(tr("Посмотреть аутро"), _play_outro, false)
+		_button(tr("Сюжет и обучение заново"), _reset_tutorial, false)
+		_button(tr("Посмотреть финал"), _play_outro, false)
 		_button(tr("Сбросить покупки и сундук"), _reset_shop, false)
 		_button(tr("Выключить и вернуть бонусы"), _turn_off, false)
 	else:
@@ -112,7 +112,7 @@ func _reset_tutorial() -> void:
 	SaveData.set_tutorial_done(false)
 	Settings.reset_intro()
 	Sound.play("shell")
-	_hint.text = tr("Интро покажется при следующем запуске игры, обучение — по кнопке «Играть».")
+	_hint.text = tr("Пролог покажется при следующем запуске игры, обучение — по кнопке «Играть», сцены глав — перед их первой ночью.")
 
 
 func _reset_shop() -> void:

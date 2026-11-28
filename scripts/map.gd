@@ -23,6 +23,7 @@ var _info_enemies: HBoxContainer
 var _info_lines: VBoxContainer
 var _go: Button
 var _endless_box: VBoxContainer
+var _story_btn: Button
 var _swipe_from := Vector2.INF
 
 
@@ -76,6 +77,17 @@ func _build() -> void:
 	_total = _label("", 24, Color(1, 0.82, 0.4))
 	_total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_total)
+
+	# Пересмотреть сюжетную сцену главы (появляется, когда её уже показывали).
+	_story_btn = Button.new()
+	_story_btn.text = tr("▶ История главы")
+	_story_btn.flat = true
+	_story_btn.focus_mode = Control.FOCUS_NONE
+	_story_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_story_btn.add_theme_font_size_override("font_size", 24)
+	_story_btn.add_theme_color_override("font_color", Color(0.7, 0.92, 1))
+	_story_btn.pressed.connect(_replay_story)
+	box.add_child(_story_btn)
 
 	_path = MapPath.new()
 	_path.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -163,6 +175,7 @@ func _show_page(page: int) -> void:
 		mat.set_shader_parameter(key, ch.theme[key])
 	_path.visible = not endless_page
 	_endless_box.visible = endless_page
+	_story_btn.visible = not endless_page and Settings.story_seen(Story.chapter_id(page))
 	if endless_page:
 		_title.text = tr("Бесконечная ночь")
 		_sub.text = tr("Награда за кампанию")
@@ -268,6 +281,18 @@ func _label(t: String, font_size: int, color: Color) -> Label:
 	return l
 
 
+func _replay_story() -> void:
+	# Первая глава — вместе с прологом, чтобы история читалась с начала.
+	var ids := [Story.chapter_id(_chapter)]
+	if _chapter == 0:
+		ids.push_front(Story.PROLOGUE)
+	var cs := Cutscene.create(ids, Cutscene.chapter_music(_chapter))
+	cs.overlay = true
+	cs.finished.connect(func(): Sound.play_music("map"))
+	add_child(cs)
+
+
 func _start() -> void:
 	SaveData.current_night = _selected
-	get_tree().change_scene_to_file(GAME_SCENE)
+	# Первая ночь новой главы: сначала её кат-сцена.
+	StoryScene.enter_night(get_tree(), _selected, GAME_SCENE)
