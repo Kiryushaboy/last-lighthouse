@@ -34,6 +34,7 @@ var best_kills := 0  ## рекорд бесконечной ночи: враго
 var test_mode := false
 var no_ads := false  ## куплено «Без рекламы»: награды без роликов
 var chest_day := ""  ## дата последнего сундука дня, ГГГГ-ММ-ДД
+var daily := {}  ## задания дня и серия входов, см. scripts/daily.gd
 var tutorial_done := false  ## обучение пройдено (или игрок уже играл до его появления)
 var _test_backup := {}  ## бонусы и герой до включения режима, чтобы вернуть при выключении
 const TEST_CODE_HASH := "4021a7b089496e8071def7586497ef50876068d4de9a7b9b53f22ee3348baca7"
@@ -55,6 +56,7 @@ func _ready() -> void:
 		_test_backup = cfg.get_value("test", "backup", {})
 		no_ads = cfg.get_value("shop", "no_ads", false)
 		chest_day = cfg.get_value("shop", "chest_day", "")
+		daily = cfg.get_value("daily", "state", {})
 		_refund_removed_heroes()
 	# Меню и карта сразу показывают главу, на которой игрок остановился.
 	if current_night == 0:
@@ -214,6 +216,11 @@ func reset_shop() -> void:
 	_save()
 
 
+## Сохранить задания дня и серию входов (их меняет Daily).
+func save_daily() -> void:
+	_save()
+
+
 func add_shells(amount: int) -> void:
 	shells += amount
 	_save()
@@ -233,5 +240,6 @@ func _save() -> void:
 	cfg.set_value("test", "backup", _test_backup)
 	cfg.set_value("shop", "no_ads", no_ads)
 	cfg.set_value("shop", "chest_day", chest_day)
+	cfg.set_value("daily", "state", daily)
 	cfg.save(PATH)
 	changed.emit()
