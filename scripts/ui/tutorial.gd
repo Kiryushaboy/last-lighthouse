@@ -6,8 +6,8 @@ extends CanvasLayer
 
 const SHADER := preload("res://shaders/spotlight.gdshader")
 const FACE := preload("res://art/sprites/keeper_old.svg")
-const GAP := 1.6  ## пауза между шагами, чтобы не сыпались подряд
-const WALK_GOAL := 520.0  ## сколько пройти в упражнении на движение
+const GAP := 0.8  ## пауза между шагами, чтобы не сыпались подряд
+const WALK_GOAL := 400.0  ## сколько пройти в упражнении на движение
 const GOLD := Color(1.0, 0.84, 0.4)
 
 var main: Node  ## главная сцена боя
@@ -108,12 +108,12 @@ func _process(delta: float) -> void:
 		if _cool <= 0.0 and not _queue.is_empty():
 			_start(_queue.pop_front())
 		return
-	if main.elapsed >= 45.0:
+	if main.elapsed >= 20.0:
 		_say_hud()
 	# Шаги «по месту» начинаются, только когда то, о чём речь, видно на экране.
 	if _cool <= 0.0 and _queue.is_empty() and _passive == "" and main.can_tutor():
 		_look_around()
-	if not _seen.has("dawn") and main.time_left <= 15.0:
+	if not _seen.has("dawn") and main.time_left <= 10.0:
 		_seen["dawn"] = true
 		_passive = "dawn"
 		_show_passive(tr("Рассвет близко"), tr("Ещё немного, юнга! Продержитесь до первых лучей."), null)
@@ -158,7 +158,7 @@ func _look_around() -> void:
 			])
 			return
 	# Про луч рассказываем, когда маяк в кадре (или если игрок долго к нему не подходит).
-	if _beam_from >= 0.0 and not _seen.has("beam") and (_on_screen(main.beam, 130.0) or main.elapsed - _beam_from > 12.0):
+	if _beam_from >= 0.0 and not _seen.has("beam") and (_on_screen(main.beam, 130.0) or main.elapsed - _beam_from > 6.0):
 		_say("beam", [
 			{"title": tr("Луч маяка"), "text": tr("Свет маяка — ваш союзник. Враги в луче замедляются и получают двойной урон. Заманивайте их под луч!"),
 					"target": _lighthouse},

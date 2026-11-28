@@ -9,10 +9,12 @@ signal chosen(id: String)
 @onready var _choices: HBoxContainer = $Box/Choices
 
 var _picking := false
+var last_choices: Array = []  ## что предложено сейчас (читает бот проверки баланса)
 
 
 func show_choices(choices: Array, taken := {}, player: Player = null) -> void:
 	_picking = false
+	last_choices = choices
 	for child in _choices.get_children():
 		child.queue_free()
 	for i in choices.size():

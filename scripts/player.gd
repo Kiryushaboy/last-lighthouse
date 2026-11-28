@@ -210,12 +210,18 @@ func _zap(first: Node2D) -> void:
 	var hit := {}
 	var current: Node2D = first
 	var jumps := 2 + (projectiles - 1)
+	var last: Node2D = null
 	for i in jumps + 1:
 		if current == null:
+			# Перескочить не на кого (одиночная цель, босс): разряд бьёт по ней ещё раз.
+			if is_instance_valid(last) and not (last as Enemy)._dead and i > 0:
+				points.append(last.global_position + Vector2(randf_range(-14, 14), randf_range(-14, 14)))
+				(last as Enemy).hit(_hit_damage())
 			break
 		hit[current] = true
 		points.append(current.global_position)
 		(current as Enemy).hit(_hit_damage())
+		last = current
 		current = _nearest_from(current.global_position, CHAIN_RANGE, hit)
 	Fx.bolt(points, Color(0.6, 0.85, 1.0))
 

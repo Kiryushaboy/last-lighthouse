@@ -6,8 +6,9 @@ const TEXTURE := preload("res://art/sprites/ink.svg")
 const GLOW := preload("res://art/fx/glow.tres")
 
 var direction := Vector2.RIGHT
-var speed := 280.0
+var speed := 200.0  ## медленнее героя: от кляксы можно увернуться
 var lifetime := 3.0
+var arm_time := 0.0  ## первые мгновения безвредна (шипы рыбы-ежа вылетают из-под героя)
 
 
 func _ready() -> void:
@@ -17,13 +18,14 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	position += direction * speed * delta
 	lifetime -= delta
+	arm_time -= delta
 	if lifetime <= 0.0:
 		queue_free()
 	queue_redraw()
 
 
 func _on_body_entered(body: Node2D) -> void:
-	if body is Player:
+	if body is Player and arm_time <= 0.0:
 		(body as Player).take_damage(1)
 		Fx.burst(global_position, Color(0.5, 0.25, 0.8), 10, 220.0, 6.0)
 		queue_free()

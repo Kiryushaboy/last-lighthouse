@@ -26,6 +26,14 @@ const FOG_SHADER := preload("res://shaders/fog.gdshader")
 const ARENA := Rect2(-900, -900, 1800, 1800)
 const MAX_ENEMIES := 150
 const SPAWN_DISTANCE := 800.0  ## чуть дальше края экрана
+## Как ночь нарастает к рассвету (ramp от 0 до 1): врагов за раз ×(1 + RAMP_COUNT),
+## здоровье ×(1 + RAMP_HP), скорость ×(1 + RAMP_SPEED). Бесконечная ночь растёт по-своему.
+const RAMP_COUNT := 1.5
+const RAMP_HP := 0.4
+const RAMP_SPEED := 0.25
+const MAX_ENEMY_SPEED := 240.0
+## Сколько врагов этого вида может быть на арене одновременно (у кого не указано — без ограничений).
+const LIMITS := {"squid": 4, "puffer": 3}
 
 @onready var player: Player = $World/Player
 @onready var camera: Camera2D = $World/Player/Camera2D
@@ -43,9 +51,9 @@ const SPAWN_DISTANCE := 800.0  ## чуть дальше края экрана
 
 var night_index := 0
 var night: Dictionary
-var run_time := 300.0  ## сколько длится ночь
+var run_time := 180.0  ## сколько длится ночь
 var boss_at := -1.0  ## когда приходит спрут; -1 — в эту ночь его нет
-var time_left := 300.0
+var time_left := 180.0
 var _regen_t := 0.0
 var _bosses_met := 0
 var elapsed := 0.0  ## сколько секунд идёт ночь
@@ -54,6 +62,7 @@ var _next_event := Nights.EVENT_EVERY
 var _event_end := -1.0
 var _event := ""
 var _fog_layer: CanvasLayer
+var _fog_on := false
 var _base_turn := 25.0
 var kills := 0
 var beam_kills := 0
@@ -73,7 +82,7 @@ var _last_hp := 0
 var _spawn_mult := 1.0
 var _hp_mult := 1.0
 var tutorial := false
-var _pace := 1.0  ## во сколько раз быстрее нарастает темп (учебная ночь)
+var _pace := 1.0  ## во сколько раз быстрее нарастает темп
 var _tut: Tutorial  ## обучение первой ночи
 var _revive_offered := false  ## «Второй шанс» предлагается один раз за ночь
 var _reviving := false  ## открыто окно «Второй шанс»
@@ -215,6 +224,7 @@ func _close_pause() -> void:
 func _set_modifier(mod: String, on: bool) -> void:
 	match mod:
 		"fog":
+			_fog_on = on
 			if _fog_layer == null:
 				_fog_layer = CanvasLayer.new()
 				_fog_layer.layer = 1
@@ -286,14 +296,23 @@ func _update_task() -> void:
 func _on_spawn_timer() -> void:
 	# Чем дольше идёт ночь, тем больше врагов за раз и тем чаще они приходят.
 	# Когда пришёл босс, мелочи вдвое меньше, чтобы было видно его атаки.
-	var count := int((1.0 + elapsed * _pace / 150.0) * night.spawn * _spawn_mult)
+	var r := ramp()
+	var count := int((1.0 + (2.0 if endless else RAMP_COUNT) * r) * night.spawn * _spawn_mult)
 	if is_instance_valid(boss):
 		count = maxi(1, count / 2)
 	for i in count:
 		if enemies.get_child_count() >= MAX_ENEMIES:
 			break
 		_spawn_enemy(elapsed)
-	spawn_timer.wait_time = maxf(0.6, 1.4 - elapsed * _pace / 500.0)
+	spawn_timer.wait_time = maxf(0.6, 1.4 - 0.6 * r)
+
+
+## Темп ночи: 0 в начале, 1 к рассвету — от длины ночи не зависит, 3 минуты или минута обучения.
+## В бесконечной ночи растёт дальше: 1 — на пятой минуте, 2 — на десятой.
+func ramp() -> float:
+	if endless:
+		return elapsed / 300.0
+	return clampf(elapsed * _pace / maxf(run_time, 1.0), 0.0, 1.0)
 
 
 ## enemy_type и at задаёт подмога босса; обычные враги выбираются по ночи и выходят из-за края экрана.
@@ -308,13 +327,25 @@ func _spawn_enemy(elapsed: float, enemy_type := "", at := Vector2.INF) -> void:
 	var enemy := scene.instantiate() as Enemy
 	enemy.target = player
 	enemy.beam = beam
-	# Каждые две минуты враги крепче и чуть быстрее.
-	enemy.max_hp += int(elapsed / 120.0) * maxi(1, enemy.max_hp / 2)
+	var r := ramp()
+	var grow := 1.0
+	if endless:
+		# Бесконечная ночь: каждые две минуты враги крепче.
+		enemy.max_hp += int(elapsed / 120.0) * maxi(1, enemy.max_hp / 2)
+		enemy.speed *= 1.0 + minf(r, 1.0) * 0.5
+	else:
+		# К рассвету враги плавно крепчают и чуть ускоряются.
+		grow = 1.0 + RAMP_HP * r
+		enemy.speed *= 1.0 + RAMP_SPEED * r
 	# И от ночи к ночи (night.hp растёт с номером ночи).
-	enemy.max_hp = maxi(1, roundi(enemy.max_hp * night.hp * _hp_mult))
-	enemy.speed *= (1.0 + minf(elapsed / 300.0, 1.0) * 0.5) * night.speed
+	enemy.max_hp = maxi(1, roundi(enemy.max_hp * grow * night.hp * _hp_mult))
+	# Обычные враги не быстрее героя без бонусов: от них всегда можно убежать.
+	enemy.speed = minf(enemy.speed * night.speed, MAX_ENEMY_SPEED)
 	if enemy is Squid:
 		(enemy as Squid).projectile_container = enemy_projectiles
+		# В тумане кальмары подплывают ближе, чтобы их и их чернила было видно.
+		if _fog_on:
+			(enemy as Squid).keep_distance = 230.0
 	elif enemy is Puffer:
 		(enemy as Puffer).projectile_container = enemy_projectiles
 	enemy.killed.connect(_on_enemy_killed.bind(enemy.shell_chance))
@@ -338,7 +369,8 @@ func _spawn_boss() -> void:
 	boss.target = player
 	boss.beam = beam
 	boss.projectile_container = enemy_projectiles
-	boss.max_hp = int(boss.max_hp * night.hp)
+	# Босс крепчает от главы к главе медленнее мелочи, чтобы бой не затягивался.
+	boss.max_hp = int(boss.max_hp * pow(night.hp, 0.7))
 	if endless:
 		boss.max_hp = int(boss.max_hp * (1.0 + elapsed / 400.0))  # каждый следующий спрут крепче
 	boss.killed.connect(_on_boss_killed)
@@ -422,6 +454,14 @@ func _add_shells(amount: int) -> void:
 func _pick_enemy_type(elapsed: float) -> PackedScene:
 	# Записи ночи: [тип, с какой секунды, вес].
 	var open: Array = night.enemies.filter(func(t): return elapsed >= t[1])
+	# Стрелков (кальмаров, рыб-ежей) одновременно немного: иначе экран тонет в чернилах.
+	var alive := {}
+	for e in enemies.get_children():
+		var n: String = e.scene_file_path.get_file().get_basename()
+		alive[n] = alive.get(n, 0) + 1
+	var capped: Array = open.filter(func(t): return alive.get(t[0], 0) < LIMITS.get(t[0], MAX_ENEMIES))
+	if not capped.is_empty():
+		open = capped
 	var total := 0.0
 	for t in open:
 		total += t[2]
@@ -456,8 +496,8 @@ func _spawn_gem(at: Vector2, value: int, is_shell := false) -> void:
 
 # --- Опыт и улучшения --------------------------------------------------
 
-## Сколько опыта нужно до следующего уровня. Кривая подобрана так, чтобы за 5-минутную ночь
-## выходило около 12–15 улучшений: в начале примерно раз в 20 секунд, к концу — раз в минуту.
+## Сколько опыта нужно до следующего уровня. За 3-минутную ночь выходит 8–10 улучшений в начале
+## кампании и до 15 к концу (врагов больше): сначала примерно раз в 15 секунд, к рассвету реже.
 static func xp_needed(lvl: int) -> int:
 	var k := lvl - 1
 	return int(5.0 + 4.0 * k + 0.5 * k * k)
@@ -585,8 +625,8 @@ func _finish(victory: bool) -> void:
 		stars_got = star_flags.count(true)
 		var new_stars := SaveData.record_stars(night_index, stars_got)
 		star_bonus = new_stars * Nights.star_reward(night_index)
-	# Бонус за выживание: ракушка за каждые 20 секунд ночи, плюс награда за новые звёзды.
-	shells_this_run += int(elapsed / 20.0) + star_bonus
+	# Бонус за выживание: ракушка за каждые 12 секунд ночи (15 за 3 минуты), плюс награда за новые звёзды.
+	shells_this_run += int(elapsed / 12.0) + star_bonus
 	# «Удачливый ныряльщик»: +10% за уровень.
 	shells_this_run = int(round(shells_this_run * (1.0 + 0.1 * SaveData.level_of("luck"))))
 	SaveData.add_shells(shells_this_run)
