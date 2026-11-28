@@ -47,12 +47,16 @@ func _ready() -> void:
 
 
 func _on_play() -> void:
+	var next := GAME_SCENE
 	# Первый запуск: вместо карты — короткая учебная ночь.
 	if not SaveData.tutorial_done:
 		SaveData.current_night = Nights.TUTORIAL
-		get_tree().change_scene_to_file("res://scenes/main.tscn")
+		next = "res://scenes/main.tscn"
+	# Самое первое «Играть»: сначала кат-сцена начала истории, потом обучение.
+	if not Settings.intro_seen:
+		StoryScene.go(get_tree(), [Story.PROLOGUE], next, "")
 		return
-	get_tree().change_scene_to_file(GAME_SCENE)
+	get_tree().change_scene_to_file(next)
 
 
 func _on_settings_pressed() -> void:

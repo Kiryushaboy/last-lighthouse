@@ -112,7 +112,7 @@ func _reset_tutorial() -> void:
 	SaveData.set_tutorial_done(false)
 	Settings.reset_intro()
 	Sound.play("shell")
-	_hint.text = tr("Пролог покажется при следующем запуске игры, обучение — по кнопке «Играть», сцены глав — перед их первой ночью.")
+	_hint.text = tr("Пролог и обучение покажутся по кнопке «Играть», сцены глав — перед их первой ночью.")
 
 
 func _reset_shop() -> void:

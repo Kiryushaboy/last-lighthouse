@@ -23,11 +23,6 @@ var _leaving := false
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color.BLACK)
-	# Самый первый запуск: вместо заставки — кат-сцена начала игры, после неё меню.
-	if not Settings.intro_seen:
-		set_process(false)
-		StoryScene.go.call_deferred(get_tree(), [Story.PROLOGUE], NEXT_SCENE, "menu")
-		return
 	_bg = _picture(BG)
 	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	var add := CanvasItemMaterial.new()

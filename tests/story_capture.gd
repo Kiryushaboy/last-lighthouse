@@ -20,7 +20,7 @@ func _run() -> void:
 		cs.autoplay = false
 		add_child(cs)
 		for i in Story.shots(id).size():
-			await get_tree().create_timer(4.0 if i == 0 else 3.6).timeout
+			await get_tree().create_timer(4.6 if i == 0 else 4.2).timeout
 			# Дописать текст, чтобы на снимке он был целиком.
 			if cs._typing:
 				cs._typing.kill()
