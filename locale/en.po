@@ -1268,3 +1268,67 @@ msgstr "I'm proud of you, lad. Go and bring back the light. I'll keep the fire b
 
 msgid "Пролог и обучение покажутся по кнопке «Играть», сцены глав — перед их первой ночью."
 msgstr "The prologue and tutorial will play on «Play», chapter scenes before their first night."
+
+# Задания дня и награда за вход (scripts/daily.gd, scripts/ui/daily_panel.gd)
+msgid "Каждый день"
+msgstr "Daily"
+
+msgid "Награда за вход"
+msgstr "Login reward"
+
+msgid "Пропустите день — серия начнётся заново."
+msgstr "Miss a day and the streak starts over."
+
+msgid "День %d"
+msgstr "Day %d"
+
+msgid "Забрать: +%d"
+msgstr "Claim: +%d"
+
+msgid "Завтра: +%d"
+msgstr "Tomorrow: +%d"
+
+msgid "Задания дня"
+msgstr "Daily quests"
+
+msgid "Новые через %d ч %02d мин"
+msgstr "New in %d h %02d min"
+
+msgid "Все три задания"
+msgstr "All three quests"
+
+msgid "Выполнено %d из %d"
+msgstr "%d of %d done"
+
+msgid "Сыграть %d ночи"
+msgstr "Play %d nights"
+
+msgid "Выиграть %d ночи"
+msgstr "Win %d nights"
+
+msgid "Победить %d врагов"
+msgstr "Defeat %d enemies"
+
+msgid "Победить %d врагов в луче маяка"
+msgstr "Defeat %d enemies in the beam"
+
+msgid "Собрать %d ракушек за ночи"
+msgstr "Collect %d shells in nights"
+
+msgid "Взять %d улучшений"
+msgstr "Take %d upgrades"
+
+msgid "Выиграть %d ночи, потеряв не больше 2 сердец"
+msgstr "Win %d nights losing no more than 2 hearts"
+
+msgid "✓ Задание дня: %s"
+msgstr "✓ Daily quest: %s"
+
+msgid "\nНаграда ждёт в главном меню"
+msgstr "\nYour reward is waiting in the main menu"
+
+msgid "Наступил следующий день"
+msgstr "Skip to the next day"
+
+msgid "Новый день: свежие задания, награда за вход и сундук дня."
+msgstr "New day: fresh quests, login reward and daily chest."

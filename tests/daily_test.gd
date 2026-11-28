@@ -1,0 +1,69 @@
+extends SceneTree
+## Проверка заданий дня и серии входов без экрана.
+## Запуск: XDG_DATA_HOME=$(mktemp -d) godot --headless --path . -s res://tests/daily_test.gd
+
+var _fails := 0
+
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		_fails += 1
+	print("  %s %s" % ["✓" if ok else "✗ ОШИБКА:", what])
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var save := root.get_node("SaveData")
+	var daily := root.get_node("Daily")
+	save.daily = {}
+	save.shells = 0
+
+	print("Задания дня")
+	var q: Array = daily.quests()
+	_check(q.size() == 3, "три задания")
+	var kinds := q.map(func(x): return x.kind)
+	_check(kinds.size() == 3 and kinds[0] != kinds[1] and kinds[1] != kinds[2] and kinds[0] != kinds[2], "виды не повторяются: %s" % str(kinds))
+	_check(daily.quests() == q, "в тот же день набор не меняется")
+	_check(daily.claim_quest(0) == 0, "невыполненное задание награду не даёт")
+	_check(not daily.bonus_ready(), "общая награда закрыта")
+	# Очень удачная ночь закрывает всё, кроме заданий на несколько ночей.
+	var run := {"kills": 5000, "beam_kills": 5000, "shells": 5000, "levels": 100, "won": true, "hits": 0}
+	var done := 0
+	for i in 3:
+		done += daily.report(run).size()
+	_check(done == 3, "после трёх побед выполнены все три")
+	_check(q.all(func(x): return x.progress == x.goal), "ход не уходит за цель")
+	var before: int = save.shells
+	var got := 0
+	for i in 3:
+		got += daily.claim_quest(i)
+	_check(got == q[0].reward + q[1].reward + q[2].reward and save.shells == before + got, "награды выданы: %d" % got)
+	_check(daily.claim_quest(0) == 0, "второй раз награду не забрать")
+	_check(daily.bonus_ready() and daily.claim_bonus() == daily.bonus_amount(), "награда за все три: %d" % daily.bonus_amount())
+	_check(daily.claim_bonus() == 0 and not daily.bonus_ready(), "она тоже одна")
+
+	print("Серия входов")
+	var total := 0
+	for i in 7:
+		_check(daily.streak_ready() and daily.streak() == i, "день %d: награда ждёт" % (i + 1))
+		var r: int = daily.claim_streak()
+		total += r
+		_check(r == daily.STREAK[i] and daily.claim_streak() == 0, "выдано %d, повторно нельзя" % r)
+		_check(daily.streak_filled() == i + 1, "в календаре закрашено %d" % (i + 1))
+		_check(daily.pending() == 0, "забирать больше нечего")
+		daily.debug_next_day()
+	_check(total == 430, "за неделю 430 ракушек")
+	_check(daily.streak_filled() == 0 and daily.claim_streak() == daily.STREAK[0], "восьмой день: новый круг")
+	_check(daily.quests() != q or daily.quests()[0].progress == 0, "на новый день задания новые")
+	daily.debug_next_day()
+	daily.debug_next_day()
+	_check(daily.streak() == 0 and daily.claim_streak() == daily.STREAK[0], "пропуск дня: серия с начала")
+
+	print("Набор заданий по дням (14 дней)")
+	for d in 14:
+		print("  ", daily._roll(20000 + d).map(func(x): return "%s %d (+%d)" % [x.kind, x.goal, x.reward]))
+	print("ИТОГ: %s" % ("всё в порядке" if _fails == 0 else "ошибок: %d" % _fails))
+	quit(1 if _fails > 0 else 0)

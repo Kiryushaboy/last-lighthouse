@@ -630,6 +630,11 @@ func _finish(victory: bool) -> void:
 	# «Удачливый ныряльщик»: +10% за уровень.
 	shells_this_run = int(round(shells_this_run * (1.0 + 0.1 * SaveData.level_of("luck"))))
 	SaveData.add_shells(shells_this_run)
+	# Задания дня: обучение не считается.
+	var daily_done := []
+	if not tutorial:
+		daily_done = Daily.report({"kills": kills, "beam_kills": beam_kills, "shells": shells_this_run,
+				"levels": level - 1, "won": victory, "hits": hits_taken})
 	Fx.reset()
 	# Последний босс повержен: перед экраном победы — аутро-ролик (один раз).
 	if victory and Outro.should_play(night_index, tutorial, endless):
@@ -643,7 +648,7 @@ func _finish(victory: bool) -> void:
 		"stars": star_flags, "hits": hits_taken, "task": Nights.task_text(night.task),
 		"task_progress": _task_progress(), "task_goal": night.task[1],
 		"has_next": tutorial or (not endless and night_index + 1 < Nights.count()),
-		"endless": endless, "kills": kills, "records": records,
+		"endless": endless, "kills": kills, "records": records, "daily": daily_done,
 	})
 
 

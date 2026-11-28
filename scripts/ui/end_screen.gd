@@ -17,6 +17,7 @@ signal next_pressed
 
 var _double: Button  ## «Удвоить ракушки» за рекламу, один раз
 var _run_shells := 0
+var _daily: Label  ## «Задание дня выполнено», если этой ночью закрыто задание
 
 
 func _ready() -> void:
@@ -32,6 +33,13 @@ func _ready() -> void:
 	_double.pressed.connect(_on_double)
 	$Card/Box.add_child(_double)
 	$Card/Box.move_child(_double, _shells.get_index() + 1)
+	_daily = Label.new()
+	_daily.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_daily.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_daily.add_theme_font_size_override("font_size", 23)
+	_daily.add_theme_color_override("font_color", Color(1, 0.85, 0.45))
+	$Card/Box.add_child(_daily)
+	$Card/Box.move_child(_daily, _double.get_index() + 1)
 
 
 ## Показать кнопку удвоения, если за ночь что-то собрано.
@@ -57,6 +65,11 @@ func _on_double() -> void:
 
 func show_result(r: Dictionary) -> void:
 	var won: bool = r.won
+	# Задания дня, закрытые этой ночью: награда ждёт в главном меню.
+	var done: Array = r.get("daily", [])
+	_daily.visible = not done.is_empty()
+	_daily.text = "\n".join(done.map(func(t: String) -> String: return tr("✓ Задание дня: %s") % t)) \
+			+ tr("\nНаграда ждёт в главном меню")
 	if r.endless:
 		_show_endless(r)
 		return

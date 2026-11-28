@@ -104,8 +104,7 @@ func open_chest(on_done: Callable) -> void:
 
 
 func _today() -> String:
-	var d := Time.get_date_dict_from_system()
-	return "%04d-%02d-%02d" % [d.year, d.month, d.day]
+	return Daily.today()
 
 
 # --- Имитация для теста (пока нет плагинов) ----------------------------
