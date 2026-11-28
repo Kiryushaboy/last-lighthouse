@@ -13,8 +13,9 @@ var sensitivity := 1.0
 var sound_on := true
 var music_on := true
 var vibration_on := true
-var intro_seen := false  ## интро-ролик уже показывали
-var outro_seen := false  ## аутро после последнего босса уже показывали
+var intro_seen := false  ## пролог (кат-сцена начала игры) уже показывали
+var outro_seen := false  ## финал после последнего босса уже показывали
+var _story: Array = []  ## какие кат-сцены глав уже показывали (id из Story.SCENES)
 var language := "auto"  ## "auto" — по языку телефона, или "ru" / "en"
 var reopen_settings := false  ## после смены языка меню перезагружается и снова открывает настройки
 
@@ -28,6 +29,7 @@ func _ready() -> void:
 		vibration_on = cfg.get_value("controls", "vibration", true)
 		intro_seen = cfg.get_value("intro", "seen", false)
 		outro_seen = cfg.get_value("intro", "outro_seen", false)
+		_story = cfg.get_value("intro", "story", [])
 		language = cfg.get_value("lang", "language", "auto")
 	Lang.apply(language)
 
@@ -79,9 +81,30 @@ func mark_outro_seen() -> void:
 		_save()
 
 
-## Показать интро снова при следующем «Играть» (тестовая панель).
+## Кат-сцену уже показывали? Пролог и финал хранятся в intro_seen / outro_seen.
+func story_seen(id: String) -> bool:
+	if id == Story.PROLOGUE:
+		return intro_seen
+	if id == Story.EPILOGUE:
+		return outro_seen
+	return id in _story
+
+
+func mark_story_seen(id: String) -> void:
+	if id == Story.PROLOGUE:
+		mark_intro_seen()
+	elif id == Story.EPILOGUE:
+		mark_outro_seen()
+	elif not id in _story:
+		_story.append(id)
+		_save()
+
+
+## Показать пролог и кат-сцены глав снова (тестовая панель).
 func reset_intro() -> void:
 	intro_seen = false
+	outro_seen = false
+	_story.clear()
 	_save()
 
 
@@ -93,6 +116,7 @@ func _save() -> void:
 	cfg.set_value("controls", "vibration", vibration_on)
 	cfg.set_value("intro", "seen", intro_seen)
 	cfg.set_value("intro", "outro_seen", outro_seen)
+	cfg.set_value("intro", "story", _story)
 	cfg.set_value("lang", "language", language)
 	cfg.save(PATH)
 	changed.emit()

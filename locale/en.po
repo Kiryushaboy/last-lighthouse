@@ -600,11 +600,7 @@ msgstr "On. All nights and heroes are unlocked, and every workshop bonus has «�
 msgid "+1000 ракушек"
 msgstr "+1000 shells"
 
-msgid "Интро и обучение заново"
-msgstr "Replay intro and tutorial"
 
-msgid "Посмотреть аутро"
-msgstr "Watch the outro"
 
 msgid "Сбросить покупки и сундук"
 msgstr "Reset purchases and chest"
@@ -627,8 +623,6 @@ msgstr "Wrong code"
 msgid "Ракушек: %d"
 msgstr "Shells: %d"
 
-msgid "Интро покажется при следующем запуске игры, обучение — по кнопке «Играть»."
-msgstr "The intro will play on the next launch, the tutorial on «Play»."
 
 msgid "Покупки забыты, сундук дня снова доступен."
 msgstr "Purchases forgotten, the daily chest is available again."
@@ -1067,3 +1061,120 @@ msgstr "Main menu"
 
 msgid "Новый уровень!\nВыберите улучшение"
 msgstr "Level up!\nPick an upgrade"
+
+msgid "Глава %d"
+msgstr "Chapter %d"
+
+msgid "Пропустить ▸▸"
+msgstr "Skip ▸▸"
+
+msgid "▶ История главы"
+msgstr "▶ Chapter story"
+
+msgid "Старый смотритель"
+msgstr "Old Keeper"
+
+msgid "Победа!"
+msgstr "Victory!"
+
+msgid "Огонь возвращён"
+msgstr "The fire is back"
+
+msgid "Сюжет и обучение заново"
+msgstr "Story and tutorial again"
+
+msgid "Посмотреть финал"
+msgstr "Watch the ending"
+
+msgid "Пролог покажется при следующем запуске игры, обучение — по кнопке «Играть», сцены глав — перед их первой ночью."
+msgstr "The prologue will play on the next launch, the tutorial on «Play», chapter scenes before their first night."
+
+msgid "Когда-то вдоль побережья горели десять маяков. Пока светил их огонь, твари бездны спали на дне."
+msgstr "Long ago, ten lighthouses burned along the coast. While their fire shone, the creatures of the abyss slept on the seabed."
+
+msgid "Но из сердца вечной бури поднялся Левиафан. Он украл огонь, и маяки погасли один за другим."
+msgstr "But from the heart of the endless storm rose the Leviathan. He stole the fire, and the lighthouses went dark one by one."
+
+msgid "Из тумана полезли они: крабы, медузы, спруты. Тысячи голодных тварей."
+msgstr "Then they crawled out of the fog: crabs, jellyfish, squids. Thousands of hungry creatures."
+
+msgid "Уцелел только один огонёк — на Старом причале. Сорок лет его хранил старый смотритель."
+msgstr "Only one light survived, at the Old Pier. For forty years the old keeper had tended it."
+
+msgid "Я стар, юнга, а огонь слабеет. Теперь это твоя вахта. Продержись до рассвета, и мы вернём свет всему побережью."
+msgstr "I'm old, lad, and the fire is fading. The watch is yours now. Hold on until dawn, and we'll bring the light back to the whole coast."
+
+msgid "Сможешь продержаться?"
+msgstr "Can you hold on?"
+
+msgid "Левиафан рухнул в пучину, и вместе с ним ушла вечная буря."
+msgstr "The Leviathan sank into the deep, and the endless storm went with him."
+
+msgid "Впервые за сто лет над морем встало солнце. Все десять маяков снова горят, а твари бездны уснули."
+msgstr "For the first time in a hundred years the sun rose over the sea. All ten lighthouses burn again, and the creatures of the abyss are asleep."
+
+msgid "Сорок лет я ждал этого рассвета. Теперь ты — хранитель маяков, юнга. А я наконец отдохну."
+msgstr "Forty years I waited for this dawn. Now you are the keeper of the lighthouses, lad. And I can finally rest."
+
+msgid "Спасибо за игру! А море не спит вечно: Бесконечная ночь ждёт смельчаков."
+msgstr "Thank you for playing! But the sea never sleeps for long: the Endless Night awaits the brave."
+
+msgid "Первая настоящая вахта. Сваи причала облепили крабы, и с каждой ночью их всё больше."
+msgstr "Your first real watch. Crabs cling to the pier's pilings, and there are more of them every night."
+
+msgid "Их ведёт Краб-король. У него осколок украденного огня. Отбей его, и наш маяк засияет в полную силу."
+msgstr "The Crab King leads them. He holds a shard of the stolen fire. Win it back, and our lighthouse will shine at full strength."
+
+msgid "Маяк Старого причала горит в полную силу! С рассветом вы плывёте дальше, в Туманную бухту."
+msgstr "The Old Pier lighthouse burns at full strength! At dawn you sail on to Foggy Bay."
+
+msgid "Бухта тонет в тумане, а в нём прячется Спрут. Верь лучу, а не глазам: свет режет туман."
+msgstr "The bay is drowning in fog, and the Fog Kraken hides in it. Trust the beam, not your eyes: light cuts through fog."
+
+msgid "Огонь вернулся в бухту. Дальше путь лежит через Штормовое море, где волны выше мачт."
+msgstr "The fire is back in the bay. The way ahead lies across the Stormy Sea, where waves rise higher than masts."
+
+msgid "В волнах кружит Морской змей. Шторм крутит луч, как флюгер. Держись крепче, юнга!"
+msgstr "The Sea Serpent circles in the waves. The storm spins the beam like a weathervane. Hold tight, lad!"
+
+msgid "Буря позади, три маяка горят. Теперь на север, где море замерзает, а солнце не садится."
+msgstr "The storm is behind you, three lighthouses burn. Now north, where the sea freezes and the sun never sets."
+
+msgid "Подо льдом поёт Ледяной кит, и от его песни гаснет огонь. Береги тепло: холод страшнее зубов."
+msgstr "Under the ice the Ice Whale sings, and his song puts out the fire. Keep warm: the cold is worse than teeth."
+
+msgid "Там, где кончается свет, начинается Бездна. Кракен утащил маяк на дно, и его огонь едва мерцает из глубины."
+msgstr "Where the light ends, the Abyss begins. The Kraken dragged a lighthouse to the bottom, and its fire barely flickers from the deep."
+
+msgid "Здесь луч узок, а тьма густа. Не отходи от света. Хозяин бездны не любит гостей."
+msgstr "Here the beam is narrow and the dark is thick. Stay close to the light. The master of the abyss doesn't like guests."
+
+msgid "Половина побережья снова в огнях! Из темноты вы выходите к тёплым водам Кораллового рифа."
+msgstr "Half the coast is lit again! Out of the dark you reach the warm waters of the Coral Reef."
+
+msgid "Риф красив, но жжётся. Здесь правит Королева медуз: чем ярче медуза, тем злее яд."
+msgstr "The reef is beautiful, but it stings. The Jellyfish Queen rules here: the brighter the jellyfish, the nastier the venom."
+
+msgid "В полночь из тумана встают мачты. Здесь лежат корабли, что плыли на свет погасших маяков."
+msgstr "At midnight masts rise from the fog. Here lie the ships that sailed toward lighthouses that had gone dark."
+
+msgid "Их ведёт Летучий голландец. Верни им огонь, и мёртвые моряки наконец найдут дорогу домой."
+msgstr "The Flying Dutchman leads them. Give them back the fire, and the drowned sailors will finally find their way home."
+
+msgid "Семь маяков горят. Впереди Огненные острова: море здесь кипит, а с неба сыплется пепел."
+msgstr "Seven lighthouses burn. Ahead are the Fire Islands: the sea boils here and ash falls from the sky."
+
+msgid "На вулкане дремлет Огненная черепаха, а искра горит у неё в панцире. Бей быстро и не стой на месте."
+msgstr "The Fire Turtle dozes on the volcano, with the spark burning in her shell. Strike fast and keep moving."
+
+msgid "Водоросли Саргассова моря держат корабли в плену годами. Где-то в зарослях спрятан восьмой маяк."
+msgstr "The weeds of the Sargasso Sea hold ships captive for years. Somewhere in the thickets hides the eighth lighthouse."
+
+msgid "В тине шипит Гидра. Три головы, и каждая голодна. Не дай им окружить тебя."
+msgstr "The Hydra hisses in the slime. Three heads, and each one hungry. Don't let them surround you."
+
+msgid "Девять маяков горят. Остался последний шаг — в самое сердце вечной бури."
+msgstr "Nine lighthouses burn. One last step remains: into the very heart of the endless storm."
+
+msgid "Там ждёт Левиафан, укравший огонь. Я горжусь тобой, юнга. Иди и верни свет."
+msgstr "The Leviathan who stole the fire waits there. I'm proud of you, lad. Go and bring back the light."

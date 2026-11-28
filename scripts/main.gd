@@ -615,6 +615,11 @@ func _restart() -> void:
 
 func _next_night() -> void:
 	SaveData.current_night = 0 if tutorial else mini(night_index + 1, Nights.count() - 1)
+	# Первая ночь новой главы: сначала её кат-сцена.
+	if Story.chapter_pending(SaveData.current_night):
+		Fx.reset()
+		StoryScene.enter_night(get_tree(), SaveData.current_night, scene_file_path)
+		return
 	_restart()
 
 
