@@ -358,9 +358,13 @@ func _label_rect(node_name: String) -> Rect2:
 	var l := main.hud.get_node("Root").find_child(node_name, true, false) as Control
 	var r := Rect2(l.global_position, l.get_minimum_size())
 	if node_name == "ShellsLabel":
+<<<<<<< HEAD
 		var icon := l.get_parent().get_child(0) as Control  # значок ракушки и число
 		r = Rect2(icon.global_position, Vector2(l.global_position.x + l.get_minimum_size().x - icon.global_position.x, icon.size.y))
 		r = r.merge(Rect2(l.global_position, l.get_minimum_size()))
+=======
+		r = (l.get_parent() as Control).get_global_rect()  # значок ракушки и число
+>>>>>>> 9bf1b644d03fff618bf2298c1ba21b42144d1e11
 	return r.grow_individual(12, 1, 14, 1)
 
 
