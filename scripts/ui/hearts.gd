@@ -49,6 +49,12 @@ func _draw() -> void:
 	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, num_col)
 
 
+## Ширина того, что нарисовано: сердце и число (для подсветки в обучении).
+func content_width() -> float:
+	var font := get_theme_font("font", "Label")
+	return 52.0 + font.get_string_size(str(hp), HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x + 4.0
+
+
 func _heart(at: Vector2, r: float, col: Color) -> void:
 	var pts := PackedVector2Array()
 	for j in 24:
