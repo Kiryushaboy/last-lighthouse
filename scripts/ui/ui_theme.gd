@@ -19,17 +19,25 @@ static func apply(ch: int) -> void:
 	# Фон окон всегда тёмный, чтобы текст читался и в светлых главах (Ледяной север).
 	var dark := Color.from_hsv(base.h, minf(base.s, 0.75), minf(base.v, 0.16) * 0.75 + 0.02)
 	var theme := ThemeDB.get_project_theme()
-	# Стиль «Ночное стекло»: полупрозрачные тёмные панели, тонкая светлая кромка с оттенком главы.
-	var rim := accent.lerp(Color.WHITE, 0.55)
+	# Стиль «Ночное стекло» в цветах главы: полупрозрачные тёмные панели, кромка и мягкое свечение
+	# цвета главы — в каждой главе меню, пауза и окна выглядят по-своему.
 	var normal := theme.get_stylebox("normal", "Button") as StyleBoxFlat
-	normal.bg_color = Color(dark.lightened(0.07), 0.72)
-	normal.border_color = Color(rim, 0.24)
+	normal.bg_color = Color(dark.lightened(0.07), 0.78)
+	normal.border_color = Color(accent, 0.55)
+	normal.shadow_color = Color(accent, 0.16)
+	var pressed := theme.get_stylebox("pressed", "Button") as StyleBoxFlat
+	pressed.bg_color = Color(dark.lightened(0.14), 0.9)
+	pressed.border_color = Color(accent.lightened(0.25), 0.9)
+	var hover := theme.get_stylebox("hover", "Button") as StyleBoxFlat
+	hover.bg_color = Color(dark.lightened(0.1), 0.85)
 	var panel := theme.get_stylebox("panel", "PanelContainer") as StyleBoxFlat
-	panel.bg_color = Color(dark, 0.88)
-	panel.border_color = Color(rim, 0.2)
+	panel.bg_color = Color(dark, 0.9)
+	panel.border_color = Color(accent, 0.5)
+	panel.shadow_color = Color(accent, 0.14)
 	var fill := theme.get_stylebox("fill", "ProgressBar") as StyleBoxFlat
 	fill.bg_color = accent.lerp(Color(0.45, 0.95, 0.82), 0.5)
 	fill.shadow_color = Color(fill.bg_color, 0.5)
+	theme.set_color("font_shadow_color", "TitleLabel", Color(accent, 0.3))
 
 
 ## Тёмный цвет для плиток внутри окон.
@@ -40,7 +48,7 @@ static func tile_bg() -> Color:
 
 ## Светлая кромка стеклянных панелей в цвет главы.
 static func rim() -> Color:
-	return accent.lerp(Color.WHITE, 0.55)
+	return accent.lightened(0.15)
 
 
 ## Стеклянная плашка: полупрозрачный тёмный фон и тонкая кромка.
@@ -48,7 +56,7 @@ static func glass(radius := 28, alpha := 0.62, margin := 14) -> StyleBoxFlat:
 	var st := StyleBoxFlat.new()
 	var panel := ThemeDB.get_project_theme().get_stylebox("panel", "PanelContainer") as StyleBoxFlat
 	st.bg_color = Color(panel.bg_color.lightened(0.05), alpha)
-	st.border_color = Color(rim(), 0.2)
+	st.border_color = Color(rim(), 0.4)
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(radius)
 	st.set_content_margin_all(margin)
