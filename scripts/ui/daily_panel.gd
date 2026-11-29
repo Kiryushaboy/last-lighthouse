@@ -49,16 +49,11 @@ func _process(delta: float) -> void:
 
 
 func _build() -> void:
-	var dim := ColorRect.new()
-	dim.color = Color(UiTheme.tile_bg().darkened(0.55), 1.0)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	UiTheme.add_backdrop(self)
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 20)
-	margin.add_theme_constant_override("margin_top", 8)
-	margin.add_theme_constant_override("margin_bottom", 8)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 24)
 	add_child(margin)
 	_root = margin
 	SafeArea.apply_margin.call_deferred(margin)
@@ -66,32 +61,24 @@ func _build() -> void:
 	box.add_theme_constant_override("separation", 14)
 	margin.add_child(box)
 
-	var title := _label(tr("Каждый день"), 50, GOLD)
-	title.theme_type_variation = &"TitleLabel"
-	box.add_child(title)
-
-	var purse := HBoxContainer.new()
-	purse.alignment = BoxContainer.ALIGNMENT_CENTER
-	purse.add_theme_constant_override("separation", 8)
-	box.add_child(purse)
-	purse.add_child(_picture(SHELL, 44))
-	_shells = Label.new()
-	_shells.add_theme_font_size_override("font_size", 38)
-	_shells.add_theme_color_override("font_color", Color(1, 0.8, 0.86))
-	purse.add_child(_shells)
+	# Шапка: название, ракушки и крестик.
+	var head := HBoxContainer.new()
+	head.custom_minimum_size.y = 72
+	head.add_theme_constant_override("separation", 14)
+	box.add_child(head)
+	head.add_child(UiTheme.title_label(tr("Каждый день")))
+	var chip := UiTheme.shell_chip()
+	head.add_child(chip)
+	_shells = chip.get_meta("label")
+	var close_btn := UiTheme.close_button()
+	close_btn.pressed.connect(close)
+	head.add_child(close_btn)
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	box.add_child(_scroll)
-
-	var back := Button.new()
-	back.text = tr("Назад")
-	back.focus_mode = Control.FOCUS_NONE
-	back.custom_minimum_size = Vector2(0, 104)
-	back.pressed.connect(close)
-	box.add_child(back)
 
 
 func _rebuild() -> void:
@@ -122,7 +109,7 @@ func _make_streak() -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	card.add_child(box)
-	var head := _label(tr("Награда за вход"), 32, GOLD.lightened(0.4))
+	var head := _label(tr("Награда за вход"), 32, Color(1, 1, 1))
 	head.theme_type_variation = &"TitleLabel"
 	box.add_child(head)
 	box.add_child(_label(tr("Пропустите день — серия начнётся заново."), 20, Color(1, 1, 1, 0.7)))
@@ -186,7 +173,7 @@ func _make_day(index: int, claimed: bool, today: bool, ready: bool) -> Control:
 func _make_quests_header() -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 2)
-	var head := _label(tr("Задания дня"), 34, BLUE.lightened(0.4))
+	var head := _label(tr("Задания дня"), 34, Color(1, 1, 1))
 	head.theme_type_variation = &"TitleLabel"
 	head.custom_minimum_size.y = 46
 	head.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
@@ -256,7 +243,7 @@ func _make_bonus() -> Control:
 	text.alignment = BoxContainer.ALIGNMENT_CENTER
 	text.add_theme_constant_override("separation", 6)
 	row.add_child(text)
-	var title := _label(tr("Все три задания"), 28, PINK.lightened(0.4))
+	var title := _label(tr("Все три задания"), 28, Color(1, 1, 1))
 	title.theme_type_variation = &"TitleLabel"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	text.add_child(title)
@@ -322,16 +309,11 @@ func _claim(giver: Callable) -> void:
 
 func _tile(col: Color, strong := false) -> PanelContainer:
 	var card := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = UiTheme.tile_bg().lerp(col, 0.1)
-	style.border_color = Color(col, 0.95 if strong else 0.5)
-	style.set_border_width_all(4 if strong else 2)
-	style.border_width_bottom = 6
-	style.set_corner_radius_all(26)
-	style.set_content_margin_all(14)
-	style.shadow_color = Color(col, 0.3 if strong else 0.12)
-	style.shadow_size = 14
-	style.anti_aliasing_size = 1.5
+	var style := UiTheme.glass(30, 0.6, 16)
+	if strong:
+		style.border_color = Color(col, 0.8)
+		style.shadow_color = Color(col, 0.25)
+		style.shadow_size = 16
 	card.add_theme_stylebox_override("panel", style)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return card

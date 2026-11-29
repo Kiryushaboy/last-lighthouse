@@ -46,7 +46,7 @@ func _make_card(upgrade: Dictionary, level: int, player: Player) -> Button:
 	halo.offset_right = 30
 	halo.offset_top = -10
 	halo.offset_bottom = 300
-	halo.modulate = Color(color, 0.28)
+	halo.modulate = Color(color, 0.18)
 	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(halo)
 
@@ -63,8 +63,9 @@ func _make_card(upgrade: Dictionary, level: int, player: Player) -> Button:
 	var badge := Label.new()
 	badge.text = tr("НОВОЕ") if level == 0 else tr("УР. %d") % (level + 1)
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	badge.add_theme_font_size_override("font_size", 20)
-	badge.add_theme_color_override("font_color", Color(1, 0.88, 0.45) if level == 0 else Color(1, 1, 1, 0.6))
+	badge.add_theme_font_size_override("font_size", 19)
+	badge.add_theme_color_override("font_color", Color(0.5, 0.9, 1) if level == 0 else Color(1, 0.8, 0.38))
+	badge.add_theme_constant_override("outline_size", 0)
 	col.add_child(badge)
 
 	var icon := UpgradeIcon.new()
@@ -80,7 +81,7 @@ func _make_card(upgrade: Dictionary, level: int, player: Player) -> Button:
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.custom_minimum_size = Vector2(0, 74)
 	title.add_theme_font_size_override("font_size", 27)
-	title.add_theme_color_override("font_color", color.lightened(0.45))
+	title.add_theme_color_override("font_color", Color(1, 1, 1))
 	col.add_child(title)
 
 	# «Урон: 1 → 2» делим на подпись и крупные числа.
@@ -108,7 +109,7 @@ func _make_card(upgrade: Dictionary, level: int, player: Player) -> Button:
 	while fs > 20 and font.get_string_size(value.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 188.0:
 		fs -= 2
 	value.add_theme_font_size_override("font_size", fs)
-	value.add_theme_color_override("font_color", Color(0.55, 1.0, 0.8))
+	value.add_theme_color_override("font_color", Color(1, 0.8, 0.38))
 	value.add_theme_constant_override("outline_size", 0)
 	col.add_child(value)
 
@@ -123,18 +124,14 @@ func _make_card(upgrade: Dictionary, level: int, player: Player) -> Button:
 	return card
 
 
+## Стеклянная карточка: тёмный полупрозрачный фон, кромка в цвет улучшения.
 func _card_style(color: Color, pressed: bool) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	var bg := UiTheme.tile_bg()
-	sb.bg_color = Color(bg.lerp(color, 0.2 if pressed else 0.1), 0.97)
-	sb.set_corner_radius_all(30)
+	var sb := UiTheme.glass(30, 0.82 if pressed else 0.72, 0)
+	sb.bg_color = sb.bg_color.lerp(Color(color, sb.bg_color.a), 0.14 if pressed else 0.06)
 	sb.corner_detail = 12
-	sb.set_border_width_all(3)
-	sb.border_width_bottom = 7
-	sb.border_color = color.lightened(0.15) if pressed else Color(color, 0.85)
-	sb.shadow_color = Color(color, 0.35)
+	sb.border_color = Color(color.lightened(0.3), 0.95 if pressed else 0.5)
+	sb.shadow_color = Color(color, 0.3 if pressed else 0.16)
 	sb.shadow_size = 18
-	sb.anti_aliasing_size = 1.5
 	return sb
 
 

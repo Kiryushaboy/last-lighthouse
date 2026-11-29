@@ -1332,3 +1332,25 @@ msgstr "Skip to the next day"
 
 msgid "Новый день: свежие задания, награда за вход и сундук дня."
 msgstr "New day: fresh quests, login reward and daily chest."
+
+# Интерфейс «Ночное стекло» (0.25.0)
+msgid "Маяк"
+msgstr "Lighthouse"
+
+msgid "Улучшения навсегда. Действуют каждую ночь."
+msgstr "Permanent upgrades. They work every night."
+
+msgid "У каждого героя своё оружие."
+msgstr "Every hero has their own weapon."
+
+msgid "Ракушки, сундук дня и игра без рекламы."
+msgstr "Shells, the daily chest and ad-free play."
+
+msgid "Выйти из игры"
+msgstr "Quit game"
+
+msgid "из %d"
+msgstr "of %d"
+
+msgid "Обучение"
+msgstr "Tutorial"

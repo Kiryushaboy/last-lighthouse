@@ -122,6 +122,7 @@ func _ready() -> void:
 	end_screen.restart_pressed.connect(_restart)
 	end_screen.workshop_pressed.connect(func(): end_screen.hide(); workshop.open())
 	workshop.closed.connect(end_screen.show)
+	workshop.set_home_text(tr("Назад"))
 	hud.pause_pressed.connect(_open_pause)
 	pause_menu.open_requested.connect(_open_pause)
 	pause_menu.resume_pressed.connect(_close_pause)

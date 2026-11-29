@@ -14,7 +14,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.65)
+color = Color(0.01, 0.02, 0.08, 0.68)
 
 [node name="Box" type="VBoxContainer" parent="."]
 anchors_preset = 8
@@ -35,8 +35,7 @@ alignment = 1
 theme_type_variation = &"TitleLabel"
 layout_mode = 2
 theme_override_font_sizes/font_size = 40
-theme_override_colors/font_color = Color(1, 0.88, 0.5, 1)
-theme_override_constants/outline_size = 12
+theme_override_constants/outline_size = 6
 text = "Новый уровень!
 Выберите улучшение"
 horizontal_alignment = 1
