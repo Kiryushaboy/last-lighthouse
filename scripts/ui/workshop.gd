@@ -5,6 +5,7 @@ extends CanvasLayer
 ## Всё собирается кодом.
 
 signal closed
+signal tab_requested(id: String)  ## нажата вкладка внизу («Маяк» — закрыть мастерскую)
 
 const SHELL := preload("res://art/sprites/seashell.svg")
 const GLOW := preload("res://art/fx/glow.tres")
@@ -14,8 +15,10 @@ var _tab := "perks"
 var _shells: Label
 var _scroll: ScrollContainer
 var _content: Control
-var _tab_buttons := {}
 var _root: Control
+var _title: Label
+var _hint: Label
+var _nav: NavBar
 
 
 func _ready() -> void:
@@ -25,9 +28,20 @@ func _ready() -> void:
 func open(tab := "perks") -> void:
 	_tab = tab
 	_rebuild()
+	_nav.set_dot("shop", Shop.chest_ready() and SaveData.tutorial_done)
 	show()
 	UiFx.pop_in(_root)
 	_scroll.scroll_vertical = 0
+
+
+## Переключиться на вкладку, не закрывая мастерскую.
+func show_tab(tab: String) -> void:
+	_switch(tab)
+
+
+## В бою первая вкладка ведёт назад к итогам ночи, а не в главное меню.
+func set_home_text(text: String) -> void:
+	_nav.set_home_text(text)
 
 
 func close() -> void:
@@ -36,53 +50,34 @@ func close() -> void:
 
 
 func _build() -> void:
-	var dim := ColorRect.new()
-	dim.color = Color(UiTheme.tile_bg().darkened(0.55), 1.0)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	UiTheme.add_backdrop(self)
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 20)
-	margin.add_theme_constant_override("margin_top", 8)
-	margin.add_theme_constant_override("margin_bottom", 8)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 24)
 	add_child(margin)
 	_root = margin
 	SafeArea.apply_margin.call_deferred(margin)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
+	box.add_theme_constant_override("separation", 12)
 	margin.add_child(box)
 
-	var title := Label.new()
-	title.theme_type_variation = &"TitleLabel"
-	title.text = tr("Мастерская")
-	title.add_theme_font_size_override("font_size", 50)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
-
-	# Счётчик ракушек: значок и число.
-	var purse := HBoxContainer.new()
-	purse.alignment = BoxContainer.ALIGNMENT_CENTER
-	purse.add_theme_constant_override("separation", 8)
-	box.add_child(purse)
-	purse.add_child(_picture(SHELL, 44))
-	_shells = Label.new()
-	_shells.add_theme_font_size_override("font_size", 38)
-	_shells.add_theme_color_override("font_color", Color(1, 0.8, 0.86))
-	purse.add_child(_shells)
-
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 12)
-	box.add_child(tabs)
-	for t in [["perks", tr("Бонусы")], ["heroes", tr("Герои")], ["shop", tr("Магазин")]]:
-		var b := Button.new()
-		b.text = t[1]
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 84)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(_switch.bind(t[0]))
-		tabs.add_child(b)
-		_tab_buttons[t[0]] = b
+	# Шапка: название вкладки слева, ракушки справа.
+	var head := HBoxContainer.new()
+	head.custom_minimum_size.y = 72
+	box.add_child(head)
+	_title = Label.new()
+	_title.theme_type_variation = &"TitleLabel"
+	_title.add_theme_font_size_override("font_size", 46)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.add_child(_title)
+	var chip := UiTheme.shell_chip()
+	head.add_child(chip)
+	_shells = chip.get_meta("label")
+	_hint = _label("", 23, Color(0.78, 0.88, 1, 0.62))
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	box.add_child(_hint)
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -90,12 +85,15 @@ func _build() -> void:
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	box.add_child(_scroll)
 
-	var back := Button.new()
-	back.text = tr("Назад")
-	back.focus_mode = Control.FOCUS_NONE
-	back.custom_minimum_size = Vector2(0, 104)
-	back.pressed.connect(close)
-	box.add_child(back)
+	_nav = NavBar.new()
+	_nav.custom_minimum_size.y = NavBar.HEIGHT
+	_nav.selected.connect(func(id: String) -> void:
+		if id == "home":
+			close()
+		else:
+			_switch(id)
+			tab_requested.emit(id))
+	box.add_child(_nav)
 
 
 func _switch(tab: String) -> void:
@@ -109,13 +107,15 @@ func _switch(tab: String) -> void:
 
 func _rebuild() -> void:
 	_shells.text = str(SaveData.shells)
-	for id in _tab_buttons:
-		(_tab_buttons[id] as Button).theme_type_variation = &"PrimaryButton" if id == _tab else &""
+	_nav.set_active(_tab)
+	_title.text = {"perks": tr("Бонусы"), "heroes": tr("Герои"), "shop": tr("Магазин")}[_tab]
+	_hint.text = {"perks": tr("Улучшения навсегда. Действуют каждую ночь."),
+			"heroes": tr("У каждого героя своё оружие."), "shop": tr("Ракушки, сундук дня и игра без рекламы.")}[_tab]
 	if _content:
 		_content.queue_free()
 	if _tab == "perks":
 		var grid := GridContainer.new()
-		grid.columns = 2
+		grid.columns = 3
 		grid.add_theme_constant_override("h_separation", 14)
 		grid.add_theme_constant_override("v_separation", 14)
 		for p in SaveData.PERKS:
@@ -134,19 +134,14 @@ func _rebuild() -> void:
 	UiFx.touch_scroll(_scroll)
 
 
-## Плитка с рамкой цвета col и мягким свечением.
+## Стеклянная плитка. strong — выбранный герой: кромка ярче, в его цвете.
 func _tile(col: Color, strong := false) -> PanelContainer:
 	var card := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = UiTheme.tile_bg().lerp(col, 0.1)
-	style.border_color = Color(col, 0.95 if strong else 0.55)
-	style.set_border_width_all(4 if strong else 2)
-	style.border_width_bottom = 6
-	style.set_corner_radius_all(26)
-	style.set_content_margin_all(14)
-	style.shadow_color = Color(col, 0.3 if strong else 0.14)
-	style.shadow_size = 14
-	style.anti_aliasing_size = 1.5
+	var style := UiTheme.glass(30, 0.6, 16)
+	if strong:
+		style.border_color = Color(col, 0.85)
+		style.shadow_color = Color(col, 0.3)
+		style.shadow_size = 18
 	card.add_theme_stylebox_override("panel", style)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return card
@@ -158,24 +153,31 @@ func _make_perk(p: Dictionary) -> Control:
 	var max_lvl: int = p.costs.size()
 	var col := UpgradeIcon.color_of(p.id)
 	var card := _tile(col)
+	card.get_theme_stylebox("panel").content_margin_left = 10
+	card.get_theme_stylebox("panel").content_margin_right = 10
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 8)
 	card.add_child(box)
 
 	var icon := UpgradeIcon.new()
 	icon.id = p.id
-	icon.icon_size = 132.0
+	icon.icon_size = 108.0
+	icon.glow = false
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(icon)
-	var title := _label(p.title, 25, col.lightened(0.45))
-	title.custom_minimum_size.y = 64
+	var title := _label(p.title, 23, Color(1, 1, 1))
+	title.custom_minimum_size.y = 58
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	box.add_child(_label(_change_text(p.id, lvl, lvl >= max_lvl), 21, Color(0.6, 1.0, 0.82)))
+	var change := _label(_change_text(p.id, lvl, lvl >= max_lvl), 19, Color(0.5, 0.9, 1))
+	change.custom_minimum_size.y = 48
+	change.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	box.add_child(change)
 	var pips := Pips.new()
+	pips.bars = true
 	pips.level = lvl
 	pips.max_level = max_lvl
-	pips.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pips.color = Color(0.5, 0.9, 1)
 	box.add_child(pips)
 
 	if SaveData.test_mode:
@@ -197,12 +199,13 @@ func _make_perk(p: Dictionary) -> Control:
 
 	var buy := Button.new()
 	buy.focus_mode = Control.FOCUS_NONE
-	buy.custom_minimum_size = Vector2(0, 76)
+	buy.custom_minimum_size = Vector2(0, 64)
+	buy.add_theme_font_size_override("font_size", 24)
 	if cost < 0:
-		buy.text = tr("Макс.")
+		buy.text = tr("Макс.").to_upper()
 		buy.disabled = true
 	else:
-		buy.theme_type_variation = &"PrimaryButton"
+		_outline_price(buy)
 		buy.disabled = SaveData.shells < cost
 		_price(buy, cost)
 	buy.pressed.connect(_buy.bind(p.id))
@@ -210,17 +213,33 @@ func _make_perk(p: Dictionary) -> Control:
 	return card
 
 
+## Кнопка цены в стекле: янтарная кромка и прозрачная янтарная заливка.
+func _outline_price(b: Button) -> void:
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var box := StyleBoxFlat.new()
+		box.set_corner_radius_all(32)
+		box.set_border_width_all(2)
+		box.anti_aliasing_size = 1.5
+		box.bg_color = Color(1, 0.78, 0.35, 0.22 if st.begins_with("pressed") or st == "hover_pressed" else 0.13)
+		box.border_color = Color(1, 0.78, 0.35, 0.7)
+		if st == "disabled":
+			box.bg_color = Color(1, 1, 1, 0.03)
+			box.border_color = Color(1, 1, 1, 0.12)
+		b.add_theme_stylebox_override(st, box)
+	b.set_meta("outline", true)
+
+
 ## Цена на кнопке: ракушка и число рядом, вместе по центру.
 func _price(button: Button, cost: int) -> void:
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
-	row.offset_bottom = -6
+	row.offset_bottom = 0 if button.has_meta("outline") else -6
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.modulate.a = 0.6 if button.disabled else 1.0
 	button.add_child(row)
-	row.add_child(_picture(SHELL, 36))
+	row.add_child(_picture(SHELL, 30 if button.has_meta("outline") else 36))
 	var num := Label.new()
 	num.text = str(cost)
 	# Обычный шрифт без обводки и с разрядкой: тёмные цифры на жёлтой кнопке не слипаются.
@@ -228,10 +247,13 @@ func _price(button: Button, cost: int) -> void:
 	font.base_font = ThemeDB.get_project_theme().default_font
 	font.spacing_glyph = 2
 	num.add_theme_font_override("font", font)
-	num.add_theme_font_size_override("font_size", 34)
+	num.add_theme_font_size_override("font_size", 28 if button.has_meta("outline") else 34)
 	num.add_theme_constant_override("outline_size", 0)
 	# На неактивной (тёмной) кнопке тёмные цифры не видны — делаем их светлыми.
-	num.add_theme_color_override("font_color", Color(1, 1, 1, 0.8) if button.disabled else button.get_theme_color("font_color", "PrimaryButton"))
+	var num_col := button.get_theme_color("font_color", "PrimaryButton")
+	if button.has_meta("outline"):
+		num_col = Color(1, 0.8, 0.4)
+	num.add_theme_color_override("font_color", Color(1, 1, 1, 0.8) if button.disabled else num_col)
 	row.add_child(num)
 
 

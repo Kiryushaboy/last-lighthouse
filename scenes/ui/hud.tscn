@@ -59,7 +59,7 @@ offset_top = 64.0
 offset_bottom = 132.0
 grow_horizontal = 2
 theme_override_font_sizes/font_size = 60
-theme_override_constants/outline_size = 12
+theme_override_constants/outline_size = 6
 text = "5:00"
 horizontal_alignment = 1
 
@@ -87,11 +87,13 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -240.0
+offset_left = -300.0
 offset_top = 76.0
-offset_right = -24.0
-offset_bottom = 124.0
+offset_right = -124.0
+offset_bottom = 132.0
 grow_horizontal = 0
+theme_override_colors/font_color = Color(0.5, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 36
 text = "Ур. 1"
 horizontal_alignment = 2
 
@@ -100,12 +102,13 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -120.0
-offset_top = 136.0
+offset_left = -108.0
+offset_top = 68.0
 offset_right = -24.0
-offset_bottom = 224.0
+offset_bottom = 148.0
 grow_horizontal = 0
 focus_mode = 0
+theme_override_font_sizes/font_size = 30
 text = "II"
 
 [node name="BossLabel" type="Label" parent="Root"]

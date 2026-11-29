@@ -13,9 +13,49 @@ var _xp_tween: Tween
 
 
 
+var _info: VBoxContainer  ## стеклянная плашка слева: ракушки и три звезды ночи
+
+
 func _ready() -> void:
 	SafeArea.apply($Root)
 	$Root/PauseButton.pressed.connect(pause_pressed.emit)
+	var pause_font := ThemeDB.get_project_theme().get_font("font", "TitleLabel")
+	$Root/PauseButton.add_theme_font_override("font", pause_font)
+	$Root/LevelLabel.add_theme_font_override("font", pause_font)
+	_build_info()
+
+
+## Плашка под сердцем: ракушки за ночь, ниже три звезды (или рекорд в бесконечной ночи).
+func _build_info() -> void:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiTheme.glass(26, 0.55, 14))
+	card.position = Vector2(24, 132)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$Root.add_child(card)
+	_info = VBoxContainer.new()
+	_info.add_theme_constant_override("separation", 4)
+	_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(_info)
+	var purse := HBoxContainer.new()
+	purse.add_theme_constant_override("separation", 8)
+	purse.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_info.add_child(purse)
+	var icon := TextureRect.new()
+	icon.texture = preload("res://art/sprites/seashell.svg")
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.custom_minimum_size = Vector2(30, 30)
+	purse.add_child(icon)
+	var shells: Label = $Root/ShellsLabel
+	shells.reparent(purse, false)
+	shells.text = "0"
+	shells.add_theme_color_override("font_color", Color(1, 0.8, 0.4))
+	shells.add_theme_font_size_override("font_size", 26)
+	var task: Label = $Root/TaskLabel
+	task.reparent(_info, false)
+	task.add_theme_font_size_override("font_size", 23)
+	task.visible = task.text != ""
 
 
 func set_time(seconds: float, counting_up := false) -> void:
@@ -65,8 +105,9 @@ func set_boss_health(hp: int, max_hp: int) -> void:
 
 
 func set_shells(count: int) -> void:
-	$Root/ShellsLabel.text = tr("Ракушки: %d") % count
-	UiFx.bump($Root/ShellsLabel, 1.3)
+	var l: Label = _info.get_child(0).get_child(1)
+	l.text = str(count)
+	UiFx.bump(l, 1.3)
 
 
 ## Задание ночи в углу: «Победить 70 врагов: 23/70», галочка, когда готово.
@@ -81,40 +122,47 @@ func set_star_tasks(hits: int, max_hits: int, task: String, progress: int, goal:
 	_set_star_row(2, "%s: %d/%d" % [tr(task), mini(progress, goal), goal], 1 if progress >= goal else 0)
 
 
-var _star_rows: Array[Label] = []
+var _star_rows: Array[HBoxContainer] = []
 
 
 func _build_star_rows() -> void:
-	var box := VBoxContainer.new()
-	box.position = $Root/TaskLabel.position
-	box.add_theme_constant_override("separation", 2)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	$Root.add_child(box)
-	$Root/TaskLabel.hide()
+	_info.get_node("TaskLabel").hide()
 	for i in 3:
-		var l := Label.new()
-		l.add_theme_font_size_override("font_size", 21)
-		l.add_theme_constant_override("outline_size", 6)
-		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
-		l.set_meta("state", 0)
-		box.add_child(l)
-		_star_rows.append(l)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.set_meta("state", 0)
+		for j in 2:
+			var l := Label.new()
+			l.add_theme_font_size_override("font_size", 23)
+			l.add_theme_constant_override("outline_size", 4)
+			l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
+			row.add_child(l)
+		_info.add_child(row)
+		_star_rows.append(row)
 
 
 ## state: 1 — выполнено, 0 — в процессе, -1 — провалено.
 func _set_star_row(i: int, text: String, state: int) -> void:
-	var l := _star_rows[i]
-	l.text = "★ " + text
-	var col := Color(1, 1, 1, 0.8)
+	var row := _star_rows[i]
+	var star: Label = row.get_child(0)
+	var l: Label = row.get_child(1)
+	l.text = text
+	star.text = "✕" if state == -1 else "★"
+	var star_col := Color(0.78, 0.88, 1, 0.45)
+	var col := Color(0.86, 0.92, 1, 0.85)
 	if state == 1:
-		col = Color(1.0, 0.85, 0.35)
+		star_col = Color(1.0, 0.82, 0.3)
+		col = Color(1, 1, 1)
 	elif state == -1:
-		col = Color(1, 1, 1, 0.3)
+		star_col = Color(1, 0.42, 0.48)
+		col = Color(1, 0.55, 0.6, 0.55)
+	star.add_theme_color_override("font_color", star_col)
 	l.add_theme_color_override("font_color", col)
-	if state != int(l.get_meta("state")):
-		l.set_meta("state", state)
+	if state != int(row.get_meta("state")):
+		row.set_meta("state", state)
 		if state == 1:
-			UiFx.bump(l, 1.3)
+			UiFx.bump(star, 1.5)
 
 
 ## Заставка в начале ночи: название, особое условие, задание. Сама исчезает.
@@ -154,7 +202,9 @@ func show_boss_banner(title: String, subtitle: String) -> void:
 
 ## Бесконечная ночь: в углу рекорд и счётчик врагов этой ночи.
 func set_record(record_text: String, kills: int) -> void:
-	$Root/TaskLabel.text = tr("Врагов: %d   %s") % [kills, record_text]
+	var task: Label = _info.get_node("TaskLabel")
+	task.text = tr("Врагов: %d   %s") % [kills, record_text]
+	task.show()
 
 
 func hide_boss() -> void:

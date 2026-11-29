@@ -352,16 +352,21 @@ func _control_rect(node_name: String, pad: Vector2) -> Rect2:
 
 ## Окно по размеру самой надписи, а не всей её строки.
 func _label_rect(node_name: String) -> Rect2:
-	var l := main.hud.get_node("Root/" + node_name) as Label
-	return Rect2(l.global_position, l.get_minimum_size()).grow_individual(12, 1, 14, 1)
+	var l := main.hud.get_node("Root").find_child(node_name, true, false) as Control
+	var r := Rect2(l.global_position, l.get_minimum_size())
+	if node_name == "ShellsLabel":
+		r = (l.get_parent() as Control).get_global_rect()  # значок ракушки и число
+	return r.grow_individual(12, 1, 14, 1)
 
 
 func _stars_rect() -> Rect2:
 	var rows: Array = main.hud._star_rows
 	if rows.is_empty():
 		return Rect2()
-	var box := (rows[0] as Control).get_parent() as Control
-	return box.get_global_rect().grow(12.0)
+	var r := (rows[0] as Control).get_global_rect()
+	for row in rows:
+		r = r.merge((row as Control).get_global_rect())
+	return r.grow(12.0)
 
 
 func _move_zone() -> Rect2:
