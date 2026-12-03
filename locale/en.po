@@ -1354,3 +1354,15 @@ msgstr "of %d"
 
 msgid "Обучение"
 msgstr "Tutorial"
+
+msgid "Цена: %d ракушек."
+msgstr "Price: %d shells."
+
+msgid "После покупки остальные герои подорожают до %d ракушек."
+msgstr "After this purchase, the other heroes will cost %d shells."
+
+msgid "Открыть героя «%s»?"
+msgstr "Unlock %s?"
+
+msgid "Купить за %d"
+msgstr "Buy for %d"
