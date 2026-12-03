@@ -21,6 +21,7 @@ config/name_localized={
 config/description="Арена на выживание: продержитесь 5 минут до рассвета."
 run/main_scene="res://scenes/splash.tscn"
 config/icon="res://icon.svg"
+config/version="0.26.0"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0, 0, 0, 1)
 boot_splash/show_image=false
@@ -33,6 +34,10 @@ Sound="*res://scripts/sound.gd"
 Fx="*res://scripts/fx.gd"
 Shop="*res://scripts/shop.gd"
 Daily="*res://scripts/daily.gd"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/AdmobPlugin/plugin.cfg")
 
 [display]
 

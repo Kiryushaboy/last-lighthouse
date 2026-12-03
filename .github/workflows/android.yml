@@ -1,0 +1,45 @@
+name: Android
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Build
+        env:
+          UPLOAD_KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          tools/ci/build_android.sh 2>&1 | tee build.log
+      - name: Publish build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(grep -m1 '^version/name=' export_presets.cfg | cut -d'"' -f2)
+          TAG="build-${VER}-${GITHUB_SHA::7}"
+          gh release create "$TAG" build/last-lighthouse.apk $(ls build/*.aab 2>/dev/null) \
+            --prerelease --target "$GITHUB_SHA" --title "Сборка $VER (${GITHUB_REF_NAME}, ${GITHUB_SHA::7})" \
+            --notes "APK для теста. AAB (если есть) подписан ключом загрузки и идёт в Google Play."
+      - name: Publish log on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tail -c 900000 build.log > build-log.txt || echo "no log" > build-log.txt
+          gh release create "fail-${GITHUB_SHA::7}-${GITHUB_RUN_ATTEMPT}" build-log.txt --prerelease \
+            --target "$GITHUB_SHA" --title "Ошибка сборки ${GITHUB_SHA::7}" --notes "Журнал сборки."
