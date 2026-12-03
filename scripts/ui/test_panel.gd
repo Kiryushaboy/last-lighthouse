@@ -59,7 +59,7 @@ func _rebuild() -> void:
 		_button(tr("+1000 ракушек"), _add_shells, true)
 		_button(tr("Сюжет и обучение заново"), _reset_tutorial, false)
 		_button(tr("Посмотреть финал"), _play_outro, false)
-		_button(tr("Сбросить покупки и сундук"), _reset_shop, false)
+		_button(tr("Сбросить сундук дня"), _reset_shop, false)
 		_button(tr("Наступил следующий день"), _next_day, false)
 		_button(tr("Выключить и вернуть бонусы"), _turn_off, false)
 	else:
@@ -117,7 +117,7 @@ func _reset_tutorial() -> void:
 
 
 func _reset_shop() -> void:
-	SaveData.reset_shop()
+	SaveData.reset_chest()
 	Sound.play("shell")
 	_hint.text = tr("Покупки забыты, сундук дня снова доступен.")
 

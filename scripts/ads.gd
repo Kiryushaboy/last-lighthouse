@@ -1,0 +1,209 @@
+extends Node
+## Реклама за награду и сундук дня. Автозагрузка «Ads».
+##
+## Реклама в игре только по желанию игрока: он сам нажимает «▶ … за рекламу» и получает награду.
+## Места: второй шанс после поражения (раз за ночь), удвоение ракушек в конце ночи,
+## замена задания дня (раз в день) и сундук дня. Принудительной рекламы нет.
+##
+## Игра зовёт rewarded(reason, on_done). Откуда берётся ролик, решает этот файл:
+## — есть плагин AdMob (сборка для телефона через Gradle) — настоящий ролик Google;
+## — плагина нет (редактор, ПК) — имитация окном «ТЕСТОВАЯ РЕКЛАМА».
+## Номера приложения и блока рекламы — в res://addons/AdmobPlugin/android_export.cfg.
+## Перед показом рекламы в Европе спрашивается согласие (Google UMP), как требует закон.
+
+const CONFIG := "res://addons/AdmobPlugin/android_export.cfg"
+const CHEST_MIN := 25  ## сундук дня: от CHEST_MIN до CHEST_MIN * 2 ракушек, больше в поздних главах
+const RETRY_DELAYS := [5.0, 15.0, 30.0, 60.0, 120.0]  ## повторная загрузка ролика, если не пришёл
+
+var _admob: Node  ## узел Admob из плагина, только на телефоне
+var _is_real := false
+var _rewarded_id := ""
+var _ready_to_show := false  ## ролик загружен и ждёт показа
+var _loading := false
+var _retry := 0
+var _initialized := false
+var _consent_required := false  ## игрок в зоне, где нужно согласие (ЕС, Великобритания…)
+var _privacy_reopen := false  ## игрок сам открыл окно согласия из настроек
+## Текущий показ: причина, колбэк и заработана ли награда.
+var _pending_reason := ""
+var _pending_done := Callable()
+var _earned := false
+
+
+func _ready() -> void:
+	_read_config()
+	if Engine.has_singleton("AdmobPlugin"):
+		_start_admob.call_deferred()
+
+
+## Настоящая реклама подключена (сборка для телефона с плагином)?
+func is_live() -> bool:
+	return _admob != null
+
+
+## Нужна ли кнопка «Настройки конфиденциальности рекламы» (только там, где закон требует согласия).
+func privacy_options_required() -> bool:
+	return is_live() and _consent_required
+
+
+## Показать ролик и по его окончании вызвать on_done(true), если награда положена.
+## reason — место в игре (revive, double, reroll, chest): для статистики.
+func rewarded(reason: String, on_done: Callable) -> void:
+	Analytics.design("Ads:%s:Offer" % reason.capitalize())
+	if not is_live():
+		_fake_ad(reason, on_done)
+		return
+	if not _ready_to_show:
+		# Ролик не загрузился (нет сети или нет рекламы). Игрок не виноват: награда всё равно выдаётся.
+		Analytics.design("Ads:%s:NoFill" % reason.capitalize())
+		_load()
+		on_done.call(true)
+		return
+	_pending_reason = reason
+	_pending_done = on_done
+	_earned = false
+	_ready_to_show = false
+	Sound.set_music_paused(true)
+	_admob.show_rewarded_ad()
+
+
+## Окно согласия ещё раз (кнопка в настройках). Нужна по правилам GDPR: согласие можно отозвать.
+func show_privacy_options() -> void:
+	if not is_live():
+		return
+	_privacy_reopen = true
+	_admob.reset_consent_info()
+	_admob.update_consent_info()
+
+
+# --- Сундук дня ---------------------------------------------------------
+
+func chest_ready() -> bool:
+	return SaveData.chest_day != Daily.today()
+
+
+## Сколько ракушек в сундуке: растёт с главой, до которой дошёл игрок.
+func chest_amount() -> int:
+	return CHEST_MIN + Nights.CHAPTERS.find(Nights.progress_chapter()) * 10
+
+
+## Открыть сундук за ролик. on_done(сколько выпало) или 0.
+func open_chest(on_done: Callable) -> void:
+	if not chest_ready():
+		on_done.call(0)
+		return
+	rewarded("chest", func(ok: bool) -> void:
+		if not ok:
+			on_done.call(0)
+			return
+		var amount := randi_range(chest_amount(), chest_amount() * 2)
+		SaveData.chest_day = Daily.today()
+		SaveData.add_shells(amount)
+		Analytics.design("Economy:Chest", amount)
+		on_done.call(amount))
+
+
+# --- AdMob ---------------------------------------------------------------
+
+func _read_config() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(CONFIG) != OK:
+		return
+	_is_real = cfg.get_value("General", "is_real", false)
+	var real_id: String = cfg.get_value("Release", "rewarded_id", "")
+	# Тестовая реклама, пока не вписаны настоящие номера.
+	if _is_real and real_id.is_empty():
+		_is_real = false
+	_rewarded_id = real_id if _is_real else str(cfg.get_value("Debug", "rewarded_id", ""))
+
+
+func _start_admob() -> void:
+	var script: Script = load("res://addons/AdmobPlugin/Admob.gd")
+	_admob = script.new()
+	_admob.name = "Admob"
+	_admob.is_real = _is_real
+	_admob.android_debug_rewarded_id = _rewarded_id
+	_admob.android_real_rewarded_id = _rewarded_id
+	_admob.max_ad_content_rating = 1  ## AdmobConfig.ContentRating.PG
+	_admob.remove_rewarded_ads_after_displayed = true
+	add_child(_admob)
+	_admob.consent_info_updated.connect(_on_consent_info_updated)
+	_admob.consent_info_update_failed.connect(func(_e) -> void: _init_ads())
+	_admob.consent_form_loaded.connect(func() -> void: _admob.show_consent_form())
+	_admob.consent_form_failed_to_load.connect(func(_e) -> void: _init_ads())
+	_admob.consent_form_dismissed.connect(func(_e) -> void: _init_ads())
+	_admob.initialization_completed.connect(_on_initialized)
+	_admob.rewarded_ad_loaded.connect(_on_loaded)
+	_admob.rewarded_ad_failed_to_load.connect(_on_failed_to_load)
+	_admob.rewarded_ad_user_earned_reward.connect(func(_info, _reward) -> void: _earned = true)
+	_admob.rewarded_ad_dismissed_full_screen_content.connect(func(_info) -> void: _finish_show())
+	_admob.rewarded_ad_failed_to_show_full_screen_content.connect(func(_info, _e) -> void:
+		_earned = true  # не показалось не по вине игрока
+		_finish_show())
+	# Сначала согласие (Google UMP), потом запуск рекламы.
+	_admob.update_consent_info()
+
+
+func _on_consent_info_updated() -> void:
+	var consent = _admob.get_consent_status()
+	var status: int = consent.status if consent else 0
+	# UserConsent.Status: UNKNOWN 0, NOT_REQUIRED 1, REQUIRED 2, OBTAINED 3.
+	_consent_required = status == 2 or status == 3
+	if (status == 2 or _privacy_reopen) and _admob.is_consent_form_available():
+		_privacy_reopen = false
+		_admob.load_consent_form()
+	else:
+		_init_ads()
+
+
+func _init_ads() -> void:
+	if _initialized:
+		return
+	_initialized = true
+	_admob.initialize()
+
+
+func _on_initialized(_status) -> void:
+	_load()
+
+
+func _load() -> void:
+	if not is_live() or _loading or _ready_to_show or not _initialized:
+		return
+	_loading = true
+	_admob.load_rewarded_ad()
+
+
+func _on_loaded(_info, _response) -> void:
+	_loading = false
+	_ready_to_show = true
+	_retry = 0
+
+
+func _on_failed_to_load(_info, _error) -> void:
+	_loading = false
+	var delay: float = RETRY_DELAYS[mini(_retry, RETRY_DELAYS.size() - 1)]
+	_retry += 1
+	get_tree().create_timer(delay, true, false, true).timeout.connect(_load)
+
+
+func _finish_show() -> void:
+	Sound.set_music_paused(false)
+	var cb := _pending_done
+	var reason := _pending_reason
+	_pending_done = Callable()
+	_pending_reason = ""
+	Analytics.design("Ads:%s:%s" % [reason.capitalize(), "Rewarded" if _earned else "Closed"])
+	_load()
+	if cb.is_valid():
+		cb.call(_earned)
+
+
+# --- Имитация на ПК -------------------------------------------------------
+
+func _fake_ad(reason: String, on_done: Callable) -> void:
+	var ad := FakeAd.new()
+	get_tree().root.add_child(ad)
+	ad.finished.connect(func(ok: bool) -> void:
+		Analytics.design("Ads:%s:%s" % [reason.capitalize(), "Rewarded" if ok else "Closed"])
+		on_done.call(ok))

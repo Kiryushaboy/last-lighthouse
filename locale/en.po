@@ -1354,3 +1354,24 @@ msgstr "of %d"
 
 msgid "Обучение"
 msgstr "Tutorial"
+
+msgid "Сундук"
+msgstr "Chest"
+
+msgid "Бесплатные ракушки каждый день."
+msgstr "Free shells every day."
+
+msgid "Реклама в игре только по вашему желанию: за ролик — награда. Ракушки зарабатываются в ночах, заданиях дня и сундуке."
+msgstr "Ads are always optional: watch a video, get a reward. Shells are earned in nights, daily quests and the chest."
+
+msgid "▶  Заменить за рекламу"
+msgstr "▶  Swap for an ad"
+
+msgid "Анонимная статистика"
+msgstr "Anonymous statistics"
+
+msgid "Реклама: конфиденциальность"
+msgstr "Ad privacy settings"
+
+msgid "Сбросить сундук дня"
+msgstr "Reset daily chest"

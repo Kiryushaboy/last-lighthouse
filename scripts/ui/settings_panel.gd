@@ -44,6 +44,15 @@ func _ready() -> void:
 	var scene := get_tree().current_scene
 	if scene and scene.scene_file_path.ends_with("menu.tscn"):
 		_language()
+		_toggle(tr("Анонимная статистика"), Settings.analytics_on, Settings.set_analytics)
+		# Где закон требует согласия на рекламу (ЕС и др.), его можно изменить в любой момент.
+		if Ads.privacy_options_required():
+			var privacy := Button.new()
+			privacy.custom_minimum_size = Vector2(0, 90)
+			privacy.focus_mode = Control.FOCUS_NONE
+			privacy.text = tr("Реклама: конфиденциальность")
+			privacy.pressed.connect(Ads.show_privacy_options)
+			add_child(privacy)
 	_update_label()
 
 

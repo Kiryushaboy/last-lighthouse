@@ -1,6 +1,6 @@
 class_name NavBar
 extends PanelContainer
-## Нижние вкладки, как в обычных приложениях: «Маяк», «Бонусы», «Герои», «Магазин».
+## Нижние вкладки, как в обычных приложениях: «Маяк», «Бонусы», «Герои», «Сундук».
 ## Одинаковая панель в главном меню и в мастерской, поэтому переход выглядит как смена вкладки.
 
 signal selected(id: String)
@@ -9,7 +9,7 @@ const ITEMS := [
 	["home", "Маяк", "res://art/sprites/lighthouse.svg"],
 	["perks", "Бонусы", "res://art/icons/power.svg"],
 	["heroes", "Герои", "res://art/sprites/keeper_old.svg"],
-	["shop", "Магазин", "res://art/sprites/gem.svg"],
+	["shop", "Сундук", "res://art/sprites/gem.svg"],
 ]
 const HEIGHT := 124.0
 

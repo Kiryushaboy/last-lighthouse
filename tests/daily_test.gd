@@ -62,6 +62,20 @@ func _run() -> void:
 	daily.debug_next_day()
 	_check(daily.streak() == 0 and daily.claim_streak() == daily.STREAK[0], "пропуск дня: серия с начала")
 
+	print("Замена задания за ролик")
+	save.daily = {}
+	var before_kind: String = daily.quests()[1].kind
+	var reward: int = daily.quests()[1].reward
+	_check(daily.can_reroll(1), "замена доступна")
+	daily.reroll(1)
+	var after: Dictionary = daily.quests()[1]
+	var kinds2: Array = daily.quests().map(func(x): return x.kind)
+	_check(after.kind != before_kind and after.reward == reward and after.progress == 0, "задание заменено: %s → %s" % [before_kind, after.kind])
+	_check(kinds2[0] != kinds2[1] and kinds2[1] != kinds2[2] and kinds2[0] != kinds2[2], "виды по-прежнему разные")
+	_check(not daily.can_reroll(0) and not daily.can_reroll(2), "второй раз за день нельзя")
+	daily.debug_next_day()
+	_check(daily.can_reroll(0), "на новый день снова можно")
+
 	print("Набор заданий по дням (14 дней)")
 	for d in 14:
 		print("  ", daily._roll(20000 + d).map(func(x): return "%s %d (+%d)" % [x.kind, x.goal, x.reward]))
