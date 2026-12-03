@@ -11,8 +11,8 @@ extends Node
 ##
 ## Ключи берутся в кабинете GameAnalytics: Game settings → Keys. Пустые — статистика выключена.
 
-const GAME_KEY := ""
-const SECRET_KEY := ""
+const GAME_KEY := "34feade319ee5985c9d7762c99b411db"
+const SECRET_KEY := "7c5ace76d77420afcae0506e560645d24f4961ef"
 
 const HOST := "https://api.gameanalytics.com"
 
