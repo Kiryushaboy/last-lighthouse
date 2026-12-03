@@ -17,6 +17,10 @@ static func insets(viewport: Viewport) -> Vector2:
 		var k := viewport.get_visible_rect().size.y / float(screen.y)
 		top = maxf(top, safe.position.y * k + 12.0)
 		bottom = maxf(bottom, (screen.y - safe.end.y) * k + 12.0)
+	# Для снимков на компьютере: изобразить вырез камеры высотой FAKE_CUTOUT (в пикселях игры).
+	var fake := OS.get_environment("FAKE_CUTOUT")
+	if fake != "":
+		top = maxf(top, float(fake) + 12.0)
 	return Vector2(top, bottom)
 
 

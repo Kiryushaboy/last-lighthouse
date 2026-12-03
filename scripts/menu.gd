@@ -79,8 +79,9 @@ func _build_background() -> void:
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.offset_top = 80
-	bg.offset_bottom = 80
+	# Картину опускаем, растягивая её рамку вниз за край экрана: верх всегда закрыт картиной
+	# (раньше рамка начиналась на 80 пикселей ниже и сверху оставалась чёрная полоса).
+	bg.offset_bottom = 160
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(bg)
 	var grad := Gradient.new()
