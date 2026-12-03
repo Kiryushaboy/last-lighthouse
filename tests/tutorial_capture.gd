@@ -15,6 +15,7 @@ func _ready() -> void:
 
 func _shot(name: String, wait := 1.3) -> void:
 	await get_tree().create_timer(wait, true, false, true).timeout
+	main.hud.set_health(9, 9)
 	if tut and tut._typing:
 		tut._typing.kill()
 		tut._text.visible_ratio = 1.0
