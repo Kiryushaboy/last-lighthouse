@@ -17,9 +17,13 @@ const RETRY_DELAYS := [5.0, 15.0, 30.0, 60.0, 120.0]  ## повторная за
 
 var _admob: Node  ## узел Admob из плагина, только на телефоне
 var _is_real := false
-var _rewarded_id := ""
-var _ready_to_show := false  ## ролик загружен и ждёт показа
-var _loading := false
+## Блоки рекламы AdMob по местам: второй шанс, удвоение, задания дня (замена и сундук).
+const SLOTS := ["revive", "double", "daily"]
+const SLOT_OF := {"revive": "revive", "double": "double", "reroll": "daily", "chest": "daily"}
+const TEST_UNIT := "ca-app-pub-3940256099942544/5224354917"  ## тестовый блок Google «за награду»
+var _units := {}  ## место -> номер блока
+var _ready_ads := {}  ## место -> ad_id загруженного ролика
+var _loading_slot := ""  ## грузим по одному месту за раз, чтобы знать, чей пришёл ролик
 var _retry := 0
 var _initialized := false
 var _consent_required := false  ## игрок в зоне, где нужно согласие (ЕС, Великобритания…)
@@ -53,18 +57,23 @@ func rewarded(reason: String, on_done: Callable) -> void:
 	if not is_live():
 		_fake_ad(reason, on_done)
 		return
-	if not _ready_to_show:
+	# Свой блок места, а если его ролик не успел загрузиться — любой готовый.
+	var slot: String = SLOT_OF.get(reason, "daily")
+	if not _ready_ads.has(slot) and not _ready_ads.is_empty():
+		slot = _ready_ads.keys()[0]
+	if not _ready_ads.has(slot):
 		# Ролик не загрузился (нет сети или нет рекламы). Игрок не виноват: награда всё равно выдаётся.
 		Analytics.design("Ads:%s:NoFill" % reason.capitalize())
 		_load()
 		on_done.call(true)
 		return
+	var ad_id: String = _ready_ads[slot]
+	_ready_ads.erase(slot)
 	_pending_reason = reason
 	_pending_done = on_done
 	_earned = false
-	_ready_to_show = false
 	Sound.set_music_paused(true)
-	_admob.show_rewarded_ad()
+	_admob.show_rewarded_ad(ad_id)
 
 
 ## Окно согласия ещё раз (кнопка в настройках). Нужна по правилам GDPR: согласие можно отозвать.
@@ -109,12 +118,15 @@ func _read_config() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(CONFIG) != OK:
 		return
-	_is_real = cfg.get_value("General", "is_real", false)
-	var real_id: String = cfg.get_value("Release", "rewarded_id", "")
-	# Тестовая реклама, пока не вписаны настоящие номера.
-	if _is_real and real_id.is_empty():
+	var app_id: String = cfg.get_value("Release", "app_id", "")
+	_is_real = cfg.get_value("General", "is_real", false) and not app_id.is_empty()
+	# APK для своего телефона (особенность test_ads в пресете) — всегда тестовая реклама:
+	# нажимать на свою настоящую рекламу AdMob запрещает.
+	if OS.has_feature("test_ads") or OS.is_debug_build():
 		_is_real = false
-	_rewarded_id = real_id if _is_real else str(cfg.get_value("Debug", "rewarded_id", ""))
+	for slot in SLOTS:
+		var unit: String = cfg.get_value("Release", "rewarded_" + slot, "")
+		_units[slot] = unit if _is_real and not unit.is_empty() else TEST_UNIT
 
 
 func _start_admob() -> void:
@@ -122,8 +134,8 @@ func _start_admob() -> void:
 	_admob = script.new()
 	_admob.name = "Admob"
 	_admob.is_real = _is_real
-	_admob.android_debug_rewarded_id = _rewarded_id
-	_admob.android_real_rewarded_id = _rewarded_id
+	_admob.android_debug_rewarded_id = TEST_UNIT
+	_admob.android_real_rewarded_id = TEST_UNIT
 	_admob.max_ad_content_rating = 1  ## AdmobConfig.ContentRating.PG
 	_admob.remove_rewarded_ads_after_displayed = true
 	add_child(_admob)
@@ -167,21 +179,29 @@ func _on_initialized(_status) -> void:
 	_load()
 
 
+## Загрузить ролик для первого места, у которого его нет.
 func _load() -> void:
-	if not is_live() or _loading or _ready_to_show or not _initialized:
+	if not is_live() or not _loading_slot.is_empty() or not _initialized:
 		return
-	_loading = true
-	_admob.load_rewarded_ad()
+	for slot in SLOTS:
+		if not _ready_ads.has(slot):
+			_loading_slot = slot
+			var request = _admob.create_rewarded_ad_request()
+			request.set_ad_unit_id(_units[slot])
+			_admob.load_rewarded_ad(request)
+			return
 
 
-func _on_loaded(_info, _response) -> void:
-	_loading = false
-	_ready_to_show = true
+func _on_loaded(info, _response) -> void:
+	if not _loading_slot.is_empty():
+		_ready_ads[_loading_slot] = info.get_ad_id()
+	_loading_slot = ""
 	_retry = 0
+	_load()
 
 
 func _on_failed_to_load(_info, _error) -> void:
-	_loading = false
+	_loading_slot = ""
 	var delay: float = RETRY_DELAYS[mini(_retry, RETRY_DELAYS.size() - 1)]
 	_retry += 1
 	get_tree().create_timer(delay, true, false, true).timeout.connect(_load)
