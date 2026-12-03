@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Сборка Android с Gradle (нужна для плагина AdMob). Запускается в GitHub Actions
 # (.github/workflows/android.yml), но подходит и для любой Linux-машины с Android SDK и Java 17.
-# Результат: build/last-lighthouse.apk, а при наличии ключа загрузки ещё и build/last-lighthouse.aab.
+# Результат: build/last-lighthouse.apk (для установки на телефон) и build/last-lighthouse.aab (для Google Play).
 set -euo pipefail
 
 GODOT_VER="${GODOT_VER:-4.7.2}"
@@ -61,7 +61,8 @@ else
 fi
 
 "$GODOT" --headless --path . --export-release "Android" build/last-lighthouse.apk
-if [ "$HAVE_UPLOAD_KEY" = 1 ]; then
-	"$GODOT" --headless --path . --export-release "Android AAB" build/last-lighthouse.aab
-fi
+# AAB для Google Play. Без секрета ключа загрузки он подписан тестовым ключом: перед загрузкой
+# в Play его переподписывают ключом загрузки (tools/ci/resign_aab.sh).
+"$GODOT" --headless --path . --export-release "Android AAB" build/last-lighthouse.aab
+echo "upload key: $HAVE_UPLOAD_KEY"
 ls -la build
