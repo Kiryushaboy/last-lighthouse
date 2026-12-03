@@ -132,8 +132,8 @@ msgstr "Back"
 msgid "★ %d из %d      Ракушки: %d"
 msgstr "★ %d of %d      Shells: %d"
 
-msgid "Награда за кампанию"
-msgstr "Campaign reward"
+msgid "Испытание на выносливость"
+msgstr "Survival challenge"
 
 msgid "Глава %d · %s"
 msgstr "Chapter %d · %s"
