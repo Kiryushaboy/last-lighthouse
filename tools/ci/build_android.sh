@@ -41,9 +41,8 @@ export/android/android_sdk_path = "$SDK"
 export/android/java_sdk_path = "${JAVA_HOME:-/usr/lib/jvm/temurin-17-jdk-amd64}"
 SETTINGS
 
-"$GODOT" --headless --path . --import || true
-rm -rf android/build
-"$GODOT" --headless --path . --install-android-build-template
+timeout 600 "$GODOT" --headless --path . --import || true
+rm -rf android
 
 mkdir -p build
 # Ключ: настоящий ключ загрузки Google Play из секретов, иначе тестовый из репозитория.
@@ -60,9 +59,10 @@ else
 	HAVE_UPLOAD_KEY=0
 fi
 
-"$GODOT" --headless --path . --export-release "Android" build/last-lighthouse.apk
+# --install-android-build-template работает только вместе с экспортом (сам по себе запускает игру).
+timeout 1500 "$GODOT" --headless --path . --install-android-build-template --export-release "Android" build/last-lighthouse.apk
 # AAB для Google Play. Без секрета ключа загрузки он подписан тестовым ключом: перед загрузкой
 # в Play его переподписывают ключом загрузки (tools/ci/resign_aab.sh).
-"$GODOT" --headless --path . --export-release "Android AAB" build/last-lighthouse.aab
+timeout 1200 "$GODOT" --headless --path . --export-release "Android AAB" build/last-lighthouse.aab
 echo "upload key: $HAVE_UPLOAD_KEY"
 ls -la build
