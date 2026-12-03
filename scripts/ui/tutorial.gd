@@ -171,6 +171,7 @@ func _on_screen(node: Node2D, margin: float) -> bool:
 
 func _start(step: Dictionary) -> void:
 	_step = step
+	Analytics.design("Tutorial:Step:%s" % str(step.key).capitalize().replace(" ", ""))
 	_page = 0
 	main.joystick.reset()
 	get_tree().paused = true
@@ -264,6 +265,8 @@ func _track_walk() -> void:
 
 
 func _on_skip() -> void:
+	if not skipped:
+		Analytics.design("Tutorial:Skipped:%s" % (str(_step.key).capitalize().replace(" ", "") if busy() else "Between"))
 	skipped = true
 	hold = false
 	_walked = -1.0

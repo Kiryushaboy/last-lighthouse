@@ -47,12 +47,12 @@ func _offer_double(shells: int, allowed: bool) -> void:
 	_run_shells = shells
 	_double.visible = allowed and shells > 0
 	_double.disabled = false
-	_double.text = (tr("Удвоить ракушки: +%d") if SaveData.no_ads else tr("▶  Удвоить ракушки за рекламу: +%d")) % shells
+	_double.text = tr("▶  Удвоить ракушки за рекламу: +%d") % shells
 
 
 func _on_double() -> void:
 	_double.disabled = true
-	Shop.rewarded("double", func(ok: bool) -> void:
+	Ads.rewarded("double", func(ok: bool) -> void:
 		if not ok:
 			_double.disabled = false
 			return

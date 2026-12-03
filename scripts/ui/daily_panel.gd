@@ -223,6 +223,29 @@ func _make_quest(index: int, q: Dictionary) -> Control:
 	count.add_theme_font_size_override("font_size", 20)
 	count.add_theme_color_override("font_color", col.lightened(0.3) if not claimed else Color(1, 1, 1, 0.45))
 	line.add_child(count)
+	# Не нравится задание — раз в день можно заменить за ролик.
+	if Daily.can_reroll(index):
+		var swap := Button.new()
+		swap.focus_mode = Control.FOCUS_NONE
+		swap.text = tr("▶  Заменить за рекламу")
+		swap.custom_minimum_size = Vector2(0, 56)
+		swap.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		swap.add_theme_font_size_override("font_size", 20)
+		swap.pressed.connect(func() -> void:
+			if not UiFx.tap_ok(_scroll):
+				return
+			swap.disabled = true
+			Ads.rewarded("reroll", func(ok: bool) -> void:
+				if not ok:
+					swap.disabled = false
+					return
+				Daily.reroll(index)
+				Sound.play("shell")
+				var pos := _scroll.scroll_vertical
+				_rebuild()
+				await get_tree().process_frame
+				_scroll.scroll_vertical = pos))
+		text.add_child(swap)
 
 	row.add_child(_reward_button(q.reward, done, claimed, _claim.bind(Daily.claim_quest.bind(index))))
 	return card
