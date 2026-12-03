@@ -178,7 +178,7 @@ func _show_page(page: int) -> void:
 	_story_btn.visible = not endless_page and Settings.story_seen(Story.chapter_id(page))
 	if endless_page:
 		_title.text = tr("Бесконечная ночь")
-		_sub.text = tr("Награда за кампанию")
+		_sub.text = tr("Испытание на выносливость")
 		_fill_endless()
 		return
 	_title.text = ch.title
@@ -232,7 +232,7 @@ func _fill_endless() -> void:
 		c.queue_free()
 	for c in _info_enemies.get_children():
 		c.queue_free()
-	var unlocked := Nights.endless_unlocked()
+	var unlocked := Nights.is_unlocked(Nights.ENDLESS)  # в тестовом режиме открыта всегда
 	var big := _label("∞", 220, Color(1, 0.85, 0.45) if unlocked else Color(1, 1, 1, 0.2))
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_endless_box.add_child(big)

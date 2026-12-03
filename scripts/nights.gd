@@ -6,7 +6,7 @@ extends RefCounted
 const MAX_HITS_FOR_STAR := 2
 const ENDLESS := 99  ## номер «Бесконечной ночи» в SaveData.current_night
 
-## Бесконечная ночь: награда за кампанию. Времени нет, каждые 2 минуты событие, каждые 5 — спрут.
+## Бесконечная ночь: открывается после первой главы. Времени нет, каждые 2 минуты событие, каждые 5 — спрут.
 const ENDLESS_NIGHT := {"title": "Бесконечная ночь", "time": 0, "endless": true,
 	"enemies": [["crab", 0, 1.0], ["jellyfish", 30, 0.5], ["squid", 90, 0.3], ["shell", 150, 0.2],
 		["puffer", 240, 0.2], ["eel", 330, 0.3], ["narwhal", 450, 0.2], ["angler", 600, 0.3],
@@ -22,7 +22,7 @@ const EVENT_LENGTH := 45.0
 const BOSS_EVERY := 300.0
 
 const NIGHTS_PER_CHAPTER := 6
-const ENDLESS_AFTER := 29  ## бесконечная ночь открывается после «Бездны» (5-я глава), как и раньше
+const ENDLESS_AFTER := 5  ## бесконечная ночь открывается после первой главы (ночь 6)
 
 ## Главы: название, время суток, музыка, босс главы и цвета моря/острова (theme).
 const CHAPTERS := [
@@ -232,7 +232,7 @@ static func get_night(i: int) -> Dictionary:
 	return LIST[clampi(i, 0, LIST.size() - 1)]
 
 
-## Бесконечная ночь открывается после пятой главы.
+## Бесконечная ночь открывается после первой главы.
 static func endless_unlocked() -> bool:
 	return SaveData.stars_of(ENDLESS_AFTER) > 0
 
