@@ -308,8 +308,8 @@ func _make_hero(h: Dictionary) -> Control:
 		btn.theme_type_variation = &"PrimaryButton"
 	else:
 		btn.theme_type_variation = &"PrimaryButton"
-		btn.disabled = SaveData.shells < h.cost
-		_price(btn, h.cost)
+		btn.disabled = SaveData.shells < Heroes.price()
+		_price(btn, Heroes.price())
 	btn.pressed.connect(_choose.bind(h.id))
 	text.add_child(btn)
 	# Ведьму и Сирену можно купить и за деньги, не копя ракушки.
@@ -400,8 +400,30 @@ func _shift(id: String, step: int) -> void:
 func _choose(id: String) -> void:
 	if not UiFx.tap_ok(_scroll):
 		return
+	if not SaveData.hero_owned(id):
+		_confirm_hero(id)
+		return
+	_take_hero(id)
+
+
+## Перед покупкой предупредить: остальные герои после неё подорожают.
+func _confirm_hero(id: String) -> void:
+	var h := Heroes.get_hero(id)
+	var cost := Heroes.price()
+	var text := tr("Цена: %d ракушек.") % cost
+	if Heroes.others_locked(id) > 0:
+		text += "\n" + tr("После покупки остальные герои подорожают до %d ракушек.") % Heroes.price_after(Heroes.bought_count() + 1)
+	var dlg := UiDialog.new()
+	add_child(dlg)
+	dlg.setup(tr("Открыть героя «%s»?") % tr(h.title), text, Color(h.neon).lightened(0.4))
+	dlg.add_choice(tr("Купить за %d") % cost, true, _take_hero.bind(id))
+	dlg.add_choice(tr("Отмена"), false, func() -> void: pass)
+	dlg.open()
+
+
+func _take_hero(id: String) -> void:
 	var bought: bool = not SaveData.hero_owned(id)
-	if not SaveData.choose_hero(id, Heroes.get_hero(id).cost):
+	if not SaveData.choose_hero(id, Heroes.price()):
 		return
 	Sound.play("levelup" if bought else "shell", -4.0)
 	var index := Heroes.LIST.map(func(h): return h.id).find(id)
