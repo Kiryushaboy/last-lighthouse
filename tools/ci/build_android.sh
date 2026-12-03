@@ -30,7 +30,7 @@ fi
 
 # Версии из android_source.zip шаблона Godot 4.7 (compileSdk 36, build-tools 36.1.0).
 SDKMANAGER="$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager | head -1)"
-yes | "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-36" "build-tools;36.1.0" "platform-tools" >/dev/null
+(yes || true) | "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-36" "build-tools;36.1.0" "platform-tools" >/dev/null
 
 mkdir -p "$HOME/.config/godot"
 cat > "$HOME/.config/godot/editor_settings-${GODOT_VER%.*}.tres" <<SETTINGS
