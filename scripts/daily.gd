@@ -69,6 +69,7 @@ func quests() -> Array:
 		s["day"] = day()
 		s["quests"] = _roll(day())
 		s["bonus"] = false
+		s["rerolled"] = false
 		SaveData.save_daily()
 	return s["quests"]
 
@@ -87,6 +88,30 @@ func _roll(for_day: int) -> Array:
 		# Награда округляется до 5, чтобы числа были ровными.
 		out.append({"kind": q[0], "goal": q[1], "reward": int(round(q[2] * mult / 5.0)) * 5, "progress": 0, "claimed": false})
 	return out
+
+
+## Замена задания за ролик: раз в день, только для невыполненного задания.
+func can_reroll(index: int) -> bool:
+	var q: Dictionary = quests()[index]
+	return not _state().get("rerolled", false) and not quest_done(q) and not q.claimed
+
+
+## Заменить задание другим из той же группы (лёгкое на лёгкое и т.д.). Награда та же.
+func reroll(index: int) -> void:
+	if not can_reroll(index):
+		return
+	var list := quests()
+	var used := list.map(func(q: Dictionary) -> String: return q.kind)
+	var tier: Array = POOL[clampi(index, 0, POOL.size() - 1)]
+	var options := tier.filter(func(q: Array) -> bool: return not q[0] in used)
+	if options.is_empty():
+		return
+	var pick: Array = options[randi() % options.size()]
+	var old: Dictionary = list[index]
+	list[index] = {"kind": pick[0], "goal": pick[1], "reward": old.reward, "progress": 0, "claimed": false}
+	_state()["rerolled"] = true
+	SaveData.save_daily()
+	changed.emit()
 
 
 func quest_text(q: Dictionary) -> String:
@@ -126,6 +151,7 @@ func claim_quest(index: int) -> int:
 	if q.claimed or not quest_done(q):
 		return 0
 	q.claimed = true
+	Analytics.design("Daily:Quest:%s" % q.kind.capitalize().replace(" ", ""), q.reward)
 	return _give(q.reward)
 
 
@@ -148,6 +174,7 @@ func claim_bonus() -> int:
 	if not bonus_ready():
 		return 0
 	_state()["bonus"] = true
+	Analytics.design("Daily:AllQuests", bonus_amount())
 	return _give(bonus_amount())
 
 
@@ -186,6 +213,7 @@ func claim_streak() -> int:
 	var s := _state()
 	s["streak"] = n + 1
 	s["streak_day"] = day()
+	Analytics.design("Daily:Login:Day%d" % (n % STREAK.size() + 1))
 	return _give(streak_reward(n))
 
 

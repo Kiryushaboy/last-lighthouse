@@ -1070,6 +1070,10 @@ func _finish() -> void:
 	_leaving = true
 	if _typing:
 		_typing.kill()
+	# Досмотрели или пропустили — видно, цепляют ли кат-сцены.
+	var how := "Watched" if _index >= _shots.size() - 1 else "Skipped"
+	for id in _ids:
+		Analytics.design("Story:%s:%s" % [str(id).capitalize().replace(" ", ""), how])
 	for id in _ids:
 		Settings.mark_story_seen(id)
 	var tw := create_tween()

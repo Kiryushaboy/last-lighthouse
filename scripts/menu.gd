@@ -346,7 +346,7 @@ func _show_menu() -> void:
 	# Задания появляются после обучения. Точка — есть награда, которую можно забрать.
 	_daily_btn.visible = SaveData.tutorial_done
 	_daily_dot.visible = SaveData.tutorial_done and Daily.pending() > 0
-	_nav.set_dot("shop", Shop.chest_ready() and SaveData.tutorial_done)
+	_nav.set_dot("shop", Ads.chest_ready() and SaveData.tutorial_done)
 	_nav.set_active("home")
 	_ui.show()
 

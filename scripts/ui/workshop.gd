@@ -1,7 +1,7 @@
 class_name Workshop
 extends CanvasLayer
 ## Мастерская: три вкладки. «Бонусы» — вечные улучшения за ракушки (плитки из SaveData.PERKS),
-## «Герои» — выбор и покупка героя (Heroes.LIST), «Магазин» — сундук дня, ракушки, «Без рекламы».
+## «Герои» — выбор и покупка героя (Heroes.LIST), «Сундук» — сундук дня за ролик. Покупок за деньги в игре нет.
 ## Всё собирается кодом.
 
 signal closed
@@ -28,7 +28,7 @@ func _ready() -> void:
 func open(tab := "perks") -> void:
 	_tab = tab
 	_rebuild()
-	_nav.set_dot("shop", Shop.chest_ready() and SaveData.tutorial_done)
+	_nav.set_dot("shop", Ads.chest_ready() and SaveData.tutorial_done)
 	show()
 	UiFx.pop_in(_root)
 	_scroll.scroll_vertical = 0
@@ -108,9 +108,9 @@ func _switch(tab: String) -> void:
 func _rebuild() -> void:
 	_shells.text = str(SaveData.shells)
 	_nav.set_active(_tab)
-	_title.text = {"perks": tr("Бонусы"), "heroes": tr("Герои"), "shop": tr("Магазин")}[_tab]
+	_title.text = {"perks": tr("Бонусы"), "heroes": tr("Герои"), "shop": tr("Сундук")}[_tab]
 	_hint.text = {"perks": tr("Улучшения навсегда. Действуют каждую ночь."),
-			"heroes": tr("У каждого героя своё оружие."), "shop": tr("Ракушки, сундук дня и игра без рекламы.")}[_tab]
+			"heroes": tr("У каждого героя своё оружие."), "shop": tr("Бесплатные ракушки каждый день.")}[_tab]
 	if _content:
 		_content.queue_free()
 	if _tab == "perks":
@@ -312,15 +312,6 @@ func _make_hero(h: Dictionary) -> Control:
 		_price(btn, Heroes.price())
 	btn.pressed.connect(_choose.bind(h.id))
 	text.add_child(btn)
-	# Ведьму и Сирену можно купить и за деньги, не копя ракушки.
-	var product := "hero_" + str(h.id)
-	if not owned and Shop.PRODUCTS.has(product):
-		var money := Button.new()
-		money.focus_mode = Control.FOCUS_NONE
-		money.custom_minimum_size = Vector2(0, 68)
-		money.text = tr("или купить за %s") % Shop.price_of(product)
-		money.pressed.connect(_buy_product.bind(product))
-		text.add_child(money)
 	return card
 
 
@@ -383,6 +374,7 @@ func _change_text(id: String, lvl: int, maxed: bool) -> String:
 func _buy(id: String) -> void:
 	if not UiFx.tap_ok(_scroll) or not SaveData.buy(id):
 		return
+	Analytics.design("Economy:Perk:%s:L%d" % [id.capitalize().replace(" ", ""), SaveData.level_of(id)])
 	Sound.play("levelup", -4.0)
 	Settings.vibrate(50, 0.6)
 	var index := SaveData.PERKS.map(func(p): return p.id).find(id)
@@ -423,41 +415,33 @@ func _confirm_hero(id: String) -> void:
 
 func _take_hero(id: String) -> void:
 	var bought: bool = not SaveData.hero_owned(id)
-	if not SaveData.choose_hero(id, Heroes.price()):
+	var price := Heroes.price()
+	if not SaveData.choose_hero(id, price):
 		return
+	if bought:
+		Analytics.design("Economy:Hero:%s" % id.capitalize().replace(" ", ""), price)
 	Sound.play("levelup" if bought else "shell", -4.0)
 	var index := Heroes.LIST.map(func(h): return h.id).find(id)
 	_rebuild_keep_scroll(index)
 
 
-# --- Магазин -------------------------------------------------------------
+# --- Сундук ---------------------------------------------------------------
 
 func _make_shop() -> Control:
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 16)
 
 	# Сундук дня: раз в сутки ракушки за ролик.
-	var ready := Shop.chest_ready()
+	var ready := Ads.chest_ready()
 	var chest_btn := tr("Завтра будет новый")
 	if ready:
-		chest_btn = tr("Открыть") if SaveData.no_ads else tr("▶  Открыть за рекламу")
+		chest_btn = tr("▶  Открыть за рекламу")
 	list.add_child(_offer(UpgradeIcon.texture_of("start"), Color(1.0, 0.75, 0.35), tr("Сундук дня"),
-			tr("Каждый день бесплатно: от %d до %d ракушек.") % [Shop.chest_amount(), Shop.chest_amount() * 2],
+			tr("Каждый день бесплатно: от %d до %d ракушек.") % [Ads.chest_amount(), Ads.chest_amount() * 2],
 			chest_btn, ready, not ready, _open_chest))
 
-	for id in ["shells_small", "shells_medium", "shells_large"]:
-		var p: Dictionary = Shop.PRODUCTS[id]
-		list.add_child(_offer(SHELL, Color(1.0, 0.55, 0.7), p.title, tr("+%d ракушек") % p.shells,
-				Shop.price_of(id), true, false, _buy_product.bind(id)))
-
-	var no_ads := SaveData.no_ads
-	list.add_child(_offer(UpgradeIcon.texture_of("shield"), Color(0.4, 0.85, 1.0), tr("Без рекламы"),
-			tr("Все награды сразу, без роликов: удвоение ракушек, второй шанс и сундук дня."),
-			tr("Куплено") if no_ads else Shop.price_of("no_ads"), not no_ads, no_ads, _buy_product.bind("no_ads")))
-
-	if not Shop.is_live():
-		var note := _label(tr("Покупки и реклама пока тестовые: деньги не списываются, вместо ролика заставка."), 20, Color(1, 1, 1, 0.5))
-		list.add_child(note)
+	var note := _label(tr("Реклама в игре только по вашему желанию: за ролик — награда. Ракушки зарабатываются в ночах, заданиях дня и сундуке."), 20, Color(1, 1, 1, 0.55))
+	list.add_child(note)
 	return list
 
 
@@ -509,16 +493,8 @@ func _offer(icon: Texture2D, col: Color, title: String, desc: String, btn_text: 
 	return card
 
 
-func _buy_product(id: String) -> void:
-	Shop.buy(id, func(ok: bool) -> void:
-		if ok:
-			Settings.vibrate(50, 0.6)
-			Sound.play("levelup", -4.0)
-			_rebuild_keep_scroll(-1))
-
-
 func _open_chest() -> void:
-	Shop.open_chest(func(amount: int) -> void:
+	Ads.open_chest(func(amount: int) -> void:
 		if amount <= 0:
 			return
 		Sound.play("levelup", -4.0)

@@ -16,6 +16,7 @@ var vibration_on := true
 var intro_seen := false  ## пролог (кат-сцена начала игры) уже показывали
 var outro_seen := false  ## финал после последнего босса уже показывали
 var _story: Array = []  ## какие кат-сцены глав уже показывали (id из Story.SCENES)
+var analytics_on := true  ## анонимная статистика (GameAnalytics), можно выключить в настройках
 var language := "auto"  ## "auto" — по языку телефона, или "ru" / "en"
 var reopen_settings := false  ## после смены языка меню перезагружается и снова открывает настройки
 
@@ -31,6 +32,7 @@ func _ready() -> void:
 		outro_seen = cfg.get_value("intro", "outro_seen", false)
 		_story = cfg.get_value("intro", "story", [])
 		language = cfg.get_value("lang", "language", "auto")
+		analytics_on = cfg.get_value("privacy", "analytics", true)
 	Lang.apply(language)
 
 
@@ -54,6 +56,12 @@ func set_language(choice: String) -> void:
 	language = choice
 	Lang.apply(choice)
 	_save()
+
+
+func set_analytics(on: bool) -> void:
+	analytics_on = on
+	_save()
+	Analytics.on_setting_changed(on)
 
 
 func set_vibration(on: bool) -> void:
@@ -118,5 +126,6 @@ func _save() -> void:
 	cfg.set_value("intro", "outro_seen", outro_seen)
 	cfg.set_value("intro", "story", _story)
 	cfg.set_value("lang", "language", language)
+	cfg.set_value("privacy", "analytics", analytics_on)
 	cfg.save(PATH)
 	changed.emit()

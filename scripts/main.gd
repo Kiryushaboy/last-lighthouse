@@ -58,6 +58,7 @@ var _regen_t := 0.0
 var _bosses_met := 0
 var elapsed := 0.0  ## сколько секунд идёт ночь
 var endless := false
+var _level := ""  ## имя ночи для статистики: "Chapter01:Night03", "Tutorial", "Endless"
 var _next_event := Nights.EVENT_EVERY
 var _event_end := -1.0
 var _event := ""
@@ -151,6 +152,9 @@ func _ready() -> void:
 		hud.show_night_banner(tr("Ночь %d · %s") % [night_index + 1, tr(night.title)],
 				Nights.MODIFIER_TEXT.get(night.get("modifier", ""), ""), Nights.task_text(night.task))
 	_update_task()
+	_level = Analytics.level_name(night_index)
+	Analytics.level_start(_level)
+	Analytics.design("Run:Hero:%s" % str(SaveData.hero).capitalize().replace(" ", ""))
 
 
 func _process(delta: float) -> void:
@@ -573,9 +577,10 @@ func _on_player_died() -> void:
 	var dlg := UiDialog.new()
 	add_child(dlg)
 	dlg.setup(tr("Второй шанс"), tr("Смотритель ещё может подняться! Вернитесь в бой с половиной сердец."), Color(1, 0.6, 0.6))
-	dlg.add_choice((tr("Воскреснуть") if SaveData.no_ads else tr("▶  Воскреснуть за рекламу")), true, func() -> void:
-		Shop.rewarded("revive", _on_revive_ad))
+	dlg.add_choice(tr("▶  Воскреснуть за рекламу"), true, func() -> void:
+		Ads.rewarded("revive", _on_revive_ad))
 	dlg.add_choice(tr("Сдаться"), false, func() -> void:
+		Analytics.design("Ads:Revive:Declined")
 		_reviving = false
 		_finish(false))
 	dlg.open()
@@ -631,6 +636,7 @@ func _finish(victory: bool) -> void:
 	# «Удачливый ныряльщик»: +10% за уровень.
 	shells_this_run = int(round(shells_this_run * (1.0 + 0.1 * SaveData.level_of("luck"))))
 	SaveData.add_shells(shells_this_run)
+	_report_end(victory)
 	# Задания дня: обучение не считается.
 	var daily_done := []
 	if not tutorial:
@@ -653,7 +659,29 @@ func _finish(victory: bool) -> void:
 	})
 
 
+## Статистика конца ночи: прошёл, погиб (и на какой секунде) или бросил.
+func _report_end(victory: bool) -> void:
+	if endless:
+		Analytics.design("Endless:Survived", elapsed)
+		Analytics.level_fail(_level, int(elapsed))
+	elif victory:
+		Analytics.level_complete(_level, stars_got)
+	else:
+		Analytics.design("Death:%s" % _level, elapsed)
+		Analytics.level_fail(_level, int(elapsed))
+	Analytics.design("Economy:NightShells", shells_this_run)
+
+
+## Ушли из ночи через паузу, не доиграв.
+func _report_quit(how: String) -> void:
+	if _over:
+		return
+	Analytics.design("Quit:%s:%s" % [_level, how], elapsed)
+	Analytics.level_fail(_level, int(elapsed))
+
+
 func _restart() -> void:
+	_report_quit("Restart")
 	Fx.reset()
 	get_tree().paused = false
 	get_tree().reload_current_scene()
@@ -678,6 +706,7 @@ func _to_map() -> void:
 
 
 func _to_menu() -> void:
+	_report_quit("Menu")
 	if tutorial:
 		SaveData.current_night = 0
 	Fx.reset()
