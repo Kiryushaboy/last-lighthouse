@@ -132,8 +132,8 @@ msgstr "Back"
 msgid "★ %d из %d      Ракушки: %d"
 msgstr "★ %d of %d      Shells: %d"
 
-msgid "Награда за кампанию"
-msgstr "Campaign reward"
+msgid "Испытание на выносливость"
+msgstr "Survival challenge"
 
 msgid "Глава %d · %s"
 msgstr "Chapter %d · %s"
@@ -1375,3 +1375,15 @@ msgstr "Ad privacy settings"
 
 msgid "Сбросить сундук дня"
 msgstr "Reset daily chest"
+
+msgid "Цена: %d ракушек."
+msgstr "Price: %d shells."
+
+msgid "После покупки остальные герои подорожают до %d ракушек."
+msgstr "After this purchase, the other heroes will cost %d shells."
+
+msgid "Открыть героя «%s»?"
+msgstr "Unlock %s?"
+
+msgid "Купить за %d"
+msgstr "Buy for %d"
