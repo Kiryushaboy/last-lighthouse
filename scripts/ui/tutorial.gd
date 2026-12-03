@@ -165,8 +165,9 @@ func _look_around() -> void:
 		])
 
 
+## Предмет на открытом месте: не под верхней панелью и не под кнопкой «Пропустить».
 func _on_screen(node: Node2D, margin: float) -> bool:
-	return Rect2(Vector2.ZERO, _screen()).grow(-margin).has_point(_to_screen(node))
+	return _free_area().grow(-margin).has_point(_to_screen(node))
 
 
 func _start(step: Dictionary) -> void:
@@ -326,6 +327,32 @@ func _screen() -> Vector2:
 	return get_viewport().get_visible_rect().size
 
 
+## Нижний край верхней панели боя: полоса опыта, сердца, таймер, пауза и плашка с заданиями.
+func _hud_bottom() -> float:
+	var bottom := 0.0
+	var root := main.hud.get_node("Root") as Control
+	for n in ["XPBar", "TimeLabel", "Hearts", "LevelLabel", "PauseButton"]:
+		var c := root.get_node_or_null(n) as Control
+		if c and c.visible:
+			bottom = maxf(bottom, c.get_global_rect().end.y)
+	var info: Control = main.hud._info.get_parent() if main.hud._info else null
+	if info and info.visible:
+		bottom = maxf(bottom, info.get_global_rect().end.y)
+	return bottom
+
+
+## Сколько снизу занято кнопкой «Пропустить обучение» и жестовой полоской.
+func _bottom_reserve() -> float:
+	return -_skip.offset_top + 12.0
+
+
+## Открытая часть экрана, где ничто не закрывает мир.
+func _free_area() -> Rect2:
+	var s := _screen()
+	var top := _hud_bottom() + 16.0
+	return Rect2(0.0, top, s.x, s.y - _bottom_reserve() - top)
+
+
 func _to_screen(node: Node2D) -> Vector2:
 	return node.get_global_transform_with_canvas().origin
 
@@ -340,7 +367,7 @@ func _around(node: Variant, r: float) -> Rect2:
 
 func _lighthouse() -> Rect2:
 	var at := _to_screen(main.beam)
-	if not Rect2(Vector2.ZERO, _screen()).grow(-40.0).has_point(at):
+	if not _free_area().grow(-40.0).has_point(at):
 		return Rect2()
 	return Rect2(at - Vector2(120, 120), Vector2(240, 240))
 
@@ -428,27 +455,44 @@ func _fill_card(title: String, text: String, dots: String) -> void:
 	_typing.tween_property(_text, "visible_ratio", 1.0, text.length() / 70.0)
 
 
-## Карточка встаёт рядом с окном, но не закрывает его; без окна — по центру.
+## Карточка встаёт рядом с окном и не закрывает ни его, ни верхнюю панель, если окно в мире.
+## Без окна — по центру (подсказка без паузы — сразу под панелью, чтобы не закрыть героя).
 func _place_card(rect: Rect2, prefer_below := false) -> void:
 	var s := _screen()
 	var h := _card.size.y
+	var top := _hud_bottom() + 16.0  # верхняя панель боя
+	var bottom := s.y - _bottom_reserve()  # кнопка «Пропустить»
+	var gap := 28.0
 	var y := s.y * 0.5 - h * 0.5
-	if prefer_below and rect.size == Vector2.ZERO:
-		y = s.y * 0.2  # подсказка без паузы не должна закрывать героя
-	if rect.size != Vector2.ZERO:
-		if prefer_below and rect.end.y + 28.0 + h <= s.y - 16.0:
-			y = rect.end.y + 28.0
-			_card.show()
-			_card.position = Vector2(24.0, y)
-			_card.modulate.a = 0.0
-			create_tween().tween_property(_card, "modulate:a", 1.0, 0.25)
-			return
-		if rect.get_center().y < s.y * 0.5:
-			y = rect.end.y + 44.0
+	var from_below := true
+	if rect.size == Vector2.ZERO:
+		if prefer_below:
+			y = top + 12.0
+	else:
+		# Цель на верхней панели — карточка под всей панелью, чтобы не закрыть соседей.
+		var below := rect.end.y + gap
+		if rect.position.y < top:
+			below = maxf(below, top)
+		var above := rect.position.y - gap - h
+		var fits_below := below + h <= bottom
+		var fits_above := above >= top
+		var want_below := prefer_below or rect.get_center().y < s.y * 0.5
+		if fits_below and (want_below or not fits_above):
+			y = below
+		elif fits_above:
+			y = above
+			from_below = false
 		else:
-			y = rect.position.y - h - 44.0
-	y = clampf(y, 150.0, s.y - h - 60.0)
-	var from_below := rect.size == Vector2.ZERO or rect.get_center().y < s.y * 0.5
+			# Места мало с обеих сторон: туда, где карточка меньше заходит на окно.
+			var over_below := below + h - bottom
+			var over_above := top - above
+			if over_below <= over_above:
+				y = bottom - h
+			else:
+				y = top
+				from_below = false
+	var min_y := SafeArea.insets(get_viewport()).x
+	y = clampf(y, min_y, maxf(min_y, bottom - h))
 	_card.show()
 	_card.position = Vector2(24.0, y + (36.0 if from_below else -36.0))
 	_card.modulate.a = 0.0
@@ -462,7 +506,7 @@ func _place_card(rect: Rect2, prefer_below := false) -> void:
 func _show_chip() -> void:
 	_chip.show()
 	_chip.reset_size()
-	_chip.position = Vector2((_screen().x - _chip.size.x) / 2.0, _screen().y * 0.24)
+	_chip.position = Vector2((_screen().x - _chip.size.x) / 2.0, maxf(_screen().y * 0.24, _hud_bottom() + 40.0))
 	_chip.modulate.a = 0.0
 	create_tween().tween_property(_chip, "modulate:a", 1.0, 0.3)
 
@@ -575,8 +619,9 @@ func _build() -> void:
 	_skip.anchor_bottom = 1.0
 	_skip.offset_left = -300
 	_skip.offset_right = -20
-	_skip.offset_top = -84
-	_skip.offset_bottom = -28
+	var low := maxf(28.0, SafeArea.insets(get_viewport()).y - 4.0)  # над жестовой полоской
+	_skip.offset_top = -low - 56.0
+	_skip.offset_bottom = -low
 	_skip.pressed.connect(_on_skip)
 	_skip.hide()
 	_root.add_child(_skip)
