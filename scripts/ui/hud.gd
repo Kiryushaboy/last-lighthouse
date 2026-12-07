@@ -93,6 +93,12 @@ func set_xp(xp: int, xp_to_next: int, level: int) -> void:
 func show_boss(hp: int, max_hp: int, title := "") -> void:
 	if title != "":
 		$Root/BossLabel.text = title
+	# Имя и полоса босса — под окном с заданиями, чтобы оно их не закрывало.
+	var top := maxf(244.0, _info.get_global_rect().end.y - $Root.global_position.y + 10.0)
+	$Root/BossLabel.offset_top = top
+	$Root/BossLabel.offset_bottom = top + 40.0
+	$Root/BossBar.offset_top = top + 44.0
+	$Root/BossBar.offset_bottom = top + 64.0
 	$Root/BossLabel.show()
 	$Root/BossBar.show()
 	set_boss_health(hp, max_hp)
