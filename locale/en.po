@@ -1373,6 +1373,9 @@ msgstr "Anonymous statistics"
 msgid "Реклама: конфиденциальность"
 msgstr "Ad privacy settings"
 
+msgid "Политика конфиденциальности"
+msgstr "Privacy policy"
+
 msgid "Сбросить сундук дня"
 msgstr "Reset daily chest"
 

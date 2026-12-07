@@ -4,6 +4,7 @@ extends VBoxContainer
 
 const TRACK := preload("res://ui/slider_track.tres")
 const FILL := preload("res://ui/slider_fill.tres")
+const PRIVACY_URL := "https://kiryushaboy.github.io/last-lighthouse/privacy.html"
 
 var _sens_label: Label
 var _sound: Button
@@ -53,6 +54,13 @@ func _ready() -> void:
 			privacy.text = tr("Реклама: конфиденциальность")
 			privacy.pressed.connect(Ads.show_privacy_options)
 			add_child(privacy)
+		# Google Play требует, чтобы политика конфиденциальности открывалась из самой игры.
+		var policy := Button.new()
+		policy.custom_minimum_size = Vector2(0, 90)
+		policy.focus_mode = Control.FOCUS_NONE
+		policy.text = tr("Политика конфиденциальности")
+		policy.pressed.connect(func() -> void: OS.shell_open(PRIVACY_URL))
+		add_child(policy)
 	_update_label()
 
 
