@@ -19,11 +19,20 @@ const LIST := [
 	{"id": "witch", "sprite": "res://art/sprites/witch.svg", "title": "Ведьма", "weapon": "bats",
 		"desc": "Летучие мыши кружат рядом и сами бросаются на врагов поблизости.",
 		"hp": 5, "speed": 285.0, "damage": 1, "interval": 0.55, "pierce": 0,
+		"sheet": "res://art/heroes/witch_top.png", "portrait": "witch",
 		"tint": Color(1, 1, 1), "neon": Color(0.75, 0.5, 1.0)},
 	{"id": "siren", "sprite": "res://art/sprites/siren.svg", "title": "Сирена", "weapon": "wave",
 		"desc": "Песня расходится кольцом: ранит и отбрасывает всех вокруг.",
 		"hp": 5, "speed": 260.0, "damage": 2, "interval": 1.2, "pierce": 0,
+		"sheet": "res://art/heroes/siren_top.png", "portrait": "siren",
 		"tint": Color(1, 1, 1), "neon": Color(0.4, 0.95, 0.85)},
+	# Близняшки: вторая сестра бежит зеркально по другую сторону маяка и тоже стреляет. Сердца общие.
+	{"id": "twins", "sprite": "res://art/heroes/twin_a_top.png", "title": "Близняшки", "weapon": "harpoon", "twin": true,
+		"weapon_text": "Сигнальные ракеты",
+		"desc": "Сестра бежит зеркально по другую сторону маяка, стреляют обе. Сердца общие: ранят любую — больно обеим.",
+		"hp": 5, "speed": 270.0, "damage": 1, "interval": 0.7, "pierce": 0,
+		"sheet": "res://art/heroes/twin_a_top.png", "portrait": "twins",
+		"tint": Color(1, 1, 1), "neon": Color(1.0, 0.35, 0.78)},
 ]
 
 
@@ -79,3 +88,5 @@ static func apply(hero: Dictionary, player: Player) -> void:
 	player.tint = hero.tint
 	player.texture = load(hero.sprite)
 	player.neon = hero.neon
+	player.twin = hero.get("twin", false)
+	player.use_sheet(load(hero.sheet) if hero.has("sheet") else null)

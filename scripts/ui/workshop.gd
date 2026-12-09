@@ -268,18 +268,26 @@ func _make_hero(h: Dictionary) -> Control:
 
 	# Портрет: свечение цвета героя и сам герой, закрытый — тёмным силуэтом.
 	var portrait := Control.new()
-	portrait.custom_minimum_size = Vector2(170, 170)
+	var tall: bool = h.has("portrait") and HeroPortrait.has(h.portrait)
+	portrait.custom_minimum_size = Vector2(236, 352) if tall else Vector2(170, 170)
 	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(portrait)
 	var glow := _picture(GLOW, 0)
 	glow.set_anchors_preset(Control.PRESET_FULL_RECT)
-	glow.modulate = Color(neon, 0.55 if owned else 0.15)
+	glow.modulate = Color(neon, 0.3 if tall else (0.55 if owned else 0.15))
 	portrait.add_child(glow)
-	var sprite := _picture(load(h.sprite), 0)
-	sprite.set_anchors_preset(Control.PRESET_FULL_RECT)
-	sprite.modulate = Color.WHITE if owned else Color(0.16, 0.18, 0.26)
-	portrait.add_child(sprite)
+	if tall:
+		# Герой в полный рост с живой анимацией. Закрытых показываем во всей красе: так их хочется купить.
+		var figure := HeroPortrait.new()
+		figure.hero = h.portrait
+		figure.set_anchors_preset(Control.PRESET_FULL_RECT)
+		portrait.add_child(figure)
+	else:
+		var sprite := _picture(load(h.sprite), 0)
+		sprite.set_anchors_preset(Control.PRESET_FULL_RECT)
+		sprite.modulate = Color.WHITE if owned else Color(0.16, 0.18, 0.26)
+		portrait.add_child(sprite)
 
 	var text := VBoxContainer.new()
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -290,7 +298,7 @@ func _make_hero(h: Dictionary) -> Control:
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	name_label.theme_type_variation = &"TitleLabel"
 	text.add_child(name_label)
-	var weapon := _label("%s  ·  ♥ %d" % [tr(WEAPON_TEXT.get(h.weapon, "")), h.hp], 22, Color(0.6, 1.0, 0.82))
+	var weapon := _label("%s  ·  ♥ %d" % [tr(h.get("weapon_text", WEAPON_TEXT.get(h.weapon, ""))), h.hp], 22, Color(0.6, 1.0, 0.82))
 	weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	text.add_child(weapon)
 	var desc := _label(h.desc, 20, Color(1, 1, 1, 0.75))

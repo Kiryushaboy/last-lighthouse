@@ -23,6 +23,15 @@ var texture: Texture2D = preload("res://art/sprites/player.svg")  ## рисун�
 var weapon := "harpoon"  ## harpoon | lightning | aura | bats | wave — задаёт герой
 var tint := Color.WHITE  ## окраска героя
 var neon := Color(1.0, 0.75, 0.3)  ## цвет неонового контура
+var twin := false  ## Близняшки: вторая сестра зеркально от маяка, см. TwinSister
+var sheet: Texture2D  ## лист кадров героя (стоит, идёт, атакует); пусто — один рисунок texture
+
+## Лист кадров: 5 столбцов по SHEET_CELL пикселей; 0–7 стоит, 8–19 один цикл шага, 20–24 атака стоя.
+## Печётся из tools/hero_art (node tools/hero_art/make.js).
+const SHEET_CELL := 256.0
+const SHEET_DRAW := 160.0
+const ATK_TIME := 0.32
+const TOP_FX := preload("res://art/heroes/top_fx.png")  ## мелочь по 64 px: ряд мышей, ряд рыбок, сердце
 
 const AURA_RADIUS := 120.0
 const CHAIN_RANGE := 150.0  ## на сколько перескакивает молния Механика
@@ -54,6 +63,9 @@ var _orbit := 0.0  ## угол стаи летучих мышей
 var _bats: Array[Dictionary] = []  ## мыши: {pos, rest, target}
 var _clock := 0.0
 var _waves: Array[Dictionary] = []  ## идущие волны песни: {r, hit}
+var _atk := 0.0  ## сколько ещё играть кадры атаки
+var _cast := 0.0  ## вспышка магического круга Ведьмы
+var _sister: TwinSister
 
 
 func _ready() -> void:
@@ -63,6 +75,16 @@ func _ready() -> void:
 	_body.material = Enemy.neon_material(neon, 5.0)
 	_body.draw.connect(_draw_sprite)
 	add_child(_body)
+	tree_exiting.connect(func():
+		if is_instance_valid(_sister):
+			_sister.queue_free())
+
+
+## Герой с листом кадров: свечение уже в рисунке, контурный шейдер не нужен.
+func use_sheet(tex: Texture2D) -> void:
+	sheet = tex
+	if _body:
+		_body.material = null if sheet else Enemy.neon_material(neon, 5.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -77,6 +99,12 @@ func _physics_process(delta: float) -> void:
 	# 2. Таймеры.
 	_invulnerable = maxf(_invulnerable - delta, 0.0)
 	_recoil = maxf(_recoil - delta * 8.0, 0.0)
+	_atk = maxf(_atk - delta, 0.0)
+	_cast = maxf(_cast - delta, 0.0)
+	if twin and not is_instance_valid(_sister) and get_parent():
+		_sister = TwinSister.new()
+		_sister.player = self
+		get_parent().add_child(_sister)
 	if _shield_recharge > 0.0 and not _shield_up:
 		_shield_timer -= delta
 		if _shield_timer <= 0.0:
@@ -174,11 +202,17 @@ func _nearest_enemy() -> Node2D:
 
 
 func _shoot_at(target: Node2D) -> void:
-	Sound.play("shoot", -10.0)
 	_recoil = 1.0
-	var base_dir := global_position.direction_to(target.global_position)
-	_facing = base_dir.angle()
+	_atk = ATK_TIME
+	_facing = global_position.direction_to(target.global_position).angle()
 	_aim_hold = 0.5
+	fire_from(global_position, target, Color(1.0, 0.35, 0.78) if twin else Color(0, 0, 0, 0))
+
+
+## Залп из точки from по цели: им стреляет и герой, и сестра-близнец.
+func fire_from(from: Vector2, target: Node2D, flare: Color) -> void:
+	Sound.play("shoot", -10.0)
+	var base_dir := from.direction_to(target.global_position)
 	var spread := deg_to_rad(12.0)
 	for i in projectiles:
 		# Первый гарпун всегда точно в цель, остальные по очереди слева и справа от него.
@@ -188,8 +222,9 @@ func _shoot_at(target: Node2D) -> void:
 		bullet.direction = base_dir.rotated(offset)
 		bullet.damage = damage * (2 if randf() < crit_chance else 1)
 		bullet.pierce = pierce
+		bullet.flare = flare
 		bullet_container.add_child(bullet)
-		bullet.global_position = global_position + base_dir * 28.0  # из ствола ружья
+		bullet.global_position = from + base_dir * 28.0  # из ствола ружья
 
 
 ## Радиус огненного круга Фонарщицы: «Большой фонарь» (multishot) расширяет его.
@@ -268,6 +303,10 @@ func _update_bats(delta: float) -> void:
 			b.target = _nearest_from(global_position, BAT_HUNT, taken)
 			if b.target:
 				taken[b.target] = true
+				_atk = ATK_TIME
+				_cast = 0.35
+				_facing = global_position.direction_to((b.target as Node2D).global_position).angle()
+				_aim_hold = 0.35
 		var goal := _bat_home(i)
 		var en := b.target as Enemy
 		if en:
@@ -277,9 +316,15 @@ func _update_bats(delta: float) -> void:
 			else:
 				goal = en.global_position
 		b.pos = pos.move_toward(goal, BAT_SPEED * delta)
+		if (b.pos as Vector2).distance_squared_to(pos) > 0.01:
+			b["dir"] = pos.direction_to(b.pos)
+		b["hunt"] = en != null and b.target != null
 		if en and b.target and (b.pos as Vector2).distance_to(en.global_position) <= en.radius + 8.0:
 			en.hit(_hit_damage())
 			Sound.play("shoot", -18.0)
+			if sheet:
+				Fx.ring(en.global_position, Color(1.0, 0.55, 0.85), 30.0, 0.2, 3.0)
+				Fx.burst(en.global_position, Color(1.0, 0.45, 0.8), 5, 220.0, 3.0)
 			b.rest = fire_interval
 			b.target = null
 
@@ -295,6 +340,7 @@ func _update_waves(delta: float) -> void:
 		_waves.append({"r": 20.0, "hit": {}})
 		Sound.play("shoot", -8.0)
 		_recoil = 1.0
+		_atk = ATK_TIME
 	var top := wave_radius()
 	for w in _waves:
 		w.r += top / WAVE_TIME * delta
@@ -334,8 +380,15 @@ func _draw() -> void:
 	for w in _waves:
 		var k: float = 1.0 - w.r / wave_radius()
 		draw_arc(Vector2.ZERO, w.r, 0.0, TAU, 72, Color(0.5, 1.0, 0.9, 0.75 * k + 0.1), 7.0, true)
-		draw_arc(Vector2.ZERO, w.r * 0.86, 0.0, TAU, 72, Color(0.5, 1.0, 0.9, 0.35 * k), 4.0, true)
-	if weapon == "bats":
+		draw_arc(Vector2.ZERO, w.r * 0.86, 0.0, TAU, 72, Color(1.0, 0.4, 0.8, 0.5 * k) if sheet else Color(0.5, 1.0, 0.9, 0.35 * k), 4.0, true)
+		if sheet:
+			draw_arc(Vector2.ZERO, w.r * 0.68, 0.0, TAU, 72, Color(0.5, 1.0, 0.9, 0.28 * k), 2.5, true)
+			for i in 12:
+				var dir := Vector2.RIGHT.rotated(TAU * i / 12.0 + 0.3)
+				draw_line(dir * (w.r + 6.0), dir * (w.r + 6.0 + 14.0 * k), Color(0.9, 1.0, 0.98, 0.8 * k), 2.5, true)
+	if weapon == "bats" and sheet:
+		_draw_witch_fx()
+	elif weapon == "bats":
 		for i in _bats.size():
 			var at: Vector2 = _bats[i].pos - global_position
 			var flap := 0.75 + 0.25 * sin(_clock * 24.0 + i)
@@ -356,11 +409,20 @@ func _draw() -> void:
 		var k := 1.0 - _shield_timer / _shield_recharge
 		draw_arc(Vector2.ZERO, 44.0, 0.0, TAU, 48, Color(0.5, 0.95, 1.0, 0.07), 2.0, true)
 		draw_arc(Vector2.ZERO, 44.0, -PI / 2.0, -PI / 2.0 + TAU * k, 48, Color(0.5, 0.95, 1.0, 0.22 + 0.18 * k), 3.0, true)
+	if sheet and weapon == "wave":
+		for i in 3:
+			var a := -_clock * (1.3 + i * 0.12) + TAU * i / 3.0
+			_draw_fx(1, int(_clock * 8.0 + i) % 4, Vector2.RIGHT.rotated(a) * (64.0 + 8.0 * sin(_clock * 1.3 + i * 2.0)), a - PI / 2.0, 30.0)
+	if twin:
+		draw_heart(self, _clock, 0.0)
 	var moving := velocity.length() > 10.0
 	var bob := absf(sin(_walk)) * 4.0 if moving else 0.0
 	var sq := 1.0 + _recoil * 0.08
 	_body.position = Vector2(0, -bob)
 	_body.rotation = _facing + (sin(_walk) * 0.08 if moving else 0.0)
+	if sheet:
+		_body.position = Vector2.ZERO
+		_body.rotation = _facing
 	_body.scale = Vector2(sq, 1.0 / sq)
 	_body.queue_redraw()
 
@@ -368,5 +430,63 @@ func _draw() -> void:
 ## Сам смотритель — на дочернем узле с золотым неоновым контуром. Мигает, пока неуязвим.
 func _draw_sprite() -> void:
 	var blink := _invulnerable > 0.0 and int(_invulnerable * 20.0) % 2 == 0
+	if sheet:
+		draw_sheet(_body, sheet, sheet_frame(_clock, _walk, velocity.length() > 10.0, _atk), 0.35 if blink else 1.0)
+		return
 	var size := texture.get_size() / Enemy.SVG_SCALE * 0.6
 	_body.draw_texture_rect(texture, Rect2(-size / 2.0, size), false, Color(tint, 0.35 if blink else 1.0))
+
+
+## Какой кадр листа показать: атака стоя, шаг по пройденному пути или дыхание.
+static func sheet_frame(clock: float, walk: float, moving: bool, atk: float) -> int:
+	if moving:
+		return 8 + int(fposmod(walk, TAU) / TAU * 12.0) % 12
+	if atk > 0.0:
+		return 20 + clampi(int((1.0 - atk / ATK_TIME) * 5.0), 0, 4)
+	return int(fposmod(clock, 3.0) / 3.0 * 8.0) % 8
+
+
+static func draw_sheet(on: CanvasItem, tex: Texture2D, frame: int, alpha := 1.0) -> void:
+	var src := Rect2((frame % 5) * SHEET_CELL, (frame / 5) * SHEET_CELL, SHEET_CELL, SHEET_CELL)
+	on.draw_texture_rect_region(tex, Rect2(-SHEET_DRAW / 2.0, -SHEET_DRAW / 2.0, SHEET_DRAW, SHEET_DRAW), src, Color(1, 1, 1, alpha))
+
+
+## Мелочь из TOP_FX (ряд row, кадр col), повёрнутая носом по углу angle.
+func _draw_fx(row: int, col: int, at: Vector2, angle: float, size: float, mod := Color.WHITE) -> void:
+	draw_set_transform(at, angle, Vector2.ONE)
+	draw_texture_rect_region(TOP_FX, Rect2(-size / 2.0, -size / 2.0, size, size), Rect2(col * 64.0, row * 64.0, 64.0, 64.0), mod)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Золотое сердце на двоих кружит у каждой сестры и бьётся.
+static func draw_heart(on: CanvasItem, clock: float, phase: float) -> void:
+	var a := clock * 0.9 + phase
+	var beat := 1.0 + 0.18 * exp(-pow((fposmod(clock, 1.0) - 0.1) / 0.07, 2.0))
+	var s := 26.0 * beat
+	on.draw_set_transform(Vector2.RIGHT.rotated(a) * 44.0, 0.0, Vector2.ONE)
+	on.draw_texture_rect_region(TOP_FX, Rect2(-s / 2.0, -s / 2.0, s, s), Rect2(0, 128, 64, 64))
+	on.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Стая Ведьмы: магический круг в момент броска, мыши носом по полёту, за охотящейся — розовый след.
+func _draw_witch_fx() -> void:
+	if _cast > 0.0:
+		var k := _cast / 0.35
+		var r := 40.0 + 12.0 * (1.0 - k)
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 48, Color(0.73, 0.55, 1.0, 0.8 * k), 2.5, true)
+		draw_arc(Vector2.ZERO, r * 0.74, 0.0, TAU, 40, Color(1.0, 0.35, 0.78, 0.6 * k), 1.5, true)
+		for j in 2:
+			var pts := PackedVector2Array()
+			for i in 4:
+				pts.append(Vector2.RIGHT.rotated(_clock * 1.6 + TAU * i / 3.0 + PI * j) * r)
+			draw_polyline(pts, Color(0.73, 0.55, 1.0, 0.55 * k), 1.5, true)
+	for i in _bats.size():
+		var b: Dictionary = _bats[i]
+		var at: Vector2 = b.pos - global_position
+		var dir: Vector2 = b.get("dir", Vector2.RIGHT)
+		var hunt: bool = b.get("hunt", false)
+		if hunt:
+			draw_line(at - dir * 46.0, at, Color(1.0, 0.35, 0.78, 0.35), 5.0, true)
+			draw_line(at - dir * 22.0, at, Color(1.0, 0.8, 0.95, 0.7), 2.5, true)
+		draw_texture_rect(GLOW, Rect2(at - Vector2(26, 26), Vector2(52, 52)), false, Color(1.0, 0.35, 0.78, 0.5 if hunt else 0.3))
+		_draw_fx(0, int(_clock * (22.0 if hunt else 12.0) + i) % 4, at, dir.angle(), 44.0 if hunt else 34.0)
