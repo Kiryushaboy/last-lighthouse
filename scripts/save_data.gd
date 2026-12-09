@@ -33,7 +33,8 @@ var best_time := 0.0  ## рекорд бесконечной ночи: секу�
 var best_kills := 0  ## рекорд бесконечной ночи: врагов
 ## Тестовый режим (секретный код в меню): все ночи и герои открыты, бонусы меняются свободно.
 var test_mode := false
-var chest_day := ""  ## дата последнего сундука дня, ГГГГ-ММ-ДД
+var chest_day := ""  ## день, к которому относится chest_count, ГГГГ-ММ-ДД
+var chest_count := 0  ## сколько сундуков за рекламу открыто в chest_day (до Ads.CHESTS_PER_DAY)
 var daily := {}  ## задания дня и серия входов, см. scripts/daily.gd
 var tutorial_done := false  ## обучение пройдено (или игрок уже играл до его появления)
 var _test_backup := {}  ## бонусы и герой до включения режима, чтобы вернуть при выключении
@@ -55,6 +56,8 @@ func _ready() -> void:
 		tutorial_done = cfg.get_value("progress", "tutorial_done", not stars.is_empty())
 		_test_backup = cfg.get_value("test", "backup", {})
 		chest_day = cfg.get_value("shop", "chest_day", "")
+		# До 0.29: chest_day — день единственного сундука. Он уже открыт, считаем его первым.
+		chest_count = cfg.get_value("shop", "chest_count", 1 if chest_day != "" else 0)
 		daily = cfg.get_value("daily", "state", {})
 		_refund_removed_heroes()
 	# Меню сразу показывает главу, на которой игрок остановился.
@@ -195,6 +198,7 @@ func choose_hero(id: String, cost: int) -> bool:
 ## Тестовый режим: сундук дня снова можно открыть.
 func reset_chest() -> void:
 	chest_day = ""
+	chest_count = 0
 	_save()
 
 
@@ -221,6 +225,7 @@ func _save() -> void:
 	cfg.set_value("progress", "tutorial_done", tutorial_done)
 	cfg.set_value("test", "backup", _test_backup)
 	cfg.set_value("shop", "chest_day", chest_day)
+	cfg.set_value("shop", "chest_count", chest_count)
 	cfg.set_value("daily", "state", daily)
 	cfg.save(PATH)
 	changed.emit()

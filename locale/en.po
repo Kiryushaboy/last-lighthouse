@@ -1486,6 +1486,36 @@ msgstr "Earn %d stars in nights"
 msgid "Выполнить задание ночи %d раза"
 msgstr "Complete a night task %d times"
 
+msgid "Обычный сундук"
+msgstr "Common Chest"
+
+msgid "Редкий сундук"
+msgstr "Rare Chest"
+
+msgid "Золотой сундук"
+msgstr "Golden Chest"
+
+msgid "Редкость повышена!"
+msgstr "Rarity upgraded!"
+
+msgid "Коснитесь сундука"
+msgstr "Tap the chest"
+
+msgid "Следующий: %s"
+msgstr "Next: %s"
+
+msgid "Все сундуки дня открыты. Новые завтра"
+msgstr "All of today's chests are opened. More tomorrow"
+
+msgid "Новые сундуки завтра"
+msgstr "New chests tomorrow"
+
+msgid "Сегодня осталось: %d из %d. Внутри %d–%d ракушек."
+msgstr "Left today: %d of %d. Inside: %d–%d shells."
+
+msgid "Все три сундука на сегодня открыты."
+msgstr "All three chests are opened for today."
+
 # Главное меню «Вахта»
 msgid "Ночь %d"
 msgstr "Night %d"
