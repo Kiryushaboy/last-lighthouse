@@ -94,6 +94,7 @@ func _ready() -> void:
 	_test_panel.closed.connect(_on_test_closed)
 	$SettingsLayer/Card/Box/Quit.pressed.connect(func(): get_tree().quit())
 	_settings_back.pressed.connect(func(): _settings.hide(); _show_menu())
+	_restyle_settings()
 	_settings.visibility_changed.connect(_on_settings_visibility)
 	_go_home()
 	_show_menu()
@@ -756,6 +757,27 @@ func _replay_story() -> void:
 	cs.overlay = true
 	cs.finished.connect(func(): Sound.play_music("menu"))
 	add_child(cs)
+
+
+## Окно настроек в подаче «Вахты»: без рамки, заголовок шрифтом названия, одна золотая кнопка.
+func _restyle_settings() -> void:
+	($SettingsLayer/Dim as ColorRect).color = Color(WatchUi.NIGHT, 0.92)
+	($SettingsLayer/Card as PanelContainer).add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var box: VBoxContainer = $SettingsLayer/Card/Box
+	box.add_theme_constant_override("separation", 24)
+	var title: Label = $SettingsLayer/Card/Box/Title
+	title.add_theme_font_override("font", TITLE_FONT)
+	title.add_theme_font_size_override("font_size", 64)
+	title.add_theme_constant_override("outline_size", 0)
+	_settings_back.hide()
+	var back := WatchUi.cta(tr("Назад"))
+	back.pressed.connect(_settings_back.pressed.emit)
+	box.add_child(back)
+	var quit: Button = $SettingsLayer/Card/Box/Quit
+	var quit_link := WatchUi.link(quit.text, Color(1.0, 0.56, 0.69))
+	quit_link.pressed.connect(quit.pressed.emit)
+	quit.hide()
+	box.add_child(quit_link)
 
 
 func _on_settings_pressed() -> void:

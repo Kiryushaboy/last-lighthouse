@@ -1,27 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <defs>
-    <radialGradient id="bg" cx="0.5" cy="0.35" r="0.75">
-      <stop offset="0" stop-color="#ff8a6a"/><stop offset="0.55" stop-color="#e2493a"/><stop offset="1" stop-color="#5a1410"/>
-    </radialGradient>
-    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/><stop offset="1" stop-color="#e2493a"/>
+    <linearGradient id="m" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb08a"/><stop offset="0.55" stop-color="#ff6a4a"/><stop offset="1" stop-color="#a8281c"/>
     </linearGradient>
-    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3a8"/><stop offset="0.5" stop-color="#ffc93c"/><stop offset="1" stop-color="#f08a12"/>
     </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#f0a81c"/>
+    <linearGradient id="shaft" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="112">
+      <stop offset="0" stop-color="#fff3a8"/><stop offset="0.5" stop-color="#ffc93c"/><stop offset="1" stop-color="#f08a12"/>
     </linearGradient>
-    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f4f8ff"/><stop offset="1" stop-color="#8fa3bd"/>
+    <linearGradient id="rayl" gradientUnits="userSpaceOnUse" x1="64" y1="0" x2="4" y2="0">
+      <stop offset="0" stop-color="#fff3b0" stop-opacity="0.95"/><stop offset="1" stop-color="#ffd14a" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="rayr" gradientUnits="userSpaceOnUse" x1="64" y1="0" x2="124" y2="0">
+      <stop offset="0" stop-color="#fff3b0" stop-opacity="0.95"/><stop offset="1" stop-color="#ffd14a" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#8fb4e8"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff9a8a"/><stop offset="0.5" stop-color="#ff4b5a"/><stop offset="1" stop-color="#b8143f"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d6ffef"/><stop offset="1" stop-color="#3fd9a4"/>
     </linearGradient>
   </defs>
-  <circle cx="64" cy="68" r="56" fill="#000" opacity="0.35"/>
-  <circle cx="64" cy="64" r="56" fill="#5a1410"/>
-  <circle cx="64" cy="64" r="56" fill="none" stroke="url(#rim)" stroke-width="5"/>
-  <circle cx="64" cy="64" r="48" fill="url(#bg)"/>
   <g stroke-linecap="round" stroke-linejoin="round">
-<path d="M36 92 L88 40" stroke="#101828" stroke-width="14"/><path d="M93.7 34.3 L86.6 58.4 L69.6 41.4 Z" fill="url(#steel)" stroke="#101828" stroke-width="4"/><path d="M36 92 L88 40" stroke="url(#gold)" stroke-width="9"/><path d="M84 26 L90 40 L104 44 L92 52 L94 66 L84 56 L72 62 L76 48 L66 38 L80 38 Z" fill="url(#gold)" stroke="#101828" stroke-width="3"/>
+<path d="M24 106 L74.7 55.3" stroke="url(#shaft)" stroke-width="10" fill="none"/><path d="M95.7 34.3 L80.9 74.0 L75.4 54.6 L56.0 49.1 Z" fill="url(#steel)"/><path d="M92 10 L97.76 28.240000000000002 L116 34 L97.76 39.76 L92 58 L86.24 39.76 L68 34 L86.24 28.240000000000002 Z" fill="url(#gold)"/><path d="M40 33 L42.64 41.36 L51 44 L42.64 46.64 L40 55 L37.36 46.64 L29 44 L37.36 41.36 Z" fill="#fff3a8"/>
   </g>
-  <path d="M22 54 A44 44 0 0 1 106 54 A60 36 0 0 0 22 54 Z" fill="url(#gloss)"/>
 </svg>
