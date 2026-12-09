@@ -1613,3 +1613,63 @@ msgstr "Chest ready"
 msgid "бесплатно"
 msgstr "free"
 
+
+msgid "Огни %d/4"
+msgstr "Lights %d/4"
+
+msgid "Путь %d%%"
+msgstr "Route %d%%"
+
+msgid "Зажечь все 4 огня"
+msgstr "Light all 4 beacons"
+
+msgid "Довести лодку до причала"
+msgstr "Escort the boat to the pier"
+
+msgid "Зажгите 4 огня вокруг острова: стойте у фонаря %d с. Враги гасят огни, но разожжённый заново уже не погаснет"
+msgstr "Light 4 beacons around the island: stand by a beacon for %d s. Enemies put them out, but a relit beacon stays lit for good"
+
+msgid "Рыбак плывёт к причалу, пока вы рядом. Не дайте потопить лодку"
+msgstr "The fisherman sails to the pier while you stay close. Don't let the boat sink"
+
+msgid "Лодка тонет!"
+msgstr "A boat is sinking!"
+
+msgid "Доберитесь до рыбака, пока он на плаву"
+msgstr "Reach the fisherman while he is still afloat"
+
+msgid "Спасён!"
+msgstr "Saved!"
+
+msgid "Вожак стаи!"
+msgstr "Pack leader!"
+
+msgid "Победите его — он несёт сундук ракушек"
+msgstr "Defeat it — it carries a chest of shells"
+
+msgid "Сундук вожака!"
+msgstr "Leader's chest!"
+
+msgid "вожак"
+msgstr "leader"
+
+msgid "гаснет!"
+msgstr "fading!"
+
+msgid "лодка"
+msgstr "boat"
+
+msgid "Все огни горят!"
+msgstr "All beacons are lit!"
+
+msgid "Рыбак спасён!"
+msgstr "The fisherman is safe!"
+
+msgid "Лодка потоплена"
+msgstr "The boat has sunk"
+
+msgid "Ночь %d · зажгите 4 огня"
+msgstr "Night %d · light 4 beacons"
+
+msgid "Ночь %d · проводите лодку"
+msgstr "Night %d · escort the boat"

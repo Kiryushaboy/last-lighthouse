@@ -67,7 +67,13 @@ func _process(_delta: float) -> bool:
 				best = g
 		if best:
 			dir = (dir * 0.5 + me.direction_to(best.global_position)).normalized()
-	dir += -me / 900.0 * 0.6
+	# Особая цель ночи (фонарь, лодка, тонущий рыбак): бот идёт к ней, а не к маяку.
+	var goal: Vector2 = main.objective.bot_goal() if main.objective else Vector2.INF
+	if goal != Vector2.INF:
+		if me.distance_to(goal) > 60.0:
+			dir = (dir * (1.2 if danger else 0.4) + me.direction_to(goal)).normalized()
+	else:
+		dir += -me / 900.0 * 0.6
 	# Красный круг удара босса: живой игрок из него выбегает.
 	if is_instance_valid(main.boss) and main.boss._slam_warning >= 0.0:
 		var sp: Vector2 = main.boss._slam_pos
