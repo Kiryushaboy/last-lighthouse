@@ -25,15 +25,15 @@ var tint := Color.WHITE  ## окраска героя
 var neon := Color(1.0, 0.75, 0.3)  ## цвет неонового контура
 
 const AURA_RADIUS := 120.0
-const CHAIN_RANGE := 200.0
+const CHAIN_RANGE := 150.0  ## на сколько перескакивает молния Механика
 const BAT_TEXTURE := preload("res://art/sprites/bat.svg")
 const BATS := 4  ## мышей в стае Ведьмы без улучшений
 const BAT_ORBIT := 70.0
-const BAT_HUNT := 380.0  ## как далеко от героя мыши замечают врагов
+const BAT_HUNT := 320.0  ## как далеко от героя мыши замечают врагов
 const BAT_SPEED := 640.0
-const WAVE_RADIUS := 290.0
+const WAVE_RADIUS := 240.0
 const WAVE_TIME := 0.45
-const WAVE_PUSH := 430.0
+const WAVE_PUSH := 320.0
 
 var hp := 0
 var joystick_vector := Vector2.ZERO  ## задаёт Main из виртуального джойстика

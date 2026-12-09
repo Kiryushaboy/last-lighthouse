@@ -40,8 +40,8 @@ func _run() -> void:
 	var end: EndScreen = load("res://scenes/ui/end_screen.tscn").instantiate()
 	add_child(end)
 	end.show_result({"won": true, "night": 3, "title": "Старый причал", "level": 9, "survived": 180.0, "shells": 74,
-		"star_bonus": 11, "stars": [true, true, false], "hits": 1, "task": Daily.quest_text(q[1]), "task_progress": 3,
-		"task_goal": 5, "has_next": true, "endless": false, "kills": 300, "records": [false, false],
+		"star_bonus": 11, "stars": [true, true, false], "hits": 1, "task": Daily.quest_text(q[1]), "task_line": Daily.quest_text(q[1]) + ": 3/5",
+		 "has_next": true, "endless": false, "kills": 300, "records": [false, false],
 		"daily": [Daily.quest_text(q[1])]})
 	await get_tree().create_timer(1.5).timeout
 	await _shot("end")

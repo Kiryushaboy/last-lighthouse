@@ -16,26 +16,30 @@ const BONUS := 40
 ## Награды растут с главой, до которой дошёл игрок: +10% за главу (как и цены мастерской).
 const CHAPTER_GROWTH := 0.1
 
-## Задания: вид, цель, награда. Одна ночь — это около 250–400 врагов, 60–110 ракушек, 8–10 улучшений.
+## Задания: вид, цель, награда. Одна ночь — это около 250–400 врагов, 40–120 ракушек, 8–12 улучшений.
 ## Виды: play — сыграть ночей, wins — выиграть, kills — враги, beam_kills — враги в луче,
-## shells — ракушки за ночи, levels — улучшения, clean — победы с потерей не больше 2 сердец.
+## shells — ракушки за ночи, levels — улучшения, clean — победы с потерей не больше 2 сердец,
+## stars — звёзды за ночи (и повторные тоже), tasks — выполненные задания ночей, boss — побеждённые боссы.
 const POOL := [
 	# Лёгкие: хватает одной-двух ночей.
-	[["play", 2, 20], ["kills", 250, 20], ["levels", 12, 20], ["shells", 80, 20]],
+	[["play", 2, 20], ["kills", 250, 20], ["levels", 12, 20], ["shells", 60, 20], ["stars", 4, 20]],
 	# Средние: две-три ночи.
-	[["wins", 2, 30], ["kills", 600, 30], ["beam_kills", 80, 30], ["shells", 200, 30]],
-	# Трудные: три ночи или чистая игра.
-	[["wins", 3, 40], ["kills", 1000, 40], ["clean", 2, 40], ["levels", 30, 40]],
+	[["wins", 2, 30], ["kills", 600, 30], ["beam_kills", 80, 30], ["shells", 150, 30], ["tasks", 2, 30]],
+	# Трудные: три ночи, чистая игра или босс.
+	[["wins", 3, 40], ["kills", 1000, 40], ["clean", 2, 40], ["levels", 30, 40], ["boss", 1, 40]],
 ]
 
 const TEXT := {
 	"play": "Сыграть %d ночи",
 	"wins": "Выиграть %d ночи",
 	"kills": "Победить %d врагов",
-	"beam_kills": "Победить %d врагов в луче маяка",
+	"beam_kills": "Победить %d врагов в свете маяка",
 	"shells": "Собрать %d ракушек за ночи",
 	"levels": "Взять %d улучшений",
 	"clean": "Выиграть %d ночи, потеряв не больше 2 сердец",
+	"stars": "Получить %d звезды за ночи",
+	"tasks": "Выполнить задание ночи %d раза",
+	"boss": "Победить босса",
 }
 
 
@@ -115,14 +119,15 @@ func reroll(index: int) -> void:
 
 
 func quest_text(q: Dictionary) -> String:
-	return Lang.t(TEXT[q.kind]) % q.goal
+	var t := Lang.t(TEXT[q.kind])
+	return t % q.goal if "%d" in t else t
 
 
 func quest_done(q: Dictionary) -> bool:
 	return q.progress >= q.goal
 
 
-## Итог ночи: {kills, beam_kills, shells, levels, won, hits}. Возвращает тексты заданий, выполненных этой ночью.
+## Итог ночи: {kills, beam_kills, shells, levels, won, hits, stars, task, bosses}. Возвращает тексты заданий, выполненных этой ночью.
 func report(run: Dictionary) -> Array:
 	var gain := {
 		"play": 1,
@@ -132,6 +137,9 @@ func report(run: Dictionary) -> Array:
 		"shells": run.get("shells", 0),
 		"levels": run.get("levels", 0),
 		"clean": 1 if run.get("won", false) and run.get("hits", 99) <= Nights.MAX_HITS_FOR_STAR else 0,
+		"stars": run.get("stars", 0),
+		"tasks": 1 if run.get("task", false) else 0,
+		"boss": run.get("bosses", 0),
 	}
 	var finished := []
 	for q: Dictionary in quests():
