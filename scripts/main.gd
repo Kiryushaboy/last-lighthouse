@@ -238,8 +238,42 @@ func _open_pause() -> void:
 		return
 	joystick.reset()
 	get_tree().paused = true
+	pause_menu.set_info(_pause_caption(), _pause_time(), _pause_goals())
 	pause_menu.show_upgrades(upgrades_taken)
 	pause_menu.show()
+
+
+func _pause_caption() -> String:
+	if endless:
+		return tr("Бесконечная ночь")
+	if tutorial:
+		return tr("Обучение · %s") % tr(night.title)
+	return tr("Ночь %d · %s") % [night_index + 1, tr(night.title)]
+
+
+func _pause_time() -> String:
+	if endless:
+		return ""
+	if boss_at >= 0.0:
+		var left := int(ceil(boss_at - elapsed))
+		return tr("до босса %d:%02d") % [left / 60, left % 60] if left > 0 else ""
+	var t := int(ceil(time_left))
+	return tr("до рассвета %d:%02d") % [t / 60, t % 60]
+
+
+## Три условия звёзд для паузы, как в строках под сердцами.
+func _pause_goals() -> Array:
+	if endless or tutorial:
+		return []
+	var failed: bool = night.task[0] == "boss_fast" and boss_came_at >= 0.0 and not task_done() \
+			and (boss_beaten_in >= 0.0 or elapsed - boss_came_at > night.task[1])
+	var max_hits := Nights.MAX_HITS_FOR_STAR
+	return [
+		[tr("Победить босса") if boss_at >= 0.0 else tr("Дожить до рассвета"), 0],
+		[tr("Потерять не больше %d сердец: %d/%d") % [max_hits, mini(hits_taken, max_hits + 1), max_hits],
+				1 if hits_taken <= max_hits else -1],
+		[_task_line(), 1 if task_done() else (-1 if failed else 0)],
+	]
 
 
 func _close_pause() -> void:

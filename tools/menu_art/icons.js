@@ -40,6 +40,24 @@ chest(tone='gold'){const a=U(),b=U(),c=U();const T=tone=='gold'?['#fff0a8','#ffc
 <path d="M11 21.500V10Q11 8 13 7.600H16V21.500ZM32 21.500V7.600H35Q37 8 37 10V21.500ZM11 25.500h5V42h-3.500A1.500 1.500 0 0 1 11 40.500ZM32 25.500h5V40.500A1.500 1.500 0 0 1 35.500 42H32Z" fill="url(#${a})"/>
 <path d="M19.500 19h9v8.500Q28.500 32 24 33.500 19.500 32 19.500 27.500Z" fill="url(#${a})"/><circle cx="24" cy="25.200" r="2.600" fill="#1a2450"/><path d="M23 26.500h2l.6 3.600h-3.200z" fill="#1a2450"/>
 <path d="M9 14Q10 9.500 16 9.500H31Q24 10.500 18 12.500T9 16Z" fill="#fff" opacity=".22"/></g>`)},
+// Вкладка «Бонусы»: две стрелки вверх, золото.
+bonus(){const a=U();return SV(`<defs><linearGradient id="${a}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset=".5" stop-color="#ffc93c"/><stop offset="1" stop-color="#f08a12"/></linearGradient></defs>
+<g style="filter:drop-shadow(0 0 5px #ffb52eaa)"><path d="M24 5.500c.9 0 1.700.4 2.300 1l13 13.200c1.900 1.900.5 5.100-2.200 5.100h-5.600c-.8 0-1.600-.3-2.200-.9L24 18.600l-5.300 5.300c-.6.6-1.400.9-2.200.9h-5.600c-2.700 0-4.100-3.200-2.200-5.100l13-13.200c.6-.6 1.400-1 2.300-1z" fill="url(#${a})"/>
+<path d="M24 23.500c.9 0 1.700.4 2.300 1l13 13.200c1.900 1.900.5 5.100-2.200 5.100h-5.600c-.8 0-1.600-.3-2.200-.9L24 36.600l-5.300 5.300c-.6.6-1.400.9-2.200.9h-5.600c-2.700 0-4.100-3.200-2.200-5.100l13-13.200c.6-.6 1.400-1 2.300-1z" fill="url(#${a})" opacity=".8"/>
+<path d="M24 8.500l10 10.200q-5-3.700-10-3.700t-10 3.700z" fill="#fff" opacity=".45"/></g>`)},
+// Вкладка «Герои»: смотритель в фуражке, по плечи.
+hero(){const a=U(),b=U(),c=U();return SV(`<defs><linearGradient id="${a}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fe3ff"/><stop offset="1" stop-color="#2f7fd0"/></linearGradient><linearGradient id="${b}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2c4"/><stop offset="1" stop-color="#e8a27a"/></linearGradient><linearGradient id="${c}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset="1" stop-color="#f0a012"/></linearGradient></defs>
+<g style="filter:drop-shadow(0 0 5px #4dd9ff88)"><path d="M6 45c0-8.500 7-13.500 18-13.500S42 36.500 42 45z" fill="url(#${a})"/><path d="M19 32l5 6 5-6z" fill="#0d2a55" opacity=".5"/>
+<circle cx="24" cy="21.500" r="9.500" fill="url(#${b})"/><path d="M14.800 24c1 6 4.800 9.500 9.200 9.500s8.200-3.500 9.200-9.500q-9.200 4-18.400 0z" fill="#fff"/>
+<path d="M12.500 16.500Q13 6 24 6T35.500 16.500Z" fill="#1c3566"/><path d="M12.500 16.500h23v3.200h-23z" fill="url(#${c})"/><path d="M11 19.200h26q1.800 0 1.800 1.600H9.200q0-1.600 1.800-1.600z" fill="#0f2147"/><circle cx="24" cy="11.500" r="2.600" fill="url(#${c})"/></g>`)},
+check(){return SV(`<path d="M9 25.500l9.500 9.500L39 13.500" fill="none" stroke="#7ff5c8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #4fe3b0)"/>`)},
+play(){return SV(`<path d="M13 9v30a2.500 2.500 0 0 0 3.800 2.100l25-15a2.500 2.500 0 0 0 0-4.200l-25-15A2.500 2.500 0 0 0 13 9z" fill="#fff"/>`)},
+sound(){const a=U();return SV(`<defs><linearGradient id="${a}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#8fb4e8"/></linearGradient></defs>
+<path d="M6 18.500h7.500L24 9.500q2-1.500 2 1v27q0 2.500-2 1l-10.500-9H6q-2 0-2-2v-7q0-2 2-2z" fill="url(#${a})"/><path d="M31 17.500q5 6.500 0 13M36.500 12q9.500 12 0 24" fill="none" stroke="#4dd9ff" stroke-width="3.600" stroke-linecap="round" style="filter:drop-shadow(0 0 3px #4dd9ff)"/>`)},
+music(){const a=U();return SV(`<defs><linearGradient id="${a}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#8fb4e8"/></linearGradient></defs>
+<path d="M17 35V11.500l22-5V30" fill="none" stroke="url(#${a})" stroke-width="4.200" stroke-linejoin="round" stroke-linecap="round"/><g style="filter:drop-shadow(0 0 3px #4dd9ff)"><ellipse cx="12" cy="35.500" rx="6.500" ry="5.200" fill="#4dd9ff"/><ellipse cx="34" cy="30.500" rx="6.500" ry="5.200" fill="#4dd9ff"/></g>`)},
+vibro(){const a=U();return SV(`<defs><linearGradient id="${a}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#8fb4e8"/></linearGradient></defs>
+<rect x="15.500" y="6" width="17" height="36" rx="4.500" fill="url(#${a})"/><rect x="19" y="11" width="10" height="22" rx="1.500" fill="#0d2147"/><path d="M8.500 16v16M3 20.500v7M39.500 16v16M45 20.500v7" stroke="#4dd9ff" stroke-width="3.400" stroke-linecap="round" style="filter:drop-shadow(0 0 3px #4dd9ff)"/>`)},
 };
 const ni=(name,size,style='',...a)=>`<span style="display:inline-block;width:${size}px;height:${size}px;vertical-align:middle;${style}">${N[name](...a)}</span>`;
 

@@ -1613,3 +1613,65 @@ msgstr "Chest ready"
 msgid "бесплатно"
 msgstr "free"
 
+
+# Остальные экраны в подаче «Вахты»
+msgid "Серия · день %d"
+msgstr "Streak · day %d"
+
+msgid "награда получена"
+msgstr "reward claimed"
+
+msgid "выполнено"
+msgstr "done"
+
+msgid "▶ заменить за ролик"
+msgstr "▶ swap for an ad"
+
+msgid "Забрать +%d"
+msgstr "Claim +%d"
+
+msgid "завтра за вход: +%d"
+msgstr "tomorrow's login: +%d"
+
+msgid "заходите каждый день"
+msgstr "come back every day"
+
+msgid "Выйти к маяку"
+msgstr "Back to lighthouse"
+
+msgid "до босса %d:%02d"
+msgstr "boss in %d:%02d"
+
+msgid "до рассвета %d:%02d"
+msgstr "dawn in %d:%02d"
+
+msgid "К маяку"
+msgstr "Lighthouse"
+
+msgid "Выберите улучшение"
+msgstr "Choose an upgrade"
+
+msgid "Новый уровень!"
+msgstr "Level up!"
+
+# Страница бонусов
+msgid "ВЫГОДНО"
+msgstr "BEST BUY"
+
+msgid "ур. %d из %d"
+msgstr "lv. %d of %d"
+
+msgid "Прокачано до конца"
+msgstr "Fully upgraded"
+
+msgid "Улучшить · %d"
+msgstr "Upgrade · %d"
+
+msgid "ракушек хватает"
+msgstr "you have enough shells"
+
+msgid "не хватает %d"
+msgstr "%d short"
+
+msgid "примерно %d %s"
+msgstr "about %d %s"
