@@ -30,7 +30,8 @@ func _run() -> void:
 	_check(daily.claim_quest(0) == 0, "невыполненное задание награду не даёт")
 	_check(not daily.bonus_ready(), "общая награда закрыта")
 	# Очень удачная ночь закрывает всё, кроме заданий на несколько ночей.
-	var run := {"kills": 5000, "beam_kills": 5000, "shells": 5000, "levels": 100, "won": true, "hits": 0}
+	var run := {"kills": 5000, "beam_kills": 5000, "shells": 5000, "levels": 100, "won": true, "hits": 0,
+			"stars": 3, "task": true, "bosses": 1}
 	var done := 0
 	for i in 3:
 		done += daily.report(run).size()

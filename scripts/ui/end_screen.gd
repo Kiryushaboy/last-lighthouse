@@ -87,9 +87,9 @@ func show_result(r: Dictionary) -> void:
 	for c in checks.get_children():
 		c.queue_free()
 	var lines := [
-		tr("Пережить ночь"),
+		tr("Победить босса") if r.get("boss_night", false) else tr("Пережить ночь"),
 		tr("Потерять не больше %d сердец (потеряно %d)") % [Nights.MAX_HITS_FOR_STAR, r.hits],
-		"%s: %d/%d" % [r.task, mini(r.task_progress, r.task_goal), r.task_goal],
+		r.get("task_line", r.task),
 	]
 	for i in 3:
 		var l := Label.new()

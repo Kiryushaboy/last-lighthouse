@@ -72,6 +72,14 @@ func set_time(seconds: float, counting_up := false) -> void:
 			UiFx.bump(_time, 1.2)
 
 
+## Вместо времени — надпись («Босс!», «Рассвет!»).
+func set_time_text(text: String) -> void:
+	if _time.text != text:
+		_time.text = text
+		_time.add_theme_color_override("font_color", Color(1, 0.5, 0.5) if text == tr("Босс!") else Color(1, 0.85, 0.4))
+		UiFx.bump(_time, 1.25)
+
+
 func set_health(hp: int, max_hp: int) -> void:
 	_hearts.set_values(hp, max_hp)
 
@@ -93,6 +101,12 @@ func set_xp(xp: int, xp_to_next: int, level: int) -> void:
 func show_boss(hp: int, max_hp: int, title := "") -> void:
 	if title != "":
 		$Root/BossLabel.text = title
+	# Имя и полоса босса — сразу под панелью заданий, чтобы она их не закрывала.
+	var top := maxf(244.0, _info.get_global_rect().end.y - ($Root as Control).get_global_rect().position.y + 14.0)
+	$Root/BossLabel.offset_top = top
+	$Root/BossLabel.offset_bottom = top + 40.0
+	$Root/BossBar.offset_top = top + 44.0
+	$Root/BossBar.offset_bottom = top + 64.0
 	$Root/BossLabel.show()
 	$Root/BossBar.show()
 	set_boss_health(hp, max_hp)
@@ -113,13 +127,14 @@ func set_shells(count: int) -> void:
 ## Задание ночи в углу: «Победить 70 врагов: 23/70», галочка, когда готово.
 ## Три звезды ночи — три строки: дожить, не терять много сердец, выполнить задание.
 ## Звезда горит золотом, когда условие выполнено, и гаснет, если его уже не выполнить.
-func set_star_tasks(hits: int, max_hits: int, task: String, progress: int, goal: int) -> void:
+## task — готовая строка задания, task_state: 1 выполнено, 0 в процессе, -1 провалено.
+func set_star_tasks(hits: int, max_hits: int, task: String, task_state: int, first := "") -> void:
 	if _star_rows.is_empty():
 		_build_star_rows()
-	_set_star_row(0, tr("Дожить до рассвета"), 0)
+	_set_star_row(0, first if first != "" else tr("Дожить до рассвета"), 0)
 	var hits_state := 0 if hits <= max_hits else -1
 	_set_star_row(1, tr("Потерять не больше %d сердец: %d/%d") % [max_hits, mini(hits, max_hits + 1), max_hits], hits_state)
-	_set_star_row(2, "%s: %d/%d" % [tr(task), mini(progress, goal), goal], 1 if progress >= goal else 0)
+	_set_star_row(2, task, task_state)
 
 
 var _star_rows: Array[HBoxContainer] = []
@@ -169,6 +184,7 @@ func _set_star_row(i: int, text: String, state: int) -> void:
 func show_night_banner(title: String, modifier: String, task: String) -> void:
 	var banner: Control = $Root/Banner
 	$Root/Banner/Title.text = title
+	_fit_banner_title()
 	$Root/Banner/Modifier.text = modifier
 	$Root/Banner/Modifier.visible = modifier != ""
 	$Root/Banner/Task.text = tr("Задание: ") + task
@@ -176,7 +192,7 @@ func show_night_banner(title: String, modifier: String, task: String) -> void:
 	banner.modulate.a = 0.0
 	var tw := create_tween()
 	tw.tween_property(banner, "modulate:a", 1.0, 0.4)
-	tw.tween_interval(2.6)
+	tw.tween_interval(3.4)
 	tw.tween_property(banner, "modulate:a", 0.0, 0.6)
 	tw.tween_callback(banner.hide)
 
@@ -185,6 +201,7 @@ func show_night_banner(title: String, modifier: String, task: String) -> void:
 func show_boss_banner(title: String, subtitle: String) -> void:
 	var banner: Control = $Root/Banner
 	$Root/Banner/Title.text = title
+	_fit_banner_title()
 	$Root/Banner/Modifier.text = subtitle
 	$Root/Banner/Modifier.visible = true
 	$Root/Banner/Task.text = ""
@@ -210,3 +227,15 @@ func set_record(record_text: String, kills: int) -> void:
 func hide_boss() -> void:
 	$Root/BossLabel.hide()
 	$Root/BossBar.hide()
+
+
+## Длинное название ночи («Ночь 16 · Бронированный риф») уменьшаем, чтобы влезло в ширину экрана;
+## если и на минимальном размере не влезает — переносим на вторую строку.
+func _fit_banner_title() -> void:
+	var t: Label = $Root/Banner/Title
+	var font := t.get_theme_font("font")
+	var width := get_viewport().get_visible_rect().size.x - 48.0
+	var fs := 48
+	while fs > 34 and font.get_string_size(t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+		fs -= 2
+	t.add_theme_font_size_override("font_size", fs)

@@ -113,7 +113,8 @@ func _process(_delta: float) -> bool:
 		print("RESULT night=%d hero=%s perks=%s %s t=%d lvl=%d kills=%d hits=%d hp=%d/%d shells=%d" % [
 			night_no, hero, perks if perks != "" else "-", "WIN" if main.won else "LOSE",
 			int(main.elapsed), main.level, main.kills, main.hits_taken, main.player.hp, main.player.max_hp,
-			main.shells_this_run], " by=", hit_by)
+			main.shells_this_run], " stars=", main.stars_got, " boss_in=", int(main.boss_beaten_in),
+			" types=", main.kills_by_type, " by=", hit_by)
 		return true
 	if frames > 60 * (1500 if main.endless else 600):
 		print("RESULT night=%d hero=%s TIMEOUT boss_hp=%s" % [night_no, hero,

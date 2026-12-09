@@ -56,6 +56,7 @@ var boss_at := -1.0  ## когда приходит спрут; -1 — в эту
 var time_left := 180.0
 var _regen_t := 0.0
 var _bosses_met := 0
+var _bosses_beaten := 0  ## для задания дня «Победить босса»
 var elapsed := 0.0  ## сколько секунд идёт ночь
 var endless := false
 var _level := ""  ## имя ночи для статистики: "Chapter01:Night03", "Tutorial", "Endless"
@@ -67,6 +68,10 @@ var _fog_on := false
 var _base_turn := 25.0
 var kills := 0
 var beam_kills := 0
+var kills_by_type := {}  ## тип врага -> сколько побеждено (для заданий «Победить 20 медуз»)
+var boss_came_at := -1.0  ## на какой секунде пришёл босс
+var boss_beaten_in := -1.0  ## за сколько секунд побеждён босс; -1 — ещё не побеждён
+var _boss_down := false  ## босс повержен, идёт праздник перед рассветом
 var hits_taken := 0
 var stars_got := 0
 var level := 1
@@ -149,8 +154,14 @@ func _ready() -> void:
 		_tut.begin()
 		spawn_timer.paused = true
 	else:
-		hud.show_night_banner(tr("Ночь %d · %s") % [night_index + 1, tr(night.title)],
-				Nights.MODIFIER_TEXT.get(night.get("modifier", ""), ""), Nights.task_text(night.task))
+		var sub: String = Nights.MODIFIER_TEXT.get(night.get("modifier", ""), "")
+		if boss_at >= 0.0:
+			# Ночь с боссом: сразу объясняем, чем она кончится.
+			var b := int(boss_at)
+			sub = (tr(sub) + "\n" if sub != "" else "") + tr("Через %d:%02d придёт босс. Победите его — и наступит рассвет") % [b / 60, b % 60]
+		var hint := Nights.task_hint(night.task)
+		hud.show_night_banner(tr("Ночь %d · %s") % [night_index + 1, tr(night.title)], sub,
+				Nights.task_text(night.task) + ("\n" + hint if hint != "" else ""))
 	_update_task()
 	_level = Analytics.level_name(night_index)
 	Analytics.level_start(_level)
@@ -169,15 +180,26 @@ func _process(delta: float) -> void:
 	_update_regen(delta)
 	time_left = maxf(run_time - elapsed, 0.0)
 	# В бесконечной ночи таймер идёт вперёд: сколько продержались.
-	hud.set_time(elapsed if endless else time_left, endless)
+	if endless:
+		hud.set_time(elapsed, true)
+	elif boss_at >= 0.0:
+		# Ночь с боссом: таймер считает до его прихода, потом вместо времени — «Босс».
+		if boss == null and not _boss_down:
+			hud.set_time(maxf(boss_at - elapsed, 0.0))
+		else:
+			hud.set_time_text(tr("Босс!") if not _boss_down else tr("Рассвет!"))
+	else:
+		hud.set_time(time_left)
 	if endless:
 		_update_events()
-	if boss_at >= 0.0 and boss == null and elapsed >= boss_at:
+	elif night.task[0] == "boss_fast" and boss_came_at >= 0.0 and boss_beaten_in < 0.0:
+		_update_task()  # обратный отсчёт задания «Победить босса за N секунд»
+	if boss_at >= 0.0 and boss == null and not _boss_down and elapsed >= boss_at:
 		_spawn_boss()
 	# Без спрута рассвет наступает, когда кончилось время.
 	if not endless and boss_at < 0.0 and time_left <= 0.0:
 		_finish(true)
-	# Рассвет наступает, только когда спрут побеждён. До тех пор таймер стоит на 0:00.
+	# В ночь с боссом рассвет наступает, только когда босс побеждён.
 
 
 func _notification(what: int) -> void:
@@ -270,6 +292,8 @@ func _update_events() -> void:
 		_event_end = elapsed + Nights.EVENT_LENGTH
 		_set_modifier(_event, true)
 		Sound.play("warning", -6.0)
+		if not is_instance_valid(boss):
+			Sound.play_music(Nights.music_of(night_index))  # каждое событие — новая музыка
 		hud.show_night_banner(tr("Событие!"), Nights.MODIFIER_TEXT[_event], tr("продержитесь %d секунд") % int(Nights.EVENT_LENGTH))
 
 
@@ -287,7 +311,28 @@ func _task_progress() -> int:
 		"kills": return kills
 		"beam_kills": return beam_kills
 		"shells": return shells_this_run
+		"level": return level
+		"enemy": return kills_by_type.get(night.task[2], 0)
+		"boss_fast": return 1 if boss_beaten_in >= 0.0 and boss_beaten_in <= night.task[1] else 0
 	return 0
+
+
+## Выполнено ли задание ночи (третья звезда).
+func task_done() -> bool:
+	return _task_progress() >= Nights.task_goal(night.task)
+
+
+## Строка задания для панели: «Победить 20 медуз: 7/20», у босса на время — сколько секунд осталось.
+func _task_line() -> String:
+	var t: Array = night.task
+	if t[0] == "boss_fast":
+		var text := Nights.task_text(t)
+		if boss_beaten_in >= 0.0:
+			return text + (" ✓" if task_done() else tr(": не успели"))
+		if boss_came_at >= 0.0:
+			return text + tr(": осталось %d с") % maxi(0, int(ceil(t[1] - (elapsed - boss_came_at))))
+		return text
+	return "%s: %d/%d" % [Nights.task_text(t), mini(_task_progress(), t[1]), t[1]]
 
 
 func _update_task() -> void:
@@ -295,7 +340,10 @@ func _update_task() -> void:
 		var b := int(SaveData.best_time)
 		hud.set_record(tr("Рекорд: %d:%02d · врагов %d") % [b / 60, b % 60, SaveData.best_kills], kills)
 		return
-	hud.set_star_tasks(hits_taken, Nights.MAX_HITS_FOR_STAR, Nights.task_text(night.task), _task_progress(), night.task[1])
+	var failed: bool = night.task[0] == "boss_fast" and boss_came_at >= 0.0 and not task_done() \
+			and (boss_beaten_in >= 0.0 or elapsed - boss_came_at > night.task[1])
+	hud.set_star_tasks(hits_taken, Nights.MAX_HITS_FOR_STAR, _task_line(), 1 if task_done() else (-1 if failed else 0),
+			tr("Победить босса") if boss_at >= 0.0 and not tutorial else tr("Дожить до рассвета"))
 
 
 func _on_spawn_timer() -> void:
@@ -353,7 +401,7 @@ func _spawn_enemy(elapsed: float, enemy_type := "", at := Vector2.INF) -> void:
 			(enemy as Squid).keep_distance = 230.0
 	elif enemy is Puffer:
 		(enemy as Puffer).projectile_container = enemy_projectiles
-	enemy.killed.connect(_on_enemy_killed.bind(enemy.shell_chance))
+	enemy.killed.connect(_on_enemy_killed.bind(enemy.shell_chance, scene.resource_path.get_file().get_basename()))
 	enemy.spawn_request.connect(_on_spawn_request)
 	enemies.add_child(enemy)
 	if at != Vector2.INF:
@@ -379,11 +427,14 @@ func _spawn_boss() -> void:
 	if endless:
 		boss.max_hp = int(boss.max_hp * (1.0 + elapsed / 400.0))  # каждый следующий спрут крепче
 	boss.killed.connect(_on_boss_killed)
+	boss_came_at = elapsed
 	boss.health_changed.connect(hud.set_boss_health)
 	enemies.add_child(boss)
 	var pos := player.global_position + Vector2.UP * SPAWN_DISTANCE * 0.8
 	boss.global_position = pos.clamp(ARENA.position, ARENA.end)
 	hud.show_boss(boss.hp, boss.max_hp, boss.title)
+	if not endless:
+		hud.set_time_text(tr("Босс!"))
 	Sound.play_music(Nights.chapter_of(night_index).boss_music)
 	Sound.play("warning")
 	_boss_intro()
@@ -426,6 +477,7 @@ func _end_boss_intro() -> void:
 
 func _on_boss_killed(_at: Vector2, _xp: int) -> void:
 	_add_shells(30)
+	_bosses_beaten += 1
 	if endless:
 		# Спрут повержен, но ночь продолжается: следующий придёт через 5 минут, крепче.
 		boss = null
@@ -433,7 +485,30 @@ func _on_boss_killed(_at: Vector2, _xp: int) -> void:
 		hud.hide_boss()
 		Sound.play_music(Nights.music_of(night_index))
 		return
-	_finish(true)
+	_boss_victory()
+
+
+## Босс повержен: ясный момент победы. Враги рассыпаются, баннер «Босс повержен!», через пару секунд — рассвет.
+func _boss_victory() -> void:
+	_boss_down = true
+	boss_beaten_in = elapsed - boss_came_at
+	_update_task()
+	hud.hide_boss()
+	spawn_timer.stop()
+	for e in enemies.get_children():
+		if e is Node2D and e != boss:
+			Fx.burst((e as Node2D).global_position, Color(1.0, 0.9, 0.6), 8, 220.0, 4.0)
+			e.queue_free()
+	for pr in enemy_projectiles.get_children():
+		pr.queue_free()
+	Fx.flash(Color(1, 0.95, 0.75, 0.7), 0.8)
+	Fx.shake(0.5)
+	Sound.play("levelup")
+	var s := int(boss_beaten_in)
+	hud.show_boss_banner(tr("Босс повержен!"), tr("Рассвет! Маяк устоял · за %d:%02d") % [s / 60, s % 60])
+	await get_tree().create_timer(2.2, true, false, true).timeout
+	if not _over:
+		_finish(true)
 
 
 ## «Второе дыхание» из мастерской: раз в N секунд лечит одно сердце.
@@ -478,8 +553,9 @@ func _pick_enemy_type(elapsed: float) -> PackedScene:
 	return ENEMY_SCENES[open[0][0]]
 
 
-func _on_enemy_killed(at: Vector2, xp_value: int, shell_chance: float) -> void:
+func _on_enemy_killed(at: Vector2, xp_value: int, shell_chance: float, enemy_type := "") -> void:
 	kills += 1
+	kills_by_type[enemy_type] = kills_by_type.get(enemy_type, 0) + 1
 	if beam.contains(at):
 		beam_kills += 1
 	_update_task()
@@ -564,7 +640,7 @@ func _on_upgrade_chosen(id: String) -> void:
 # --- Конец забега ------------------------------------------------------
 
 func _on_player_died() -> void:
-	if _over:
+	if _over or _boss_down:
 		return
 	# Один раз за ночь можно вернуться в бой за рекламный ролик (в обучении — нет).
 	if tutorial or _revive_offered:
@@ -617,7 +693,7 @@ func _finish(victory: bool) -> void:
 	get_tree().paused = true
 	# Звёзды: пережить ночь, потерять не больше 2 сердец, выполнить задание.
 	var star_flags := [victory, victory and hits_taken <= Nights.MAX_HITS_FOR_STAR,
-			victory and _task_progress() >= night.task[1]]
+			victory and task_done()]
 	var star_bonus := 0
 	var records := [false, false]
 	if tutorial:
@@ -641,7 +717,8 @@ func _finish(victory: bool) -> void:
 	var daily_done := []
 	if not tutorial:
 		daily_done = Daily.report({"kills": kills, "beam_kills": beam_kills, "shells": shells_this_run,
-				"levels": level - 1, "won": victory, "hits": hits_taken})
+				"levels": level - 1, "won": victory, "hits": hits_taken, "stars": star_flags.count(true),
+				"task": star_flags[2], "bosses": _bosses_beaten})
 	Fx.reset()
 	# Последний босс повержен: перед экраном победы — аутро-ролик (один раз).
 	if victory and Outro.should_play(night_index, tutorial, endless):
@@ -653,7 +730,7 @@ func _finish(victory: bool) -> void:
 		"won": victory, "night": night_index, "title": night.title, "level": level, "tutorial": tutorial,
 		"survived": elapsed, "shells": shells_this_run, "star_bonus": star_bonus,
 		"stars": star_flags, "hits": hits_taken, "task": Nights.task_text(night.task),
-		"task_progress": _task_progress(), "task_goal": night.task[1],
+		"task_line": _task_line(), "boss_night": boss_at >= 0.0,
 		"has_next": tutorial or (not endless and night_index + 1 < Nights.count()),
 		"endless": endless, "kills": kills, "records": records, "daily": daily_done,
 	})

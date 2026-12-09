@@ -75,8 +75,8 @@ msgstr "Harpoons at the nearest enemy. Simple and reliable."
 msgid "Механик"
 msgstr "Mechanic"
 
-msgid "Молния: бьёт мгновенно и перескакивает ещё на двух врагов рядом, а одинокую цель бьёт дважды."
-msgstr "Lightning: strikes instantly and jumps to two more enemies nearby; a lone target is struck twice."
+msgid "Молния бьёт мгновенно, но недалеко, и перескакивает ещё на двух врагов рядом, а одинокую цель бьёт дважды."
+msgstr "Lightning strikes instantly but at short range, and jumps to two more enemies nearby; a lone target is struck twice."
 
 msgid "Ведьма"
 msgstr "Witch"
@@ -1390,3 +1390,98 @@ msgstr "Unlock %s?"
 
 msgid "Купить за %d"
 msgstr "Buy for %d"
+
+# 0.28.0: задания ночей, победа над боссом, задания дня
+
+msgid "Через %d:%02d придёт босс. Победите его — и наступит рассвет"
+msgstr "The boss arrives in %d:%02d. Defeat it and dawn will come"
+
+msgid "Босс!"
+msgstr "Boss!"
+
+msgid "Рассвет!"
+msgstr "Dawn!"
+
+msgid "Босс повержен!"
+msgstr "Boss defeated!"
+
+msgid "Рассвет! Маяк устоял · за %d:%02d"
+msgstr "Dawn! The lighthouse stands · in %d:%02d"
+
+msgid ": не успели"
+msgstr ": too slow"
+
+msgid ": осталось %d с"
+msgstr ": %d s left"
+
+msgid "Победить босса"
+msgstr "Defeat the boss"
+
+msgid "Победить %d врагов в свете маяка"
+msgstr "Defeat %d enemies in the lighthouse light"
+
+msgid "Достичь %d уровня"
+msgstr "Reach level %d"
+
+msgid "Победить %d %s"
+msgstr "Defeat %d %s"
+
+msgid "Победить босса за %d с"
+msgstr "Defeat the boss within %d s"
+
+msgid "крабов"
+msgstr "crabs"
+
+msgid "медуз"
+msgstr "jellyfish"
+
+msgid "кальмаров"
+msgstr "squids"
+
+msgid "раковин"
+msgstr "armored shells"
+
+msgid "рыб-ежей"
+msgstr "pufferfish"
+
+msgid "угрей"
+msgstr "eels"
+
+msgid "нарвалов"
+msgstr "narwhals"
+
+msgid "удильщиков"
+msgstr "anglerfish"
+
+msgid "морских коньков"
+msgstr "seahorses"
+
+msgid "призраков"
+msgstr "ghosts"
+
+msgid "лавовых крабов"
+msgstr "lava crabs"
+
+msgid "саргассовых комьев"
+msgstr "weed clumps"
+
+msgid "штормовых огоньков"
+msgstr "storm wisps"
+
+msgid "врагов"
+msgstr "enemies"
+
+msgid "Заманивайте врагов в светлый конус луча — там они медленнее и получают двойной урон"
+msgstr "Lure enemies into the bright cone of the beam: there they are slower and take double damage"
+
+msgid "Отсчёт пойдёт, когда босс появится"
+msgstr "The countdown starts when the boss appears"
+
+msgid "Собирайте синие кристаллы опыта"
+msgstr "Collect the blue experience crystals"
+
+msgid "Получить %d звезды за ночи"
+msgstr "Earn %d stars in nights"
+
+msgid "Выполнить задание ночи %d раза"
+msgstr "Complete a night task %d times"
