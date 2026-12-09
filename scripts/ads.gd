@@ -12,7 +12,12 @@ extends Node
 ## Перед показом рекламы в Европе спрашивается согласие (Google UMP), как требует закон.
 
 const CONFIG := "res://addons/AdmobPlugin/android_export.cfg"
-const CHEST_MIN := 25  ## сундук дня: от CHEST_MIN до CHEST_MIN * 2 ракушек, больше в поздних главах
+const CHESTS_PER_DAY := 3  ## сундуков за рекламу в день: обычный, редкий, золотой
+## Ракушки в сундуке по редкости [от, до]; плюс CHEST_PER_CHAPTER за каждую пройденную главу.
+## Скромно: три сундука за день ~10% дневного дохода (экономика 0.29.0, ~600–700 в день).
+const CHEST_RANGE := [[10, 20], [15, 25], [20, 35]]
+const CHEST_PER_CHAPTER := 3
+const CHEST_UPGRADE_CHANCE := 0.2  ## шанс, что сундук при открытии станет на ступень реже
 const RETRY_DELAYS := [5.0, 15.0, 30.0, 60.0, 120.0]  ## повторная загрузка ролика, если не пришёл
 
 var _admob: Node  ## узел Admob из плагина, только на телефоне
@@ -85,31 +90,51 @@ func show_privacy_options() -> void:
 	_admob.update_consent_info()
 
 
-# --- Сундук дня ---------------------------------------------------------
+# --- Сундуки за рекламу ---------------------------------------------------
+
+## Сколько сундуков уже открыто сегодня.
+func chests_today() -> int:
+	return SaveData.chest_count if SaveData.chest_day == Daily.today() else 0
+
 
 func chest_ready() -> bool:
-	return SaveData.chest_day != Daily.today()
+	return chests_today() < CHESTS_PER_DAY
 
 
-## Сколько ракушек в сундуке: растёт с главой, до которой дошёл игрок.
-func chest_amount() -> int:
-	return CHEST_MIN + Nights.CHAPTERS.find(Nights.progress_chapter()) * 10
+## Редкость следующего сундука: 0 обычный, 1 редкий, 2 золотой (по порядку за день).
+func chest_tier() -> int:
+	return mini(chests_today(), CHESTS_PER_DAY - 1)
 
 
-## Открыть сундук за ролик. on_done(сколько выпало) или 0.
+## Пределы награды сундука этой редкости, с поправкой на главу, до которой дошёл игрок.
+func chest_range(tier: int) -> Vector2i:
+	var bonus := maxi(Nights.CHAPTERS.find(Nights.progress_chapter()), 0) * CHEST_PER_CHAPTER
+	var r: Array = CHEST_RANGE[clampi(tier, 0, CHEST_RANGE.size() - 1)]
+	return Vector2i(r[0] + bonus, r[1] + bonus)
+
+
+## Открыть сундук за ролик. on_done(result): {} если не вышло, иначе
+## {"amount": ракушки, "tier": редкость после открытия, "from_tier": исходная редкость}.
+## Ракушки уже начислены: окно сундука только показывает.
 func open_chest(on_done: Callable) -> void:
 	if not chest_ready():
-		on_done.call(0)
+		on_done.call({})
 		return
 	rewarded("chest", func(ok: bool) -> void:
 		if not ok:
-			on_done.call(0)
+			on_done.call({})
 			return
-		var amount := randi_range(chest_amount(), chest_amount() * 2)
+		var from_tier := chest_tier()
+		var tier := from_tier
+		if tier < CHESTS_PER_DAY - 1 and randf() < CHEST_UPGRADE_CHANCE:
+			tier += 1
+		var r := chest_range(tier)
+		var amount := randi_range(r.x, r.y)
+		SaveData.chest_count = chests_today() + 1
 		SaveData.chest_day = Daily.today()
 		SaveData.add_shells(amount)
-		Analytics.design("Economy:Chest", amount)
-		on_done.call(amount))
+		Analytics.design("Economy:Chest:%d" % (tier + 1), amount)
+		on_done.call({"amount": amount, "tier": tier, "from_tier": from_tier}))
 
 
 # --- AdMob ---------------------------------------------------------------

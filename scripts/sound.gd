@@ -90,6 +90,14 @@ func _start_track() -> void:
 	create_tween().set_ignore_time_scale().tween_property(_music, "volume_db", MUSIC_DB[_music_name], 1.0)
 
 
+## Приглушить музыку на время особого события (открытие сундука) и вернуть громкость.
+func duck_music(on: bool) -> void:
+	if not _music.stream:
+		return
+	var target: float = MUSIC_DB.get(_music_name, -10.0) + (-18.0 if on else 0.0)
+	create_tween().set_ignore_time_scale().tween_property(_music, "volume_db", target, 0.5 if on else 1.2)
+
+
 ## Пауза музыки на время ролика (аутро), потом продолжается с того же места.
 func set_music_paused(paused: bool) -> void:
 	_music.stream_paused = paused

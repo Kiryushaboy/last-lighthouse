@@ -431,14 +431,18 @@ func _make_shop() -> Control:
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 16)
 
-	# Сундук дня: раз в сутки ракушки за ролик.
+	# Сундуки за рекламу: до трёх в день, каждый следующий реже (обычный, редкий, золотой).
 	var ready := Ads.chest_ready()
-	var chest_btn := tr("Завтра будет новый")
+	var tier := Ads.chest_tier()
+	var r := Ads.chest_range(tier)
+	var left := Ads.CHESTS_PER_DAY - Ads.chests_today()
+	var chest_btn := tr("Новые сундуки завтра")
 	if ready:
 		chest_btn = tr("▶  Открыть за рекламу")
-	list.add_child(_offer(UpgradeIcon.texture_of("start"), Color(1.0, 0.75, 0.35), tr("Сундук дня"),
-			tr("Каждый день бесплатно: от %d до %d ракушек.") % [Ads.chest_amount(), Ads.chest_amount() * 2],
-			chest_btn, ready, not ready, _open_chest))
+	var desc := tr("Сегодня осталось: %d из %d. Внутри %d–%d ракушек.") % [left, Ads.CHESTS_PER_DAY, r.x, r.y] if ready \
+			else tr("Все три сундука на сегодня открыты.")
+	list.add_child(_offer(load("res://art/chest/%s_icon.svg" % ChestOpening.TIER_FILE[tier]), ChestOpening.TIER_COLOR[tier],
+			tr(ChestOpening.TIER_NAME[tier]), desc, chest_btn, ready, not ready, _open_chest))
 
 	var note := _label(tr("Реклама в игре только по вашему желанию: за ролик — награда. Ракушки зарабатываются в ночах, заданиях дня и сундуке."), 20, Color(1, 1, 1, 0.55))
 	list.add_child(note)
@@ -494,16 +498,14 @@ func _offer(icon: Texture2D, col: Color, title: String, desc: String, btn_text: 
 
 
 func _open_chest() -> void:
-	Ads.open_chest(func(amount: int) -> void:
-		if amount <= 0:
+	Ads.open_chest(func(result: Dictionary) -> void:
+		if result.is_empty():
 			return
-		Sound.play("levelup", -4.0)
-		_rebuild_keep_scroll(-1)
-		var dlg := UiDialog.new()
-		add_child(dlg)
-		dlg.setup(tr("Сундук дня"), tr("Внутри %d ракушек! Новый сундук будет завтра.") % amount)
-		dlg.add_choice(tr("Забрать"), true, func() -> void: pass)
-		dlg.open())
+		var show := ChestOpening.new()
+		add_child(show)
+		show.play(result, func() -> void:
+			_rebuild_keep_scroll(-1)
+			_nav.set_dot("shop", Ads.chest_ready() and SaveData.tutorial_done)))
 
 
 ## Пересобрать вкладку, не сбивая прокрутку, и подсветить изменившуюся плитку.
