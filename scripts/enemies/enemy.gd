@@ -70,6 +70,13 @@ func _move(delta: float, current_speed: float) -> void:
 	global_position += global_position.direction_to(target.global_position) * current_speed * delta
 
 
+## Вожак стаи крупнее обычного: растёт и область касания.
+func scale_shape(k: float) -> void:
+	var shape := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if shape:
+		shape.scale *= k
+
+
 func in_beam() -> bool:
 	return is_instance_valid(beam) and beam.contains(global_position)
 

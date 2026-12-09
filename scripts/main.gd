@@ -53,6 +53,7 @@ const LIMITS := {"squid": 4, "puffer": 3}
 @onready var workshop: Workshop = $Workshop
 
 var night_index := 0
+var objective: Objective  ## особая цель ночи и события (огни, лодка, вожак, тонущая лодка)
 var night: Dictionary
 var run_time := 180.0  ## сколько длится ночь
 var boss_at := -1.0  ## когда приходит спрут; -1 — в эту ночь его нет
@@ -123,6 +124,17 @@ func _ready() -> void:
 	camera.limit_bottom = int(ARENA.end.y)
 
 	_apply_workshop()
+	if not tutorial and not endless:
+		objective = Objective.new()
+		objective.main = self
+		objective.mode = Nights.mode_of(night_index)
+		objective.chapter = night_index / Nights.NIGHTS_PER_CHAPTER
+		objective.completed.connect(_objective_victory)
+		objective.failed.connect(func() -> void: _finish(false))
+		$World.add_child(objective)
+		$World.move_child(objective, $World/Gems.get_index())
+		if objective.special():
+			_pace = 1.4 if objective.mode == "boat" else 1.2  # лодку можно довести быстрее трёх минут, поэтому враги нарастают раньше
 	player.died.connect(_on_player_died)
 	player.health_changed.connect(hud.set_health)
 	player.health_changed.connect(_count_hits)
@@ -162,6 +174,8 @@ func _ready() -> void:
 			# Ночь с боссом: сразу объясняем, чем она кончится.
 			var b := int(boss_at)
 			sub = (tr(sub) + "\n" if sub != "" else "") + tr("Через %d:%02d придёт босс. Победите его — и наступит рассвет") % [b / 60, b % 60]
+		if _special():
+			sub = objective.banner()
 		var hint := Nights.task_hint(night.task)
 		hud.show_night_banner(tr("Ночь %d · %s") % [night_index + 1, tr(night.title)], sub,
 				Nights.task_text(night.task) + ("\n" + hint if hint != "" else ""))
@@ -185,6 +199,8 @@ func _process(delta: float) -> void:
 	# В бесконечной ночи таймер идёт вперёд: сколько продержались.
 	if endless:
 		hud.set_time(elapsed, true)
+	elif _special():
+		hud.set_time_text(objective.status())
 	elif boss_at >= 0.0:
 		# Ночь с боссом: таймер считает до его прихода, потом вместо времени — «Босс».
 		if boss == null and not _boss_down:
@@ -200,9 +216,34 @@ func _process(delta: float) -> void:
 	if boss_at >= 0.0 and boss == null and not _boss_down and elapsed >= boss_at:
 		_spawn_boss()
 	# Без спрута рассвет наступает, когда кончилось время.
-	if not endless and boss_at < 0.0 and time_left <= 0.0:
+	if not endless and boss_at < 0.0 and time_left <= 0.0 and not _special():
 		_finish(true)
 	# В ночь с боссом рассвет наступает, только когда босс побеждён.
+
+
+## Ночь с особой целью: рассвет наступает не по времени, а когда цель выполнена.
+func _special() -> bool:
+	return objective != null and objective.special()
+
+
+## Цель ночи выполнена (все огни горят, лодка у причала): враги уходят, короткий праздник и рассвет.
+func _objective_victory() -> void:
+	if _over:
+		return
+	_boss_down = true  # герой больше не может погибнуть
+	spawn_timer.stop()
+	for e in enemies.get_children():
+		if e is Node2D:
+			Fx.burst((e as Node2D).global_position, Color(1.0, 0.9, 0.6), 8, 220.0, 4.0)
+			e.queue_free()
+	for pr in enemy_projectiles.get_children():
+		pr.queue_free()
+	Fx.flash(Color(1, 0.95, 0.75, 0.7), 0.8)
+	Sound.play("levelup")
+	hud.show_boss_banner(tr("Все огни горят!") if objective.mode == "lights" else tr("Рыбак спасён!"), tr("Рассвет! Маяк устоял"))
+	await get_tree().create_timer(2.0, true, false, true).timeout
+	if not _over:
+		_finish(true)
 
 
 func _notification(what: int) -> void:
@@ -346,7 +387,14 @@ func _update_task() -> void:
 	var failed: bool = night.task[0] == "boss_fast" and boss_came_at >= 0.0 and not task_done() \
 			and (boss_beaten_in >= 0.0 or elapsed - boss_came_at > night.task[1])
 	hud.set_star_tasks(hits_taken, Nights.MAX_HITS_FOR_STAR, _task_line(), 1 if task_done() else (-1 if failed else 0),
-			tr("Победить босса") if boss_at >= 0.0 and not tutorial else tr("Дожить до рассвета"))
+			_goal_text())
+
+
+## Первая звезда ночи: что нужно, чтобы наступил рассвет.
+func _goal_text() -> String:
+	if _special():
+		return objective.goal_text()
+	return tr("Победить босса") if boss_at >= 0.0 and not tutorial else tr("Дожить до рассвета")
 
 
 func _on_spawn_timer() -> void:
@@ -711,7 +759,7 @@ func _finish(victory: bool) -> void:
 		var new_stars := SaveData.record_stars(night_index, stars_got)
 		star_bonus = new_stars * Nights.star_reward(night_index)
 	# Бонус за выживание: ракушка за каждые 20 секунд ночи (9 за 3 минуты), плюс награда за новые звёзды.
-	shells_this_run += int(elapsed / 20.0) + star_bonus
+	shells_this_run += int((minf(elapsed, run_time) if _special() else elapsed) / 20.0) + star_bonus
 	# «Удачливый ныряльщик»: +10% за уровень.
 	shells_this_run = int(round(shells_this_run * (1.0 + 0.1 * SaveData.level_of("luck"))))
 	SaveData.add_shells(shells_this_run)
@@ -734,6 +782,8 @@ func _finish(victory: bool) -> void:
 		"survived": elapsed, "shells": shells_this_run, "star_bonus": star_bonus,
 		"stars": star_flags, "hits": hits_taken, "task": Nights.task_text(night.task),
 		"task_line": _task_line(), "boss_night": boss_at >= 0.0,
+		"goal": _goal_text() if _special() else "",
+		"lose_title": tr("Лодка потоплена") if _special() and objective.mode == "boat" and objective.boat_hp <= 0.0 else "",
 		"has_next": tutorial or (not endless and night_index + 1 < Nights.count()),
 		"endless": endless, "kills": kills, "records": records, "daily": daily_done,
 	})

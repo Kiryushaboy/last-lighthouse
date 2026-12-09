@@ -223,6 +223,16 @@ static func progress_night() -> int:
 	return last
 
 
+## Особая цель ночи: вторая ночь каждой главы — «Зажги огни», четвёртая — «Проводи лодку», остальные — оборона.
+static func mode_of(i: int) -> String:
+	if i < 0 or i >= LIST.size():
+		return ""
+	match i % NIGHTS_PER_CHAPTER:
+		1: return "lights"
+		3: return "boat"
+	return ""
+
+
 static func theme_of(i: int) -> Dictionary:
 	return chapter_of(i).theme
 

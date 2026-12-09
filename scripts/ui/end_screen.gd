@@ -75,6 +75,8 @@ func show_result(r: Dictionary) -> void:
 		return
 	$Card/Box/Stars.show()
 	_title.text = tr("Рассвет! Маяк устоял") if won else tr("Маяк погас")
+	if not won and r.get("lose_title", "") != "":
+		_title.text = r.lose_title
 	_title.add_theme_color_override("font_color", Color(1, 0.85, 0.45) if won else Color(1, 0.5, 0.5))
 	$Card/Box/Night.text = tr("Ночь %d · %s") % [r.night + 1, tr(r.title)]
 	if r.get("tutorial", false):
@@ -87,7 +89,7 @@ func show_result(r: Dictionary) -> void:
 	for c in checks.get_children():
 		c.queue_free()
 	var lines := [
-		tr("Победить босса") if r.get("boss_night", false) else tr("Пережить ночь"),
+		r.goal if r.get("goal", "") != "" else (tr("Победить босса") if r.get("boss_night", false) else tr("Пережить ночь")),
 		tr("Потерять не больше %d сердец (потеряно %d)") % [Nights.MAX_HITS_FOR_STAR, r.hits],
 		r.get("task_line", r.task),
 	]

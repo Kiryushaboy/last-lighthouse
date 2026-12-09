@@ -620,6 +620,10 @@ func _refresh() -> void:
 	elif got == 0:
 		_play_text.text = tr("Играть").to_upper()
 		_play_sub.text = tr("Ночь %d · %d мин до рассвета") % [_selected + 1, int(Nights.get_night(_selected).time) / 60]
+		# Ночь с особой целью: вместо времени — что в ней нужно сделать.
+		match Nights.mode_of(_selected):
+			"lights": _play_sub.text = tr("Ночь %d · зажгите 4 огня") % (_selected + 1)
+			"boat": _play_sub.text = tr("Ночь %d · проводите лодку") % (_selected + 1)
 	else:
 		_play_text.text = tr("Переиграть").to_upper()
 		_play_sub.text = (tr("Ночь %d · забрать все звёзды") if got < 3 else tr("Ночь %d · все звёзды собраны")) % (_selected + 1)
