@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgbm4iuk7x0cf"
-path="res://.godot/imported/epic_inner.svg-0e7aa15f0fa99c4610e29557e2897034.ctex"
+uid="uid://bcenejx1yb7s0"
+path="res://.godot/imported/epic_lock.svg-fa068364835e9cb718447eda85ddb394.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/chest/epic_inner.svg"
-dest_files=["res://.godot/imported/epic_inner.svg-0e7aa15f0fa99c4610e29557e2897034.ctex"]
+source_file="res://art/chest/epic_lock.svg"
+dest_files=["res://.godot/imported/epic_lock.svg-fa068364835e9cb718447eda85ddb394.ctex"]
 
 [params]
 

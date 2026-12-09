@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c75qkalwhbk1r"
-path="res://.godot/imported/rare_base.svg-aa22365ca647403ad244beda13ee45cf.ctex"
+uid="uid://btrt58cumni4k"
+path="res://.godot/imported/common_lock.svg-d1320a0e243be05aa9a0b9419f7f7743.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/chest/rare_base.svg"
-dest_files=["res://.godot/imported/rare_base.svg-aa22365ca647403ad244beda13ee45cf.ctex"]
+source_file="res://art/chest/common_lock.svg"
+dest_files=["res://.godot/imported/common_lock.svg-d1320a0e243be05aa9a0b9419f7f7743.ctex"]
 
 [params]
 

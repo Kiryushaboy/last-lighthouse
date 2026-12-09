@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b52gpacxxde0q"
-path="res://.godot/imported/crack.svg-539ef472494d11e706a69a8581f18a9e.ctex"
+uid="uid://ddm70wriindof"
+path="res://.godot/imported/epic_back.svg-3f686db9a48d2d9154a273a74151105e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/chest/crack.svg"
-dest_files=["res://.godot/imported/crack.svg-539ef472494d11e706a69a8581f18a9e.ctex"]
+source_file="res://art/chest/epic_back.svg"
+dest_files=["res://.godot/imported/epic_back.svg-3f686db9a48d2d9154a273a74151105e.ctex"]
 
 [params]
 

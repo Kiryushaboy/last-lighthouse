@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bmy401w2hklm3"
-path="res://.godot/imported/runes_base.svg-aec198904a701f00bb65d8df3b50790c.ctex"
+uid="uid://g2dx4wu8srpp"
+path="res://.godot/imported/epic_body.svg-ef3f1c0681313985490a638b24141594.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/chest/runes_base.svg"
-dest_files=["res://.godot/imported/runes_base.svg-aec198904a701f00bb65d8df3b50790c.ctex"]
+source_file="res://art/chest/epic_body.svg"
+dest_files=["res://.godot/imported/epic_body.svg-ef3f1c0681313985490a638b24141594.ctex"]
 
 [params]
 

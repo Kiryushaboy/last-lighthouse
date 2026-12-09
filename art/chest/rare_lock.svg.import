@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cv6for5xjo7s5"
-path="res://.godot/imported/epic_base.svg-adbb1f6f823498797cac9782f7737643.ctex"
+uid="uid://bg1xn2crpw8au"
+path="res://.godot/imported/rare_lock.svg-fe0a2804faac95a6dcde5eb45d49995c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/chest/epic_base.svg"
-dest_files=["res://.godot/imported/epic_base.svg-adbb1f6f823498797cac9782f7737643.ctex"]
+source_file="res://art/chest/rare_lock.svg"
+dest_files=["res://.godot/imported/rare_lock.svg-fe0a2804faac95a6dcde5eb45d49995c.ctex"]
 
 [params]
 

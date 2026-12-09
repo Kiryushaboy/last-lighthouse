@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bg37w8vp4relw"
-path="res://.godot/imported/runes_lid.svg-13953c64f4b0007620b7c5f8dd831932.ctex"
+uid="uid://xqt6aopacyc8"
+path="res://.godot/imported/rare_back.svg-d254a522b5af2ec953aae0dbfa5b52d7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/chest/runes_lid.svg"
-dest_files=["res://.godot/imported/runes_lid.svg-13953c64f4b0007620b7c5f8dd831932.ctex"]
+source_file="res://art/chest/rare_back.svg"
+dest_files=["res://.godot/imported/rare_back.svg-d254a522b5af2ec953aae0dbfa5b52d7.ctex"]
 
 [params]
 

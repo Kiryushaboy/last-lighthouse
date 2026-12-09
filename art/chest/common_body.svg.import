@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qdb1rpu864re"
-path="res://.godot/imported/common_inner.svg-f95886a866460e0063d0080920a98dd3.ctex"
+uid="uid://cimyxkekxi0yg"
+path="res://.godot/imported/common_body.svg-4c15018bbfa1edf88ba5cfedf7d89ba3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/chest/common_inner.svg"
-dest_files=["res://.godot/imported/common_inner.svg-f95886a866460e0063d0080920a98dd3.ctex"]
+source_file="res://art/chest/common_body.svg"
+dest_files=["res://.godot/imported/common_body.svg-4c15018bbfa1edf88ba5cfedf7d89ba3.ctex"]
 
 [params]
 

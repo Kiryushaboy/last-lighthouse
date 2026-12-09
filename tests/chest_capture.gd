@@ -15,21 +15,21 @@ func _run() -> void:
 	var tier := mini(from + (1 if OS.get_environment("CHEST_UP") == "1" else 0), 2)
 	var amount := 24
 	SaveData.shells += amount
+	# Какой по счёту сундук за день (1..3): CHEST_DAY, иначе по редкости.
+	var nth := int(OS.get_environment("CHEST_DAY")) if OS.get_environment("CHEST_DAY") != "" else from + 1
+	SaveData.chest_day = Daily.today()
+	SaveData.chest_count = nth
 	# Фон: главное меню, как в игре.
 	var menu: Node = load("res://scenes/menu.tscn").instantiate()
 	add_child(menu)
-	# Вкладка «Сундук» мастерской, как её видит игрок.
-	var ws := Workshop.new()
-	add_child(ws)
-	ws.open("shop")
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(0.7).timeout
 	var c := ChestOpening.new()
 	add_child(c)
 	c.play({"amount": amount, "tier": tier, "from_tier": from})
-	for t in [1.9, 0.75, 1.9 if tier != from else 0.75]:
+	for t in [2.6, 1.0, 2.1 if tier != from else 1.0]:
 		await get_tree().create_timer(t).timeout
 		c._tap()
-	await get_tree().create_timer(6.5 if tier == from else 7.5).timeout
+	await get_tree().create_timer(8.0).timeout
 	c._close()
 	await get_tree().create_timer(0.8).timeout
 	get_tree().quit()
