@@ -1,117 +1,163 @@
 #!/usr/bin/env python3
-"""Рисует значки улучшений и бонусов в art/icons/*.svg: круглый «жетон» с объёмом и рисунок внутри.
-Запуск: python3 tools/make_icons.py"""
+"""Рисует значки улучшений и бонусов в art/icons/*.svg в подаче набора art/menu: только сам рисунок,
+гладкие градиенты и блик сверху, без жетона и без тёмных контуров. Кольцо и свечение добавляет игра.
+Фильтры SVG не используются: движок их не рисует. Запуск: python3 tools/make_icons.py"""
+import math
 import os
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "art", "icons")
 
-def badge(col, dark, light, glyph):
+
+def icon(col, dark, light, glyph):
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <defs>
-    <radialGradient id="bg" cx="0.5" cy="0.35" r="0.75">
+    <linearGradient id="m" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="{light}"/><stop offset="0.55" stop-color="{col}"/><stop offset="1" stop-color="{dark}"/>
-    </radialGradient>
-    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/><stop offset="1" stop-color="{col}"/>
     </linearGradient>
-    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3a8"/><stop offset="0.5" stop-color="#ffc93c"/><stop offset="1" stop-color="#f08a12"/>
     </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#f0a81c"/>
+    <linearGradient id="shaft" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="112">
+      <stop offset="0" stop-color="#fff3a8"/><stop offset="0.5" stop-color="#ffc93c"/><stop offset="1" stop-color="#f08a12"/>
     </linearGradient>
-    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f4f8ff"/><stop offset="1" stop-color="#8fa3bd"/>
+    <linearGradient id="rayl" gradientUnits="userSpaceOnUse" x1="64" y1="0" x2="4" y2="0">
+      <stop offset="0" stop-color="#fff3b0" stop-opacity="0.95"/><stop offset="1" stop-color="#ffd14a" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="rayr" gradientUnits="userSpaceOnUse" x1="64" y1="0" x2="124" y2="0">
+      <stop offset="0" stop-color="#fff3b0" stop-opacity="0.95"/><stop offset="1" stop-color="#ffd14a" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#8fb4e8"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff9a8a"/><stop offset="0.5" stop-color="#ff4b5a"/><stop offset="1" stop-color="#b8143f"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d6ffef"/><stop offset="1" stop-color="#3fd9a4"/>
     </linearGradient>
   </defs>
-  <circle cx="64" cy="68" r="56" fill="#000" opacity="0.35"/>
-  <circle cx="64" cy="64" r="56" fill="{dark}"/>
-  <circle cx="64" cy="64" r="56" fill="none" stroke="url(#rim)" stroke-width="5"/>
-  <circle cx="64" cy="64" r="48" fill="url(#bg)"/>
   <g stroke-linecap="round" stroke-linejoin="round">
 {glyph}
   </g>
-  <path d="M22 54 A44 44 0 0 1 106 54 A60 36 0 0 0 22 54 Z" fill="url(#gloss)"/>
 </svg>
 '''
 
-OUTLINE = '#101828'
-def harpoon(x1, y1, x2, y2, w=7):
-    import math
-    a = math.atan2(y2 - y1, x2 - x1)
-    def p(d, off): return (x2 + math.cos(a) * d - math.sin(a) * off, y2 + math.sin(a) * d + math.cos(a) * off)
-    t, l, r = p(8, 0), p(-14, 12), p(-14, -12)
-    return (f'<path d="M{x1} {y1} L{x2} {y2}" stroke="{OUTLINE}" stroke-width="{w+5}"/>'
-            f'<path d="M{t[0]:.1f} {t[1]:.1f} L{l[0]:.1f} {l[1]:.1f} L{r[0]:.1f} {r[1]:.1f} Z" fill="url(#steel)" stroke="{OUTLINE}" stroke-width="4"/>'
-            f'<path d="M{x1} {y1} L{x2} {y2}" stroke="url(#gold)" stroke-width="{w}"/>')
 
-HEART = 'M64 96 C28 70 30 40 48 40 C58 40 64 50 64 50 C64 50 70 40 80 40 C98 40 100 70 64 96 Z'
-def heart(scale=1.0, dx=0, dy=0, fill='#ff4d6a'):
+def harpoon(x1, y1, x2, y2, w=8, head=17):
+    """Гарпун: золотое древко и стальной наконечник с зазубринами."""
+    a = math.atan2(y2 - y1, x2 - x1)
+
+    def p(d, off):
+        return "%.1f %.1f" % (x2 + math.cos(a) * d - math.sin(a) * off, y2 + math.sin(a) * d + math.cos(a) * off)
+    return (f'<path d="M{x1} {y1} L{p(-head * 0.6, 0)}" stroke="url(#shaft)" stroke-width="{w}" fill="none"/>'
+            f'<path d="M{p(head * 0.75, 0)} L{p(-head, head * 0.8)} L{p(-head * 0.55, 0)} L{p(-head, -head * 0.8)} Z" fill="url(#steel)"/>')
+
+
+HEART = 'M64 104 C22 74 18 34 44 32 C56 31 64 44 64 44 C64 44 72 31 84 32 C110 34 106 74 64 104 Z'
+
+
+def heart(scale=1.0, dx=0, dy=0, fill='url(#red)'):
     return (f'<g transform="translate({dx} {dy}) translate(64 66) scale({scale}) translate(-64 -66)">'
-            f'<path d="{HEART}" fill="{fill}" stroke="{OUTLINE}" stroke-width="5"/>'
-            f'<path d="M46 52 Q48 46 56 47" stroke="#fff" stroke-width="5" fill="none" opacity="0.8"/></g>')
+            f'<path d="{HEART}" fill="{fill}"/>'
+            f'<path d="M34 54 Q34 40 47 39" stroke="#fff" stroke-width="6" fill="none" opacity="0.6"/></g>')
+
+
+def plus(cx, cy, r=17):
+    """Золотой кружок с плюсом: «больше»."""
+    return (f'<circle cx="{cx}" cy="{cy}" r="{r + 4}" fill="#0a1428"/><circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#gold)"/>'
+            f'<path d="M{cx} {cy - 8} V{cy + 8} M{cx - 8} {cy} H{cx + 8}" stroke="#5a2a00" stroke-width="5.5" fill="none"/>')
+
+
+def spark(cx, cy, r, fill='url(#gold)'):
+    """Четырёхлучевая искра."""
+    k = r * 0.24
+    return (f'<path d="M{cx} {cy - r} L{cx + k} {cy - k} L{cx + r} {cy} L{cx + k} {cy + k} L{cx} {cy + r} '
+            f'L{cx - k} {cy + k} L{cx - r} {cy} L{cx - k} {cy - k} Z" fill="{fill}"/>')
+
+
+def lines(*rows):
+    """Белые штрихи скорости: (x1, x2, y)."""
+    return ''.join(f'<path d="M{a} {y} H{b}" stroke="#fff" stroke-width="6" opacity="{0.9 - i * 0.2:.1f}" fill="none"/>'
+                   for i, (a, b, y) in enumerate(rows))
+
+
+def magnet(y=0, s=1.0):
+    return (f'<g transform="translate(64 {64 + y}) scale({s}) translate(-64 -64)">'
+            '<path d="M30 30 V66 A34 34 0 0 0 98 66 V30 H76 V66 A12 12 0 0 1 52 66 V30 Z" fill="url(#red)"/>'
+            '<path d="M30 30 H52 V48 H30 Z M76 30 H98 V48 H76 Z" fill="url(#steel)"/>'
+            '<path d="M36 54 V66 A28 28 0 0 0 44 86" stroke="#fff" stroke-width="5" fill="none" opacity="0.4"/></g>')
+
+
+SHIELD = 'M64 16 L104 30 Q107 82 64 112 Q21 82 24 30 Z'
 
 ICONS = {
- # улучшения в бою
- "damage": ("#e2493a", "#5a1410", "#ff8a6a", harpoon(36, 92, 88, 40, 9) +
-            '<path d="M84 26 L90 40 L104 44 L92 52 L94 66 L84 56 L72 62 L76 48 L66 38 L80 38 Z" fill="url(#gold)" stroke="#101828" stroke-width="3"/>'),
- "fire_rate": ("#f2a53a", "#5e3306", "#ffd58a", harpoon(26, 86, 70, 42) + harpoon(48, 100, 96, 52) +
-            '<path d="M24 50 L44 50 M20 64 L36 64 M28 36 L50 36" stroke="#fff" stroke-width="5" opacity="0.85"/>'),
- "multishot": ("#f2c53a", "#5e4506", "#ffe9a0", harpoon(64, 100, 64, 30) + harpoon(60, 100, 30, 44) + harpoon(68, 100, 98, 44)),
- "pierce": ("#4a8fe0", "#0f2c5a", "#9cc8ff",
-            '<circle cx="46" cy="64" r="20" fill="#e2493a" stroke="#101828" stroke-width="5"/><circle cx="46" cy="64" r="8" fill="#5a1410"/>' + harpoon(20, 64, 104, 64, 8)),
- "shield": ("#2bb7d9", "#06384a", "#9aeaff",
-            '<path d="M64 28 L96 40 Q98 78 64 102 Q30 78 32 40 Z" fill="#dff8ff" stroke="#101828" stroke-width="5"/>'
-            '<path d="M64 38 L86 46 Q87 74 64 90 Z" fill="#2bb7d9" opacity="0.9"/><path d="M64 38 L42 46 Q41 74 64 90 Z" fill="#7fe3ff"/>'),
- "speed": ("#35c98a", "#0a4a30", "#9affd0",
-            '<path d="M34 78 Q30 54 50 50 L62 38 L74 40 L70 54 Q92 56 98 76 L98 84 L34 84 Z" fill="#fff3d0" stroke="#101828" stroke-width="5"/>'
-            '<path d="M34 84 L98 84 L98 90 Q66 96 34 90 Z" fill="#8a5a2a" stroke="#101828" stroke-width="4"/>'
-            '<path d="M14 58 L30 58 M10 72 L26 72 M16 86 L28 86" stroke="#fff" stroke-width="5" opacity="0.9"/>'),
- "max_hp": ("#d63a5e", "#4f0a1c", "#ff9ab0", heart(1.05)),
- "magnet": ("#8a5fe0", "#2a1460", "#c9b0ff",
-            '<path d="M38 40 L38 68 A26 26 0 0 0 90 68 L90 40 L74 40 L74 68 A10 10 0 0 1 54 68 L54 40 Z" fill="#e2493a" stroke="#101828" stroke-width="5"/>'
-            '<path d="M38 40 L54 40 L54 54 L38 54 Z M74 40 L90 40 L90 54 L74 54 Z" fill="url(#steel)" stroke="#101828" stroke-width="5"/>'
-            '<path d="M30 30 L24 22 M98 30 L104 22 M64 26 L64 16" stroke="#fff3b0" stroke-width="5"/>'),
- "beam": ("#e0b030", "#5a3d06", "#fff0a0",
-            '<path d="M64 60 L18 26 L18 50 Z M64 60 L110 26 L110 50 Z" fill="#fff6c8" opacity="0.75"/>'
-            '<path d="M50 104 L56 62 L72 62 L78 104 Z" fill="#f4f8ff" stroke="#101828" stroke-width="5"/>'
-            '<path d="M53 84 L75 84 L76 94 L52 94 Z" fill="#e2493a"/>'
-            '<rect x="52" y="46" width="24" height="18" rx="4" fill="url(#gold)" stroke="#101828" stroke-width="5"/>'
-            '<path d="M48 46 L64 32 L80 46 Z" fill="#e2493a" stroke="#101828" stroke-width="5"/>'),
- # бонусы мастерской
- "hp": ("#d63a5e", "#4f0a1c", "#ff9ab0", heart(0.9, -6, 4) +
-            '<circle cx="92" cy="40" r="15" fill="url(#gold)" stroke="#101828" stroke-width="4"/><path d="M92 32 L92 48 M84 40 L100 40" stroke="#101828" stroke-width="5"/>'),
- "power": ("#e2493a", "#5a1410", "#ff8a6a", harpoon(30, 98, 82, 46, 10) +
-            '<path d="M70 22 L80 40 L100 44 L86 58 L90 78 L72 68 L56 78 L60 58 L46 44 L64 40 Z" fill="none" stroke="#fff3b0" stroke-width="4" opacity="0.9"/>'),
- "crit": ("#f27a2a", "#5a2406", "#ffc08a",
-            '<path d="M64 20 L74 46 L102 38 L84 60 L104 82 L76 80 L64 106 L52 80 L24 82 L44 60 L26 38 L54 46 Z" fill="url(#gold)" stroke="#101828" stroke-width="5"/>'
-            '<path d="M50 54 L62 70 M62 54 L50 70" stroke="#101828" stroke-width="6"/>'
-            '<path d="M68 58 Q68 52 74 52 Q80 52 80 58 Q80 62 68 72 L82 72" stroke="#101828" stroke-width="6" fill="none"/>'),
- "start": ("#b06ae0", "#3a1460", "#e0b8ff",
-            '<rect x="34" y="58" width="60" height="42" rx="5" fill="#ff6a8a" stroke="#101828" stroke-width="5"/>'
-            '<rect x="28" y="44" width="72" height="18" rx="5" fill="#ff8aa6" stroke="#101828" stroke-width="5"/>'
-            '<rect x="57" y="44" width="14" height="56" fill="url(#gold)" stroke="#101828" stroke-width="4"/>'
-            '<path d="M64 44 Q44 20 40 34 Q38 44 64 44 Q84 20 88 34 Q90 44 64 44" fill="url(#gold)" stroke="#101828" stroke-width="4"/>'),
- "bubble": ("#2bb7d9", "#06384a", "#9aeaff",
-            '<circle cx="64" cy="64" r="34" fill="#bff4ff" opacity="0.45" stroke="#e8fcff" stroke-width="5"/>'
-            '<path d="M44 52 A24 24 0 0 1 60 38" stroke="#fff" stroke-width="6" fill="none"/>'
-            '<path d="M64 46 L80 52 Q81 72 64 84 Q47 72 48 52 Z" fill="#dff8ff" stroke="#101828" stroke-width="4"/>'),
- "regen": ("#3ac96a", "#0a4a20", "#a0ffc0", heart(0.72, 0, 0) +
-            '<path d="M24 64 A40 40 0 0 1 96 40" stroke="#eafff0" stroke-width="7" fill="none"/><path d="M100 26 L98 44 L82 38 Z" fill="#eafff0"/>'
-            '<path d="M104 64 A40 40 0 0 1 32 88" stroke="#eafff0" stroke-width="7" fill="none"/><path d="M28 102 L30 84 L46 90 Z" fill="#eafff0"/>'),
- "pull": ("#8a5fe0", "#2a1460", "#c9b0ff",
-            '<path d="M42 30 L42 54 A22 22 0 0 0 86 54 L86 30 L72 30 L72 54 A8 8 0 0 1 56 54 L56 30 Z" fill="#e2493a" stroke="#101828" stroke-width="5"/>'
-            '<path d="M42 30 L56 30 L56 42 L42 42 Z M72 30 L86 30 L86 42 L72 42 Z" fill="url(#steel)" stroke="#101828" stroke-width="5"/>'
-            '<path d="M64 84 L72 94 L64 104 L56 94 Z" fill="#7dffb0" stroke="#101828" stroke-width="4"/>'
-            '<path d="M36 88 L42 96 L36 104 L30 96 Z M92 88 L98 96 L92 104 L86 96 Z" fill="#7dffb0" stroke="#101828" stroke-width="3"/>'),
- "luck": ("#e06a9a", "#5a1436", "#ffc0d8",
-            '<path d="M64 98 Q26 88 28 54 Q30 32 64 30 Q98 32 100 54 Q102 88 64 98 Z" fill="#ffe2ec" stroke="#101828" stroke-width="5"/>'
-            '<path d="M64 96 L40 44 M64 96 L52 36 M64 96 L64 32 M64 96 L76 36 M64 96 L88 44" stroke="#e06a9a" stroke-width="4" fill="none"/>'
-            '<circle cx="94" cy="36" r="15" fill="url(#gold)" stroke="#101828" stroke-width="4"/><path d="M94 28 L94 44 M86 36 L102 36" stroke="#101828" stroke-width="5"/>'),
+    # улучшения в бою
+    "damage": ("#ff6a4a", "#a8281c", "#ffb08a", harpoon(24, 106, 84, 46, 10, 22) + spark(92, 34, 24) + spark(40, 44, 11, '#fff3a8')),
+    "fire_rate": ("#ffb43c", "#b06a0c", "#ffe08a", harpoon(40, 78, 96, 30, 8, 18) + harpoon(52, 106, 108, 58, 8, 18)
+                  + lines((12, 40, 48), (8, 30, 66), (16, 40, 84))),
+    "multishot": ("#ffd24a", "#b0820c", "#fff0a0", harpoon(64, 112, 64, 28, 8, 18) + harpoon(56, 112, 24, 44, 8, 18)
+                  + harpoon(72, 112, 104, 44, 8, 18)),
+    "pierce": ("#5a9cf0", "#1c4a9a", "#b0d4ff",
+               '<circle cx="50" cy="64" r="34" fill="url(#m)"/><circle cx="50" cy="64" r="21" fill="#0a1428"/>'
+               '<circle cx="50" cy="64" r="11" fill="url(#m)"/>' + harpoon(8, 64, 108, 64, 9, 20)),
+    "shield": ("#3cc8ec", "#127a9a", "#b8f2ff",
+               f'<path d="{SHIELD}" fill="url(#steel)"/>'
+               '<path d="M64 28 L94 38 Q96 78 64 100 Q32 78 34 38 Z" fill="url(#m)"/>'
+               '<path d="M64 28 L94 38 Q96 78 64 100 Z" fill="#06384a" opacity="0.28"/>'
+               '<path d="M42 46 Q42 62 50 74" stroke="#fff" stroke-width="5" fill="none" opacity="0.6"/>'),
+    "speed": ("#4ae0a0", "#128a5a", "#c0ffe0",
+              '<path d="M40 82 Q34 52 56 48 L66 26 Q76 20 86 28 L82 50 Q112 54 116 82 Z" fill="url(#m)"/>'
+              '<path d="M38 82 H116 Q118 96 106 98 H46 Q36 96 38 82 Z" fill="url(#steel)"/>'
+              '<path d="M68 34 L64 52" stroke="#fff" stroke-width="5" fill="none" opacity="0.55"/>'
+              + lines((10, 30, 50), (6, 26, 68), (12, 28, 86))),
+    "max_hp": ("#ff5a78", "#b8143f", "#ffa8b8", heart(1.1)),
+    "magnet": ("#9a74f0", "#4a2aa8", "#d4c0ff", magnet(8) + spark(40, 14, 9, '#fff3a8') + spark(88, 14, 9, '#fff3a8')
+               + spark(64, 8, 7, '#fff3a8')),
+    "beam": ("#ffc83c", "#b0780c", "#fff0a0",
+             '<path d="M64 46 L4 16 V50 Z" fill="url(#rayl)"/><path d="M64 46 L124 16 V50 Z" fill="url(#rayr)"/>'
+             '<path d="M52 62 H76 L84 114 H44 Z" fill="url(#steel)"/>'
+             '<path d="M50 76 H78 L80 90 H48 Z" fill="url(#red)"/><path d="M46 102 H82 L84 114 H44 Z" fill="url(#red)"/>'
+             '<rect x="46" y="58" width="36" height="7" rx="3" fill="#2a3d6e"/>'
+             '<rect x="52" y="36" width="24" height="22" rx="4" fill="url(#gold)"/>'
+             '<path d="M46 38 Q64 10 82 38 Z" fill="url(#red)"/>'),
+    # бонусы мастерской
+    "hp": ("#ff5a78", "#b8143f", "#ffa8b8", heart(0.98, -6, 6) + plus(98, 30)),
+    "power": ("#ff6a4a", "#a8281c", "#ffb08a", harpoon(22, 108, 78, 52, 11, 24)
+              + '<path d="M84 34 L98 18 L112 34 M84 52 L98 36 L112 52" stroke="url(#gold)" stroke-width="8" fill="none"/>'),
+    "crit": ("#ff8c3c", "#b0480c", "#ffd0a0",
+             '<path d="M64 8 L77 40 L110 30 L90 58 L114 84 L80 82 L64 116 L48 82 L14 84 L38 58 L18 30 L51 40 Z" fill="url(#gold)"/>'
+             '<path d="M40 50 L56 70 M56 50 L40 70" stroke="#6a2a00" stroke-width="7" fill="none"/>'
+             '<path d="M64 56 Q64 48 73 48 Q82 48 82 56 Q82 62 64 72 H84" stroke="#6a2a00" stroke-width="7" fill="none"/>'),
+    "start": ("#c080f0", "#6a2aa8", "#e8c8ff",
+              '<rect x="26" y="56" width="76" height="54" rx="8" fill="url(#m)"/>'
+              '<rect x="18" y="40" width="92" height="24" rx="8" fill="url(#m)"/>'
+              '<rect x="18" y="58" width="92" height="6" fill="#3a1460" opacity="0.3"/>'
+              '<rect x="55" y="40" width="18" height="70" fill="url(#gold)"/>'
+              '<path d="M64 40 Q38 8 30 24 Q26 38 64 40 Q90 8 98 24 Q102 38 64 40 Z" fill="url(#gold)"/>'),
+    "bubble": ("#3cc8ec", "#127a9a", "#b8f2ff",
+               '<circle cx="64" cy="64" r="50" fill="#3cc8ec" opacity="0.22"/>'
+               '<circle cx="64" cy="64" r="50" fill="none" stroke="url(#m)" stroke-width="6"/>'
+               '<path d="M30 52 A38 38 0 0 1 54 28" stroke="#fff" stroke-width="7" fill="none" opacity="0.85"/>'
+               '<path d="M64 38 L90 47 Q92 78 64 96 Q36 78 38 47 Z" fill="url(#steel)"/>'
+               '<path d="M64 38 L90 47 Q92 78 64 96 Z" fill="#127a9a" opacity="0.3"/>'),
+    "regen": ("#4ae07a", "#128a3a", "#c0ffd0", heart(0.62, 0, 0)
+              + '<path d="M16 62 A48 48 0 0 1 98 30" stroke="url(#mint)" stroke-width="9" fill="none"/>'
+              '<path d="M110 14 L108 44 L82 32 Z" fill="#d6ffef"/>'
+              '<path d="M112 66 A48 48 0 0 1 30 98" stroke="url(#mint)" stroke-width="9" fill="none"/>'
+              '<path d="M18 114 L20 84 L46 96 Z" fill="#3fd9a4"/>'),
+    "pull": ("#9a74f0", "#4a2aa8", "#d4c0ff", magnet(-14, 0.82)
+             + '<path d="M64 84 L76 100 L64 116 L52 100 Z" fill="url(#mint)"/>'
+             '<path d="M28 86 L37 98 L28 110 L19 98 Z M100 86 L109 98 L100 110 L91 98 Z" fill="url(#mint)" opacity="0.85"/>'),
+    "luck": ("#ff7fd0", "#c2339a", "#ffd3f1",
+             '<path d="M58 106 C48 106 14 72 14 50 C14 40 22 35 30 38 C32 28 44 23 52 29 C56 20 72 20 76 29 '
+             'C84 23 96 28 98 38 C106 35 114 40 114 50 C114 72 80 106 70 106 Z" fill="url(#m)" transform="translate(-6 6)"/>'
+             '<path d="M58 108 L26 56 M58 108 L42 46 M58 108 L58 42 M58 108 L74 46 M58 108 L90 56" stroke="#a21c6b" '
+             'stroke-width="4" fill="none" opacity="0.45"/>'
+             '<path d="M46 106 H70 L66 116 H50 Z" fill="#b02a8c"/>' + plus(100, 28)),
 }
 
 os.makedirs(OUT, exist_ok=True)
 for name, (col, dark, light, glyph) in ICONS.items():
     with open(os.path.join(OUT, name + ".svg"), "w") as f:
-        f.write(badge(col, dark, light, glyph))
+        f.write(icon(col, dark, light, glyph))
 print(len(ICONS), "icons")
