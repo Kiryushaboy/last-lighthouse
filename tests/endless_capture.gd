@@ -24,17 +24,17 @@ func _run() -> void:
 			SaveData.stars[i] = 3
 	for i in 10:
 		Settings.mark_story_seen(Story.chapter_id(i))
-	var map: Node = load("res://scenes/map.tscn").instantiate()
-	add_child(map)
-	await _shot("01_map")
+	var menu: Node = load("res://scenes/menu.tscn").instantiate()
+	add_child(menu)
+	await _shot("01_menu")
 	for i in 20:
-		map._turn(1)
-	await _shot("02_map_endless")
-	print("go disabled=", map._go.disabled, " selected=", map._selected)
+		menu._turn(1)
+	await _shot("02_menu_endless")
+	print("play disabled=", menu._play.disabled, " selected=", menu._selected)
 	# Сцену меняем как в игре, но снимающий узел не должен пропасть вместе со старой сценой.
-	map.reparent(get_tree().root)
-	get_tree().current_scene = map
-	map._start()
+	menu.reparent(get_tree().root)
+	get_tree().current_scene = menu
+	menu._on_play()
 	await _shot("03_after_start", 3.0)
 	print("scene=", get_tree().current_scene.scene_file_path if get_tree().current_scene else "none")
 	await _shot("04_game", 20.0)

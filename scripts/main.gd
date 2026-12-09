@@ -25,7 +25,6 @@ const SHELL_DROP := 0.6
 const BOSS_SHELLS := 20
 const BOSS_SCENE := preload("res://scenes/enemies/boss.tscn")
 const MENU_SCENE := "res://scenes/menu.tscn"
-const MAP_SCENE := "res://scenes/map.tscn"
 const FOG_SHADER := preload("res://shaders/fog.gdshader")
 const ARENA := Rect2(-900, -900, 1800, 1800)
 const MAX_ENEMIES := 150
@@ -783,7 +782,7 @@ func _to_map() -> void:
 		SaveData.current_night = 0
 	Fx.reset()
 	get_tree().paused = false
-	get_tree().change_scene_to_file(MAP_SCENE)
+	get_tree().change_scene_to_file(MENU_SCENE)
 
 
 func _to_menu() -> void:
