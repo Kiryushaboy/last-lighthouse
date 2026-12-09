@@ -99,11 +99,11 @@ static func shell_chip() -> PanelContainer:
 	row.add_theme_constant_override("separation", 10)
 	chip.add_child(row)
 	var icon := TextureRect.new()
-	icon.texture = preload("res://art/sprites/seashell.svg")
+	icon.texture = preload("res://art/menu/icon_shell.png")
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	icon.custom_minimum_size = Vector2(40, 40)
+	icon.custom_minimum_size = Vector2(48, 48)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(icon)
 	var l := Label.new()
