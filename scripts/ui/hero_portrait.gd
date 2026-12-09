@@ -9,10 +9,13 @@ const SIZE := Vector2(636, 948)
 const LAYERS := {
 	"witch": [["bat0", 340.5, 28.5, 92, 64], ["bat1", 448.5, 93.8, 81, 59], ["bat2", 157.5, 102.8, 74, 56], ["bat3", 429.0, 156.0, 134, 78], ["bat4", 134.2, 198.8, 95, 68], ["bat5", 471.0, 283.5, 71, 58]],
 	"siren": [["fish0", 453.0, 148.5, 70, 52], ["fish1", 160.5, 419.2, 74, 56], ["fish2", 448.5, 448.5, 85, 64], ["note0", 169.5, 181.5, 42, 54], ["note1", 189.0, 148.5, 50, 55], ["arcs", 108.0, 95.2, 122, 212]],
+	"keeper": [], "mechanic": [],
 	"twins": [["heart", 267.8, 183.8, 108, 97], ["s0", 286.5, 86.2, 44, 50], ["s1", 318.0, 118.5, 35, 38], ["s4", 314.2, 600.0, 44, 48], ["s5", 293.2, 699.0, 37, 40]],
 }
 const SPARK := {"witch": [Color(0.75, 0.6, 1.0), Color(1.0, 0.45, 0.85)], "siren": [Color(0.35, 0.95, 0.85), Color(0.35, 0.95, 0.85)],
-	"twins": [Color(1.0, 0.35, 0.78), Color(0.62, 0.82, 1.0)]}
+	"twins": [Color(1.0, 0.35, 0.78), Color(0.62, 0.82, 1.0)],
+	"keeper": [Color(1.0, 0.78, 0.3), Color(0.45, 0.8, 1.0)], "mechanic": [Color(0.45, 0.85, 1.0), Color(1.0, 0.6, 0.3)]}
+const PLAIN := ["keeper", "mechanic"]  ## без своего шейдера: общий shaders/portrait_plain.gdshader
 
 var hero := "witch"
 var locked := false
@@ -42,7 +45,7 @@ func _ready() -> void:
 	_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_base.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/portrait_%s.gdshader" % hero)
+	mat.shader = load("res://shaders/portrait_%s.gdshader" % ("plain" if PLAIN.has(hero) else hero))
 	mat.set_shader_parameter("locked", 1.0 if locked else 0.0)
 	_base.material = mat
 	_base.draw.connect(func(): _base.draw_texture_rect(_tex, _rect(), false))
@@ -82,7 +85,7 @@ func _draw_fx() -> void:
 		var u := fposmod(_t / 3.0 + s[2], 1.0)
 		var at := Vector2(318.0 + cos(s[0]) * s[1] * 235.0 + sin(ph + s[5]) * 8.0, 866.0 + sin(s[0]) * s[1] * 38.0 - u * s[3])
 		var al := pow(sin(u * PI), 1.3) * 0.8
-		var col: Color = cols[0] if (at.x < 318.0 or hero != "twins") and (i % 3 != 0 or hero != "witch") else cols[1]
+		var col: Color = cols[0] if (at.x < 318.0 or hero != "twins") and (i % 3 != 0 or hero == "siren" or hero == "twins") else cols[1]
 		if hero == "siren":
 			_fx.draw_arc(r.position + at * k, (2.0 + s[4] * 1.6) * k, 0.0, TAU, 12, Color(col, al), 1.2, true)
 		else:

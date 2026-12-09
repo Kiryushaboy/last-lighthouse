@@ -1684,3 +1684,9 @@ msgstr "%d short"
 
 msgid "примерно %d %s"
 msgstr "about %d %s"
+
+msgid "Открыть · %d"
+msgstr "Unlock · %d"
+
+msgid "остальные герои подорожают до %d"
+msgstr "other heroes will then cost %d"

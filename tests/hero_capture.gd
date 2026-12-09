@@ -13,20 +13,22 @@ func _run() -> void:
 	var hero := OS.get_environment("HERO") if OS.has_environment("HERO") else "witch"
 	SaveData.tutorial_done = true
 	if hero == "screen":
+		get_window().size = Vector2i(720, 1560)
+		await get_tree().process_frame
 		# Экран «Герои» с живыми портретами: HERO=screen, список медленно прокручивается.
-		SaveData.shells = 1360
+		SaveData.shells = 1640
 		var menu: Node = load("res://scenes/menu.tscn").instantiate()
 		add_child(menu)
 		await get_tree().create_timer(0.5).timeout
 		menu._workshop.open("heroes")
 		await get_tree().create_timer(1.2).timeout
-		var scroll: ScrollContainer = menu._workshop._scroll
-		var tw := create_tween()
-		tw.tween_property(scroll, "scroll_vertical", 520, 2.0).set_trans(Tween.TRANS_SINE)
-		tw.tween_interval(3.0)
-		tw.tween_property(scroll, "scroll_vertical", 1200, 2.0).set_trans(Tween.TRANS_SINE)
-		tw.tween_interval(3.0)
-		await tw.finished
+		for id in ["mechanic", "witch", "siren", "twins"]:
+			menu._workshop._stage.show_hero(id)
+			await get_tree().create_timer(2.4).timeout
+		menu._workshop._choose("twins")
+		await get_tree().create_timer(1.2).timeout
+		menu._workshop._choose("twins")
+		await get_tree().create_timer(1.5).timeout
 		get_tree().quit()
 		return
 	SaveData.levels = {"hp": 6, "power": 2}
