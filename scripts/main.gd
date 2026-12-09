@@ -19,6 +19,10 @@ const ENEMY_SCENES := {
 	"wisp": preload("res://scenes/enemies/wisp.tscn"),
 }
 const GEM_SCENE := preload("res://scenes/xp_gem.tscn")
+## Во сколько раз реже враги роняют ракушки, чем записано в их сценах (с 0.29.0 — скупее).
+const SHELL_DROP := 0.6
+## Ракушки за победу над боссом.
+const BOSS_SHELLS := 20
 const BOSS_SCENE := preload("res://scenes/enemies/boss.tscn")
 const MENU_SCENE := "res://scenes/menu.tscn"
 const MAP_SCENE := "res://scenes/map.tscn"
@@ -476,7 +480,7 @@ func _end_boss_intro() -> void:
 
 
 func _on_boss_killed(_at: Vector2, _xp: int) -> void:
-	_add_shells(30)
+	_add_shells(BOSS_SHELLS)
 	_bosses_beaten += 1
 	if endless:
 		# Спрут повержен, но ночь продолжается: следующий придёт через 5 минут, крепче.
@@ -561,7 +565,7 @@ func _on_enemy_killed(at: Vector2, xp_value: int, shell_chance: float, enemy_typ
 	_update_task()
 	# Враг погиб во время расчёта физики, поэтому предметы создаём чуть позже.
 	_spawn_gem.call_deferred(at, xp_value)
-	if randf() < shell_chance:
+	if randf() < shell_chance * SHELL_DROP:
 		_spawn_gem.call_deferred(at + Vector2(14, 0), 1, true)
 
 
@@ -707,8 +711,8 @@ func _finish(victory: bool) -> void:
 		stars_got = star_flags.count(true)
 		var new_stars := SaveData.record_stars(night_index, stars_got)
 		star_bonus = new_stars * Nights.star_reward(night_index)
-	# Бонус за выживание: ракушка за каждые 12 секунд ночи (15 за 3 минуты), плюс награда за новые звёзды.
-	shells_this_run += int(elapsed / 12.0) + star_bonus
+	# Бонус за выживание: ракушка за каждые 20 секунд ночи (9 за 3 минуты), плюс награда за новые звёзды.
+	shells_this_run += int(elapsed / 20.0) + star_bonus
 	# «Удачливый ныряльщик»: +10% за уровень.
 	shells_this_run = int(round(shells_this_run * (1.0 + 0.1 * SaveData.level_of("luck"))))
 	SaveData.add_shells(shells_this_run)

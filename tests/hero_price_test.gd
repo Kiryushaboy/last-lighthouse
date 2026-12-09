@@ -11,15 +11,15 @@ func _run() -> void:
 	var Heroes = load("res://scripts/heroes.gd")  # глобальные SaveData видны только после старта
 	sd.heroes = ["keeper"]
 	var ok := true
-	ok = _check("первый герой", Heroes.price(), 1000) and ok
+	ok = _check("первый герой", Heroes.price(), 1500) and ok
 	ok = _check("закрыто кроме ведьмы", Heroes.others_locked("witch"), 2) and ok
 	sd.heroes.append("siren")
-	ok = _check("после одной покупки", Heroes.price(), 2500) and ok
+	ok = _check("после одной покупки", Heroes.price(), 3500) and ok
 	sd.heroes.append("bosun")  # удалённый герой не в счёт
-	ok = _check("удалённый не считается", Heroes.price(), 2500) and ok
+	ok = _check("удалённый не считается", Heroes.price(), 3500) and ok
 	sd.heroes.erase("bosun")
 	sd.heroes.append("mechanic")
-	ok = _check("после двух покупок", Heroes.price(), 4000) and ok
+	ok = _check("после двух покупок", Heroes.price(), 5500) and ok
 	ok = _check("ведьма последняя", Heroes.others_locked("witch"), 0) and ok
 	print("HERO PRICE ", "OK" if ok else "FAIL")
 	quit(0 if ok else 1)
