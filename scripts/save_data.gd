@@ -57,7 +57,7 @@ func _ready() -> void:
 		chest_day = cfg.get_value("shop", "chest_day", "")
 		daily = cfg.get_value("daily", "state", {})
 		_refund_removed_heroes()
-	# Меню и карта сразу показывают главу, на которой игрок остановился.
+	# Меню сразу показывает главу, на которой игрок остановился.
 	if current_night == 0:
 		current_night = Nights.progress_night()
 

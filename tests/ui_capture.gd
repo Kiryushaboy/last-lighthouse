@@ -22,9 +22,32 @@ func _run() -> void:
 		SaveData.stars[i] = 3 if i < 5 else 2
 	SaveData.daily = {}
 	Daily.claim_streak()
+	# Самый первый запуск: обучение ещё не пройдено.
+	SaveData.tutorial_done = false
+	var first: Node = load("res://scenes/menu.tscn").instantiate()
+	add_child(first)
+	await _shot("00_menu_first_run", 2.0)
+	first.queue_free()
+	await get_tree().process_frame
+	SaveData.tutorial_done = true
 	var menu: Node = load("res://scenes/menu.tscn").instantiate()
 	add_child(menu)
-	await _shot("01_menu")
+	await _shot("01_menu", 2.0)
+	menu._select(7)
+	await _shot("01b_menu_replay", 0.6)
+	menu._go_home()
+	menu._turn(1)
+	await _shot("01c_menu_next_chapter", 0.8)
+	menu._turn(-2)
+	await _shot("01d_menu_done_chapter", 0.8)
+	for ch in [3, 4, 5, 6, 7, 8, 9]:
+		menu._page = ch - 1
+		menu._turn(1)
+		await _shot("01e_menu_ch%d" % ch, 0.6)
+	menu._turn(1)
+	await _shot("01f_menu_endless", 0.8)
+	menu._go_home()
+	menu._refresh()
 	menu._workshop.open("perks")
 	await _shot("02_workshop_perks")
 	menu._workshop._switch("heroes")
@@ -40,11 +63,6 @@ func _run() -> void:
 	menu._open_daily()
 	await _shot("05_daily")
 	menu.queue_free()
-	await get_tree().process_frame
-	var map: Node = load("res://scenes/map.tscn").instantiate()
-	add_child(map)
-	await _shot("06_map")
-	map.queue_free()
 	await get_tree().process_frame
 	SaveData.current_night = 8
 	var game: Node = load("res://scenes/main.tscn").instantiate()

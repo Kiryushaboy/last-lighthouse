@@ -1,0 +1,75 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}body{background:transparent;width:390px}
+.L{position:absolute}.star{position:absolute;border-radius:50%;background:#dff1ff}
+.box{position:relative;overflow:hidden}
+.cta{position:absolute;left:40px;top:40px;width:330px;height:74px;border-radius:24px;background:linear-gradient(#ffe08a 0,#ffbe35 55%,#f59d12 100%);box-shadow:0 0 34px #ffb52e88,inset 0 -5px 0 #c2700a,inset 0 2px 0 #fff6;overflow:hidden}
+.cta:after{content:"";position:absolute;top:-20px;bottom:-20px;width:46px;left:84%;background:linear-gradient(90deg,transparent,#ffffff77,transparent);transform:skewX(-20deg)}
+</style></head><body><div id="root"></div>
+<script src="icons.js"></script>
+<script>
+// Картинки главного меню «Вахта». Что рисовать, задаёт часть адреса после #: bg0..bg9, lighthouse, beam,
+// islands, cta, cta_off, icon_<имя>. Снимает их tools/menu_art/make.js.
+let _s=7;const R=()=>{_s=(_s*16807)%2147483647;return _s/2147483647};const rnd=(a,b)=>a+R()*(b-a);const seed=n=>{_s=n};
+const W=390,H=940,HZ=460;
+// небо сверху/середина/низ, горизонт, зарево, море у горизонта/середина/глубина, сияние, волны
+const PAL=[
+['#040a1c','#0a1c3c','#14305f','#2a5a8a','#4dd9ff','#1b4a78','#0b2548','#050c1c','#2fe0c4','#9fd0ff'],
+['#050b1d','#0a1c3c','#1a2f63','#6b4a86','#ff7ab8','#4a3a78','#16265a','#050c1c','#2fe0c4','#b9c9ff'],
+['#04100f','#0b2428','#14393c','#2f6660','#7dffd0','#1f4a48','#0c2a2c','#041010','#8fb0a8','#a8e6d8'],
+['#061426','#0e2f55','#1c5a8c','#7fc4e8','#bfeaff','#3b86b0','#144a78','#061a30','#5cf0ff','#e0f6ff'],
+['#03030f','#0a0824','#170f3d','#3a1f6e','#9a5cff','#2a1858','#120a30','#040210','#7a3cff','#b79cff'],
+['#1a0a2a','#4a1a48','#a03a50','#ff9a4a','#ffb05c','#a8483e','#4a1c3e','#12081c','#ff7a9c','#ffd0a0'],
+['#020c0c','#062022','#0c3a38','#1f6a5c','#5cffc0','#12483f','#082824','#020c0c','#3cffb0','#8fffd8'],
+['#0c0404','#2a0a08','#6a1a0c','#ff6a1f','#ff8a2e','#7a2410','#30100c','#0c0404','#ff5a1f','#ffb080'],
+['#040c04','#0e2410','#2a4a14','#a8c83a','#c8f04a','#3c5a18','#14300f','#040c04','#8fd03a','#d8f08a'],
+['#04061a','#0c1440','#243070','#6a78d8','#a8b4ff','#2a3a8a','#101c50','#04061a','#7a8cff','#c0c8ff']];
+function stars(n,maxTop,sd){seed(sd);let s='';for(let i=0;i<n;i++){const big=R()<.08,z=big?rnd(2.2,3):rnd(.7,1.7);s+=`<i class="star" style="left:${rnd(0,100).toFixed(2)}%;top:${rnd(0,maxTop).toFixed(1)}px;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;opacity:${rnd(.25,.95).toFixed(2)};${big?'box-shadow:0 0 7px #bfe6ff':''}"></i>`}return s}
+function waves(top,h,n,col){let s=`<svg class="L" style="left:0;top:${top}px" width="${W}" height="${h}">`;
+for(let i=0;i<n;i++){const y=6+(i/n)**1.6*(h-10),a=2+i*.5,l=60+i*26;let d=`M-20 ${y}`;for(let x=-20;x<420;x+=l)d+=`q${l/4} ${-a} ${l/2} 0t${l/2} 0`;
+s+=`<path d="${d}" fill="none" stroke="${col}" stroke-opacity="${(.22-i*.012).toFixed(3)}" stroke-width="1"/>`}return s+'</svg>'}
+function bg(k){const p=PAL[k];return `<div class="box" style="width:${W}px;height:${H}px;background:${p[7]}">
+<div class="L" style="inset:0;background:radial-gradient(70% 28% at 28% ${HZ}px,${p[4]}55 0,transparent 70%),radial-gradient(90% 36% at 75% 26%,${p[2]}cc 0,transparent 65%),radial-gradient(70% 30% at 0% 22%,${p[8]}22 0,transparent 60%),linear-gradient(${p[0]} 0,${p[1]} ${HZ*.42}px,${p[2]} ${HZ-70}px,${p[3]} ${HZ}px)"></div>
+<div class="L" style="left:-30%;right:-20%;top:60px;height:230px;background:radial-gradient(50% 50% at 50% 50%,${p[8]}44,transparent 70%);filter:blur(30px);transform:rotate(-14deg)"></div>
+${stars(120,HZ-70,5+k)}
+<div class="L" style="left:0;right:0;top:${HZ}px;bottom:0;background:linear-gradient(${p[5]} 0,${p[6]} 60px,${p[7]} 250px)"></div>
+<div class="L" style="left:0;right:0;top:${HZ-1}px;height:2px;background:linear-gradient(90deg,transparent,${p[4]}cc 25%,#ffffffaa 30%,${p[4]}66 60%,transparent);filter:blur(.6px)"></div>
+${waves(HZ+4,210,10,p[9])}
+<div class="L" style="left:-10%;right:-10%;top:${HZ-40}px;height:90px;background:radial-gradient(45% 50% at 22% 55%,${p[4]}33,transparent),radial-gradient(40% 50% at 70% 50%,${p[9]}22,transparent);filter:blur(10px)"></div>
+<div class="L" style="inset:0;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,#000a 100%)"></div>
+<svg class="L" style="inset:0;mix-blend-mode:overlay;opacity:.18" width="${W}" height="${H}"><filter id="gr"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0"/></filter><rect width="${W}" height="${H}" filter="url(#gr)"/></svg></div>`}
+function lighthouse(){return `<div class="box" style="width:300px;height:330px;overflow:visible"><svg class="L" style="left:72px;top:6px;overflow:visible" width="156" height="312" viewBox="0 0 200 520" preserveAspectRatio="none">
+<defs>
+<linearGradient id="t" x1="0" x2="1"><stop offset="0" stop-color="#f4f8ff"/><stop offset=".28" stop-color="#cfdcf5"/><stop offset=".75" stop-color="#5f77a6"/><stop offset="1" stop-color="#33466f"/></linearGradient>
+<linearGradient id="r" x1="0" x2="1"><stop offset="0" stop-color="#ff6b85"/><stop offset=".3" stop-color="#e8355a"/><stop offset="1" stop-color="#6d1433"/></linearGradient>
+<linearGradient id="d" x1="0" x2="1"><stop offset="0" stop-color="#3b4f7c"/><stop offset="1" stop-color="#0c1530"/></linearGradient>
+<radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff3c4"/><stop offset="1" stop-color="#ffb52e"/></radialGradient>
+<linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1730"/><stop offset="1" stop-color="#03060e"/></linearGradient>
+<clipPath id="c"><path d="M82 150H118L134 452H66Z"/></clipPath></defs>
+<path d="M-40 520Q-20 478 20 470Q40 446 70 448H132Q160 446 176 468Q226 480 244 520Z" fill="url(#k)"/>
+<path d="M-38 518Q-20 478 20 470Q40 446 70 448" fill="none" stroke="#4dd9ff" stroke-opacity=".55" stroke-width="1.5"/>
+<path d="M82 150H118L134 452H66Z" fill="url(#t)"/>
+<g clip-path="url(#c)"><rect x="50" y="205" width="100" height="62" fill="url(#r)"/><rect x="50" y="330" width="100" height="66" fill="url(#r)"/><rect x="50" y="150" width="100" height="10" fill="#0b1430" opacity=".25"/></g>
+<path d="M82 150L66 452" stroke="#fff" stroke-width="1.5" opacity=".8"/>
+<rect x="94" y="288" width="12" height="20" rx="6" fill="#ffd98a"/><rect x="94" y="288" width="12" height="20" rx="6" fill="none" stroke="#1a2548" stroke-width="2"/>
+<path d="M90 452v-26a10 10 0 0 1 20 0v26z" fill="#0c1530"/>
+<rect x="70" y="140" width="60" height="11" rx="2" fill="url(#d)"/>
+<path d="M72 140V124M84 140V124M96 140V124M104 140V124M116 140V124M128 140V124M70 124H130" stroke="#2c3d68" stroke-width="2.5" fill="none"/>
+<rect x="85" y="74" width="30" height="50" rx="2" fill="url(#g)"/>
+<path d="M85 74V124M95 74V124M105 74V124M115 74V124" stroke="#3a2a10" stroke-opacity=".55" stroke-width="1.5"/>
+<path d="M78 76Q100 34 122 76Z" fill="url(#r)"/><path d="M78 76H122" stroke="#0c1530" stroke-width="3"/>
+<path d="M100 40V26" stroke="#8ea3c9" stroke-width="2.5"/><circle cx="100" cy="24" r="3" fill="#cfdcf5"/></svg></div>`}
+// Луч: белый конус вправо, цвет и поворот задаёт игра.
+function beam(){return `<div class="box" style="width:400px;height:140px"><div class="L" style="left:6px;top:14px;width:380px;height:112px;background:linear-gradient(90deg,#fff 0,#ffffffaa 12%,#ffffff33 60%,transparent 100%);clip-path:polygon(0 49%,100% 0,100% 100%,0 51%);filter:blur(5px)"></div></div>`}
+// Острова у горизонта: белые, игра красит под главу.
+function islands(){return `<div class="box" style="width:390px;height:50px"><svg width="390" height="50"><path d="M-10 50V46Q20 30 50 34T110 22Q130 12 150 26T210 38L236 48V50Z" fill="#fff"/><path d="M250 50V46Q300 36 330 40T400 30V50Z" fill="#fff" opacity=".75"/></svg></div>`}
+function cta(off){return `<div class="box" style="width:410px;height:154px"><div class="cta" style="${off?'filter:saturate(.25) brightness(.6)':''}"></div></div>`}
+const what=location.hash.slice(1);let html='';
+if(what.startsWith('bg'))html=bg(+what.slice(2));
+else if(what=='lighthouse')html=lighthouse();
+else if(what=='beam')html=beam();
+else if(what=='islands')html=islands();
+else if(what=='cta')html=cta(0);else if(what=='cta_off')html=cta(1);
+else if(what.startsWith('icon_')){const [n,a]={flame:['flame'],star_on:['star',1],star_off:['star',0],gear:['gear'],eye:['eye'],shell:['shell'],lighthouse:['lighthouse',1],chest_gold:['chest','gold'],chest_violet:['chest','violet']}[what.slice(5)];
+ html=`<div class="box" style="width:64px;height:64px;overflow:visible"><span class="L" style="left:8px;top:8px;width:48px;height:48px">${N[n](a)}</span></div>`}
+document.getElementById('root').innerHTML=html;
+</script></body></html>

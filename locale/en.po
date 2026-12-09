@@ -1485,3 +1485,101 @@ msgstr "Earn %d stars in nights"
 
 msgid "Выполнить задание ночи %d раза"
 msgstr "Complete a night task %d times"
+
+# Главное меню «Вахта»
+msgid "Ночь %d"
+msgstr "Night %d"
+
+msgid "3 звезды ждут"
+msgstr "3 stars to earn"
+
+msgid "не хватает двух"
+msgstr "two to go"
+
+msgid "не хватает одной"
+msgstr "one to go"
+
+msgid "все звёзды собраны"
+msgstr "all stars earned"
+
+msgid "Первая\nвахта"
+msgstr "First\nwatch"
+
+msgid "Старый смотритель покажет, что к чему"
+msgstr "The old keeper will show you the ropes"
+
+msgid "Вы здесь"
+msgstr "You are here"
+
+msgid "к ночи %d ›"
+msgstr "to night %d ›"
+
+msgid "повержен"
+msgstr "defeated"
+
+msgid "этой ночью"
+msgstr "tonight"
+
+msgid "ждёт в конце главы"
+msgstr "waits at the chapter's end"
+
+msgid "через %d %s"
+msgstr "in %d %s"
+
+msgid "ночь"
+msgstr "night"
+
+msgid "ночи"
+msgstr "nights"
+
+msgid "ночей"
+msgstr "nights"
+
+msgid "день"
+msgstr "day"
+
+msgid "дня"
+msgstr "days"
+
+msgid "дней"
+msgstr "days"
+
+msgid "Переиграть"
+msgstr "Replay"
+
+msgid "Обучение · 1 минута"
+msgstr "Tutorial · 1 minute"
+
+msgid "Сначала пройдите ночь %d"
+msgstr "Beat night %d first"
+
+msgid "Ночь %d · %d мин до рассвета"
+msgstr "Night %d · %d min until dawn"
+
+msgid "Ночь %d · забрать все звёзды"
+msgstr "Night %d · earn every star"
+
+msgid "Ночь %d · все звёзды собраны"
+msgstr "Night %d · all stars earned"
+
+msgid "Серия %d %s"
+msgstr "Streak: %d %s"
+
+msgid "забрать +%d"
+msgstr "claim +%d"
+
+msgid "завтра +%d"
+msgstr "tomorrow +%d"
+
+msgid "забрать награду"
+msgstr "claim reward"
+
+msgid "ещё %s"
+msgstr "%s left"
+
+msgid "Сундук готов"
+msgstr "Chest ready"
+
+msgid "бесплатно"
+msgstr "free"
+

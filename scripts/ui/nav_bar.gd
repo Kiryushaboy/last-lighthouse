@@ -6,10 +6,10 @@ extends PanelContainer
 signal selected(id: String)
 
 const ITEMS := [
-	["home", "Маяк", "res://art/sprites/lighthouse.svg"],
+	["home", "Маяк", "res://art/menu/icon_lighthouse.png"],
 	["perks", "Бонусы", "res://art/icons/power.svg"],
 	["heroes", "Герои", "res://art/sprites/keeper_old.svg"],
-	["shop", "Сундук", "res://art/sprites/gem.svg"],
+	["shop", "Сундук", "res://art/menu/icon_chest_gold.png"],
 ]
 const HEIGHT := 124.0
 
@@ -74,7 +74,7 @@ func _make_tab(id: String, text: String, tex: Texture2D) -> Button:
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	icon.custom_minimum_size = Vector2(52, 52)
+	icon.custom_minimum_size = Vector2(60, 60)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(icon)
 	var l := Label.new()
