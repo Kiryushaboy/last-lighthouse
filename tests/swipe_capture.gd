@@ -49,22 +49,37 @@ func _run() -> void:
 	SaveData.stars[0] = 3
 	SaveData.daily = {}
 	Daily.claim_streak()
+	if OS.has_environment("MENU_STYLE"):
+		AbyssScene.style = OS.get_environment("MENU_STYLE")
+	if OS.get_environment("STARS") != "":
+		for i in int(OS.get_environment("STARS")):
+			SaveData.stars[i] = 3
 	_menu = load("res://scenes/menu.tscn").instantiate()
 	add_child(_menu)
+	# SHOT=<файл.png>: только снимок главного экрана, без листания. PAGE=<номер> — на какой главе.
+	if OS.get_environment("SHOT") != "":
+		if OS.get_environment("PAGE") != "":
+			_menu._turn(int(OS.get_environment("PAGE")), false)
+		await _wait(2.0)
+		get_viewport().get_texture().get_image().save_png(OS.get_environment("SHOT"))
+		get_tree().quit()
+		return
 	await _wait(1.8)
-	# Вниз по главам: короткий взмах пальцем вверх. Сцена сама притормаживает на пласте с названием главы.
-	await _swipe(Vector2(520, 1000), Vector2(505, 620), 0.25)
-	await _wait(2.6)
-	await _swipe(Vector2(520, 1000), Vector2(505, 620), 0.25)
-	await _wait(2.6)
-	await _swipe(Vector2(520, 1000), Vector2(505, 560), 0.3)
-	await _wait(2.6)
-	# Обратно вверх: палец вниз.
-	await _swipe(Vector2(420, 600), Vector2(430, 1000), 0.25)
-	await _wait(2.6)
-	# Потянули чуть-чуть и передумали: сцена возвращается.
-	await _swipe(Vector2(420, 700), Vector2(425, 840), 0.5, 0.2)
-	await _wait(1.0)
+	# Свободное листание: короткий взмах — столб катится по инерции и останавливается сам, где придётся.
+	await _swipe(Vector2(520, 1000), Vector2(505, 760), 0.18)
+	await _wait(2.4)
+	# Сильный взмах: пролетает главу и встаёт посреди следующей.
+	await _swipe(Vector2(520, 1050), Vector2(505, 450), 0.2)
+	await _wait(3.0)
+	# Медленно потянуть пальцем и отпустить: столб остаётся там, где оставили.
+	await _swipe(Vector2(420, 1000), Vector2(430, 640), 1.4, 0.4)
+	await _wait(2.0)
+	# Обратно вверх взмахом вниз.
+	await _swipe(Vector2(420, 500), Vector2(430, 1050), 0.2)
+	await _wait(3.0)
+	# Упёрлись в первую главу: столб пружинит.
+	await _swipe(Vector2(420, 500), Vector2(430, 1050), 0.2)
+	await _wait(2.2)
 	# Кнопка «к ночи 2» возвращает к своей главе.
 	_menu._return_home()
 	await _wait(2.8)

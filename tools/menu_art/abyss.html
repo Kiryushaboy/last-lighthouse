@@ -60,7 +60,7 @@ function sky(k){const T=TH[k],u=++UID;seed(300+k*13);
   <div class="L" style="left:120px;top:14px;width:150px;height:70px;border-radius:50%;border:2px solid #e0e6ff;opacity:.5;filter:blur(2px)"></div>`+stars(12,70,3)+bolt(300,120,.7,'#a8b4ff')+bolt(40,110,.55,'#a8b4ff')+rain(40,'#c8d0ff');
  }return ''}
 // Скалы по краям, блики, лучи, светляки: всё, что под водой и не двигается.
-function bg(k){const T=TH[k],u=++UID;const S=SKY-SF;  // сдвиг макета вниз
+function bg(k,clean){const T=TH[k],u=++UID;const S=SKY-SF;  // сдвиг макета вниз; clean — без скал, бликов, лучей и светляков: их рисует игра, живыми
  seed(200+k*7);let cp='';const pts=[];for(let r=0;r<6;r++)for(let c=0;c<9;c++)pts.push([c*50-20+rnd(-16,16)+(r%2)*25,r*30+4+rnd(-9,9)]);
  const P=(r,c)=>pts[r*9+c];for(let r=0;r<5;r++)for(let c=0;c<8;c++){const p=P(r,c),q1=P(r,c+1),q2=P(r+1,c),q3=P(r+1,c+1);const o=(1-r/5)*.5;
   cp+=`<path d="M${p[0]} ${p[1]}Q${(p[0]+q1[0])/2} ${(p[1]+q1[1])/2+rnd(-9,9)} ${q1[0]} ${q1[1]}" opacity="${o}"/><path d="M${p[0]} ${p[1]}Q${(p[0]+q2[0])/2+rnd(-9,9)} ${(p[1]+q2[1])/2} ${q2[0]} ${q2[1]}" opacity="${o*.9}"/>`+(R()<.5?`<path d="M${p[0]} ${p[1]}Q${(p[0]+q3[0])/2+rnd(-8,8)} ${(p[1]+q3[1])/2} ${q3[0]} ${q3[1]}" opacity="${o*.6}"/>`:'')}
@@ -89,8 +89,8 @@ function bg(k){const T=TH[k],u=++UID;const S=SKY-SF;  // сдвиг макета
  <div class="L" style="left:0;top:0;width:${W}px;height:${SKY}px;background:linear-gradient(${s[0]} 0,${s[1]} 45%,${s[2]} 88%,${s[3]} 100%)"></div>
  <div class="L" style="left:0;top:${S}px;width:${W}px;height:${SF}px">${sky(k)}</div>
  <div class="L" style="left:0;top:${SKY}px;width:${W}px;height:${H-SKY}px;background:linear-gradient(${w[0]} 0,${w[1]} 46px,${w[2]} 130px,${w[3]} 240px,${w[4]} 360px,${w[5]} 540px)"></div>
- ${caust}<div class="L" style="left:0;right:0;top:${SKY}px;height:26px;background:linear-gradient(${T.wave}aa,transparent)"></div>
- ${shafts}${pl}${vent}${walls}
+ ${clean?'':caust}<div class="L" style="left:0;right:0;top:${SKY}px;height:26px;background:linear-gradient(${T.wave}aa,transparent)"></div>
+ ${clean?'':shafts+pl+vent+walls}
  <svg class="L" style="left:0;top:${SKY-12}px;overflow:visible" width="390" height="30">
   <path d="M-10 12q12-7 24 0t24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0V30H-10Z" fill="${T.wave}" opacity=".16"/>
   <path d="M-4 14q10-6 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0" stroke="${T.wave}" stroke-width="2.200" fill="none" style="${G(T.rim,6)}"/>
@@ -175,6 +175,7 @@ const sprite=(n,c,lit,sz=60,pad=10)=>`<div class="box" style="width:${sz+pad*2}p
 const bossPic=k=>{const c=TH[k].boss,f=BOSS_FADE[k];return `<div class="box" style="width:340px;height:340px"><img src="../../art/sprites/${BOSS[k]}.svg" style="position:absolute;left:20px;top:20px;width:300px;height:300px;object-fit:contain;filter:brightness(0) drop-shadow(0 0 1.5px ${c}) drop-shadow(0 0 1.5px ${c}) drop-shadow(0 0 16px ${c});-webkit-mask-image:linear-gradient(transparent 0,#000 ${f}%);mask-image:linear-gradient(transparent 0,#000 ${f}%)"></div>`};
 const what=location.hash.slice(1);let html='';
 if(/^bg\d$/.test(what))html=bg(+what[2]);
+else if(/^bgc\d$/.test(what))html=bg(+what[3],true);
 else if(/^lh\d$/.test(what))html=`<div class="box" style="width:290px;height:176px">${LH(TH[+what[2]])}</div>`;
 else if(/^buoy\d$/.test(what))html=`<div class="box" style="width:90px;height:160px">${BUOY(what[4]=='1'?'#ffd56b':'#7ff5c8')}</div>`;
 else if(what.startsWith('crd_'))html=sprite(what.slice(4),CR[what.slice(4)],0);

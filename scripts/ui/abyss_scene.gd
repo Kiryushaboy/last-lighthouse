@@ -18,13 +18,14 @@ const BOSS_COLOR := [Color("ff5a3a"), Color("ff3b6b"), Color("3fe0a0"), Color("7
 ## Насколько ниже обычного стоит босс главы (в единицах макета): у кого голова наверху рисунка.
 const BOSS_DROP := [10, 0, 40, 22, 0, 0, 10, 22, 10, 10]
 ## Места тварей: x, глубина под поверхностью, размер (в единицах макета). Слева и справа от столба света.
-const SLOTS := [[136, 38, 44], [312, 82, 52], [84, 90, 50], [124, 156, 54], [306, 168, 46], [296, 236, 60], [84, 204, 48]]
+const SLOTS := [[96, 60, 46], [318, 128, 50], [70, 166, 52], [316, 236, 54]]
 
 var surface := 484.0  ## высота поверхности воды на экране
 var k := U  ## масштаб маяка, буя и героя
 var kd := 1.0  ## насколько сжата глубина на коротких экранах
 var lamp := Vector2.ZERO
 var light := 0.0  ## до какой глубины (в пикселях от поверхности) дошёл свет
+static var style := "A"  ## живая вода: "A" водопад света, "B" ещё и стайки рыбок, "" старый фон со скалами
 var snap := false  ## менять главу сразу, без проявления фона (когда страницы листаются)
 
 var _chapter := -1
@@ -48,7 +49,8 @@ var _boss_y := 0.0
 var _light_tween: Tween
 var _bg_tween: Tween
 var _ledge: Node2D
-var _crit: Array = []  ## [картинка в свете, картинка в темноте, узел, глубина центра]
+var _crit: Array = []
+var _sea: SeaLife  ## [картинка в свете, картинка в темноте, узел, глубина центра]
 
 
 func _init() -> void:
@@ -58,6 +60,10 @@ func _init() -> void:
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_bg_old = _pic(null)
 	_bg = _pic(null)
+	if style != "":
+		_sea = SeaLife.new()
+		_sea.fish = style == "B"
+		add_child(_sea)
 	_boss_glow = _pic(null)
 	_boss = _pic(null)
 	_boss.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -163,6 +169,12 @@ func layout(y: float, scale_k: float, depth_k: float) -> void:
 	# Ниже экрана дно остаётся тёмным: его видно, когда главы листаются.
 	_dim_tail.position = Vector2(0, full.y)
 	_dim_tail.size = Vector2(720, 300)
+	if _sea:
+		_sea.position = Vector2(0, y)
+		_sea.size = Vector2(720, full.y + 400.0 - y)
+		_sea.axis = AXIS
+		_creatures.hide()
+		_ledge.hide()
 	_place_boss()
 	_place_creatures()
 
@@ -170,10 +182,14 @@ func layout(y: float, scale_k: float, depth_k: float) -> void:
 ## Уступ скалы, на котором лежит сундук: y — где у сундука дно.
 func set_ledge(y: float) -> void:
 	_ledge.position = Vector2(0, y - 16.0 * U)
+	if _sea:
+		_sea.chest = Vector2(87.0 * U, y - surface - 40.0 * U)
 
 
 ## Герой у маяка: тот, кого игрок выбрал.
 func set_hero(id: String) -> void:
+	if style != "":
+		return  # в живой воде героя у маяка нет: экран чище
 	if id == _hero_id:
 		return
 	_hero_id = id
@@ -201,7 +217,11 @@ func set_chapter(ch: int, boss_alive: bool) -> void:
 	var first := _chapter < 0
 	_chapter = ch
 	_bg_old.texture = _bg.texture
-	_bg.texture = load(DIR + "bg_ch%d.jpg" % ch)
+	_bg.texture = load(DIR + ("sea_ch%d.jpg" if _sea else "bg_ch%d.jpg") % ch)
+	if _sea:
+		var th: Dictionary = Nights.CHAPTERS[ch].theme
+		var foam: Color = th.foam
+		_sea.set_colors(foam.lerp(Color.WHITE, 0.35), [foam, (th.rim as Color).lerp(Color.WHITE, 0.3), Color("ffd56b")] as Array[Color])
 	if _bg_tween:
 		_bg_tween.kill()
 	_bg.modulate.a = 1.0
@@ -267,8 +287,9 @@ func _place_creatures() -> void:
 func _light_creatures() -> void:
 	for c: Array in _crit:
 		var lit: bool = c[3] < light + 10.0 * U
-		(c[2] as TextureRect).texture = c[0] if lit else c[1]
-		(c[2] as TextureRect).modulate.a = 1.0 if lit else 0.85
+		# Твари — только тёмные силуэты с кромкой: в свете маяка они видны ясно, ниже едва угадываются.
+		(c[2] as TextureRect).texture = c[1]
+		(c[2] as TextureRect).modulate.a = 1.0 if lit else 0.4
 
 
 ## Спрятать тварей справа, которые попали бы под подпись у выбранной ночи.
@@ -293,6 +314,8 @@ func set_light(depth: float, animate := true) -> void:
 func _apply_light(depth: float) -> void:
 	light = depth
 	_cone.depth = depth
+	if _sea:
+		_sea.light = depth
 	_cone.queue_redraw()
 	_light_creatures()
 

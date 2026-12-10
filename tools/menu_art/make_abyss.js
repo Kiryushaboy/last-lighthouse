@@ -20,6 +20,7 @@ const CREATURES = ['crab', 'jellyfish', 'squid', 'puffer', 'shell', 'eel', 'narw
 	};
 	for (let k = 0; k < 10; k++) {
 		await shot('bg' + k, `bg_ch${k}.jpg`, 2, {type: 'jpeg', quality: 86});
+		await shot('bgc' + k, `sea_ch${k}.jpg`, 2, {type: 'jpeg', quality: 86});
 		await shot('lh' + k, `lighthouse_ch${k}.png`, 3);
 		await shot('boss' + k, `boss_ch${k}.png`, 2);
 	}
