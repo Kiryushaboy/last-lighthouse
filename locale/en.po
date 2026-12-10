@@ -1717,3 +1717,15 @@ msgstr "Pause between throws: %.1f s → %.1f s"
 
 msgid "Пятно света: %d%% → %d%%"
 msgstr "Patch of light: %d%% → %d%%"
+
+msgid "Новые сундуки через"
+msgstr "New chests in"
+
+msgid "внутри %d–%d"
+msgstr "inside %d–%d"
+
+msgid "за ролик · осталось %d из %d"
+msgstr "for a video · %d of %d left"
+
+msgid "Все сундуки открыты"
+msgstr "All chests opened"
