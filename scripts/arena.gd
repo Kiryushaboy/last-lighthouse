@@ -29,6 +29,8 @@ var _bits: Array = []  ## мелочь на земле: [место, вид 0..1
 var _ground: Node2D  ## неподвижное: рисуется один раз
 var _live: Node2D  ## кромка прибоя, маяк, буйки
 var _shadows: Node2D
+var _props: Node2D  ## камни, ящики, домик, причал, лодки — отдельные объёмные спрайты поверх острова
+var _tex := {}  ## id -> [тело, неон] из art/props
 var _lights: Node2D
 var _body: Color  ## тёмное тело камней и построек
 var _warm: Color  ## земля в свете маяка
@@ -112,6 +114,7 @@ func _ready() -> void:
 	_ground = _layer(_draw_ground, 0)
 	_live = _layer(_draw_live, 0)
 	_shadows = _layer(_draw_shadows, 6)  # над лучом, под героями
+	_props = _layer(_draw_props, 7)  # предметы стоят поверх земли и луча, под героями
 	_lights = _layer(_draw_lights, 19)
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -312,73 +315,12 @@ func _draw_ground() -> void:
 			c.draw_arc(Vector2.ZERO, 13.0, 0, TAU, 24, Color(rim, 0.5), 1.5, true)
 			c.draw_arc(Vector2(-2, -2), 7.0, 3.6, 4.8, 8, Color(1, 1, 1, 0.5), 1.5, true)
 			c.draw_set_transform(Vector2.ZERO)
-	# Тропинка из плит к причалу.
+	# Тропинка из плит к причалу: объёмные плиты (art/props/tile).
 	var dir := pier_dir()
 	for i in int((pier_start() - 78.0) / 23.0):
 		var p := dir * (78.0 + i * 23.0) + dir.orthogonal() * sin(i * 1.9) * 6.0
-		c.draw_set_transform(p, dir.angle() + sin(i * 3.1) * 0.3)
-		c.draw_rect(Rect2(-8, -11, 18, 24), Color(0, 0, 0, 0.3))
-		c.draw_rect(Rect2(-9, -13, 18, 24), _body)
-		c.draw_rect(Rect2(-9, -13, 18, 24), Color(GOLD, 0.5), false, 1.2)
-	# Причал.
-	var hw := PIER_W / 2.0
-	c.draw_set_transform(dir * pier_start(), dir.angle())
-	c.draw_rect(Rect2(5, -hw + 4, PIER_LEN, PIER_W), Color(0, 0, 0, 0.35))
-	c.draw_rect(Rect2(0, -hw, PIER_LEN, PIER_W), _body)
-	for i in int(PIER_LEN / 14.0):
-		c.draw_line(Vector2(i * 14.0, -hw), Vector2(i * 14.0, hw), Color(GOLD, 0.3), 1.0)
-	_neon_rect(c, Rect2(0, -hw, PIER_LEN, PIER_W), GOLD)
-	for s: float in [-1.0, 1.0]:
-		for x: float in [12.0, PIER_LEN * 0.5, PIER_LEN - 8.0]:
-			c.draw_circle(Vector2(x, hw * s), 5.5, _body.darkened(0.3))
-			c.draw_arc(Vector2(x, hw * s), 5.5, 0, TAU, 12, Color(GOLD, 0.5), 1.0, true)
-	# Лодка у причала.
-	c.draw_set_transform(dir * (pier_start() + PIER_LEN - 40.0) + dir.orthogonal() * -(hw + 30.0), dir.angle() + 0.12)
-	var hull := PackedVector2Array([Vector2(-34, 0), Vector2(-26, -13), Vector2(14, -14), Vector2(38, 0), Vector2(14, 14), Vector2(-26, 13), Vector2(-34, 0)])
-	var under := hull.duplicate()
-	var inner := hull.duplicate()
-	for i in hull.size():
-		under[i] += Vector2(4, 6)
-		inner[i] *= 0.74
-	c.draw_colored_polygon(under.slice(0, 6), Color(0, 0, 0, 0.35))
-	c.draw_colored_polygon(hull.slice(0, 6), _body)
-	c.draw_colored_polygon(inner.slice(0, 6), _body.darkened(0.4))
-	c.draw_polyline(inner, Color(GOLD, 0.45), 1.2, true)
-	c.draw_line(Vector2(-12, -10), Vector2(-12, 10), Color(GOLD, 0.7), 1.5)
-	c.draw_line(Vector2(8, -10), Vector2(8, 10), Color(GOLD, 0.7), 1.5)
-	_neon_line(c, hull, GOLD)
-	# Домик смотрителя с горящим окном.
-	c.draw_set_transform(HUT, -0.35)
-	c.draw_rect(Rect2(-30, -18, 68, 48), Color(0, 0, 0, 0.3))
-	c.draw_rect(Rect2(-34, -24, 68, 48), _body)
-	c.draw_rect(Rect2(-34, -24, 68, 24), _body.lightened(0.05))
-	c.draw_line(Vector2(-34, 0), Vector2(34, 0), Color(GOLD, 0.7), 2.0)
-	for i in 5:
-		c.draw_line(Vector2(-24 + i * 12.0, -24), Vector2(-24 + i * 12.0, 24), Color(GOLD, 0.22), 1.0)
-	_neon_rect(c, Rect2(-34, -24, 68, 48), GOLD)
-	c.draw_rect(Rect2(14, -16, 9, 9), _body.darkened(0.4))
-	c.draw_rect(Rect2(-6, 24, 12, 5), Color(1.0, 0.85, 0.5))
-	_draw_crates(c)
-	_draw_wreck(c)
+		_prop(c, "tile", p, dir.angle() + sin(i * 3.1) * 0.3, 1.0, GOLD)
 	c.draw_set_transform(Vector2.ZERO)
-	# Камни: тёмное тело, неоновые грани.
-	for r in _rocks:
-		var p: Vector2 = r.p
-		var pts: PackedVector2Array = r.pts
-		var lit := -p.normalized()
-		var a := pts.duplicate()
-		var face := pts.duplicate()
-		for i in a.size():
-			a[i] += p
-			face[i] = p + pts[i] * 0.62 + lit * r.r * 0.22 + Vector2(0, -r.r * 0.15)
-		c.draw_colored_polygon(a, _body)
-		c.draw_colored_polygon(face, (theme.rock as Color).darkened(0.25))
-		for i: int in [0, 3, 5]:
-			c.draw_line(a[i], face[i], Color(rim, 0.45), 1.2, true)
-		a.append(a[0])
-		face.append(face[0])
-		c.draw_polyline(face, Color(rim, 0.45), 1.2, true)
-		_neon_line(c, a, rim)
 	# Каменное основание маяка.
 	c.draw_circle(Vector2(5, 8), 72.0, Color(0, 0, 0, 0.3))
 	c.draw_circle(Vector2.ZERO, 70.0, _body.lightened(0.04))
@@ -454,7 +396,7 @@ func _draw_lights() -> void:
 	c.draw_texture_rect(GLOW, Rect2(-420, -420, 840, 840), false, Color(1.0, 0.72, 0.38, 0.26 * _light))
 	c.draw_texture_rect(GLOW, Rect2(-150 * pulse, -150 * pulse, 300 * pulse, 300 * pulse), false, Color(1.0, 0.85, 0.45, 0.4 * pulse * maxf(_light, 0.5)))
 	# Окно домика и огни причала.
-	c.draw_texture_rect(GLOW, Rect2(HUT + Vector2(10, 26).rotated(-0.35) - Vector2(34, 34), Vector2(68, 68)), false, Color(1.0, 0.8, 0.4, 0.4))
+	c.draw_texture_rect(GLOW, Rect2(HUT + Vector2(0, 32).rotated(HUT.angle()) - Vector2(34, 34), Vector2(68, 68)), false, Color(1.0, 0.8, 0.4, 0.4))
 	var dir := pier_dir()
 	for s: float in [-1.0, 1.0]:
 		var p := dir * (pier_start() + PIER_LEN - 8.0) + dir.orthogonal() * PIER_W / 2.0 * s
@@ -468,35 +410,34 @@ func _draw_lights() -> void:
 		c.draw_texture_rect(GLOW, Rect2(p - Vector2(9, 9), Vector2(18, 18)), false, Color(theme.rim, 0.5 * a))
 
 
-## Ящики и бочки у причала: тёмные тела, золотые обручи и доски.
-func _draw_crates(c: CanvasItem) -> void:
-	c.draw_set_transform(_crates, 0.4)
-	for b: Rect2 in [Rect2(-30, -22, 28, 28), Rect2(-4, -14, 24, 24)]:
-		c.draw_rect(Rect2(b.position + Vector2(3, 4), b.size), Color(0, 0, 0, 0.35))
-		c.draw_rect(b, _body)
-		c.draw_line(b.position, b.end, Color(GOLD, 0.35), 1.2)
-		c.draw_line(b.position + Vector2(b.size.x, 0), b.position + Vector2(0, b.size.y), Color(GOLD, 0.35), 1.2)
-		_neon_rect(c, b, GOLD)
-	for b: Vector2 in [Vector2(-14, 18), Vector2(12, 16)]:
-		c.draw_circle(b + Vector2(2, 3), 11.0, Color(0, 0, 0, 0.35))
-		c.draw_circle(b, 11.0, _body.lightened(0.03))
-		c.draw_arc(b, 11.0, 0, TAU, 20, Color(GOLD, 0.9), 1.8, true)
-		c.draw_arc(b, 6.5, 0, TAU, 16, Color(GOLD, 0.4), 1.2, true)
+## Объёмные спрайты предметов печёт tools/prop_art/make.js: тело серое (красится под главу), неон белый.
+## Свет на них нарисован слева, поэтому предмет поворачивают так, чтобы левый бок смотрел на маяк.
+const PROP_PX := 3.0
+const PROP_OX := {"pier": 6.0}  ## у причала начало слева, у остальных центр
 
 
-## Разбитая лодка на берегу: корпус с проломом, торчат рёбра.
-func _draw_wreck(c: CanvasItem) -> void:
+func _prop(c: CanvasItem, id: String, at: Vector2, rot: float, k: float, neon: Color) -> void:
+	if not _tex.has(id):
+		_tex[id] = [load("res://art/props/%s_b.png" % id), load("res://art/props/%s_n.png" % id)]
+	var b: Texture2D = _tex[id][0]
+	var size := b.get_size() / PROP_PX
+	var ox: float = PROP_OX.get(id, size.x / 2.0)
+	var r := Rect2(Vector2(-ox, -size.y / 2.0), size)
+	c.draw_set_transform(at, rot, Vector2(k, k))
+	c.draw_texture_rect(b, r, false, (theme.rock as Color).lightened(0.22))
+	c.draw_texture_rect(_tex[id][1], r, false, Color(neon, 0.9))
+
+
+func _draw_props() -> void:
+	var c := _props
 	var rim: Color = theme.rim
-	c.draw_set_transform(_wreck, _wreck_angle)
-	var hull := PackedVector2Array([Vector2(-44, 0), Vector2(-32, -17), Vector2(18, -18), Vector2(46, 0), Vector2(18, 18), Vector2(-32, 17)])
-	var under := hull.duplicate()
-	for i in hull.size():
-		under[i] += Vector2(5, 7)
-	c.draw_colored_polygon(under, Color(0, 0, 0, 0.35))
-	c.draw_colored_polygon(hull, _body)
-	c.draw_colored_polygon(PackedVector2Array([Vector2(-6, -16), Vector2(14, -17), Vector2(8, 4), Vector2(-10, 2)]), _body.darkened(0.6))
-	for x: float in [-24.0, -10.0, 4.0, 20.0]:
-		c.draw_line(Vector2(x, -15), Vector2(x + 3, 15), Color(GOLD, 0.45), 1.5)
-	var line := hull.duplicate()
-	line.append(hull[0])
-	_neon_line(c, line, rim.lerp(GOLD, 0.5))
+	var dir := pier_dir()
+	_prop(c, "pier", dir * pier_start(), dir.angle(), 1.0, GOLD)
+	_prop(c, "boat", dir * (pier_start() + PIER_LEN - 40.0) + dir.orthogonal() * -(PIER_W / 2.0 + 30.0), dir.angle() + 0.12, 1.0, GOLD)
+	_prop(c, "hut", HUT, HUT.angle(), 1.0, GOLD)
+	_prop(c, "crates", _crates, _crates.angle(), 1.0, GOLD)
+	_prop(c, "wreck", _wreck, _wreck.angle() + 0.25, 1.0, rim.lerp(GOLD, 0.4))
+	for i in _rocks.size():
+		var rk: Dictionary = _rocks[i]
+		_prop(c, "rock%d" % (i % 4), rk.p, (rk.p as Vector2).angle(), rk.r / 40.0, rim)
+	c.draw_set_transform(Vector2.ZERO)
