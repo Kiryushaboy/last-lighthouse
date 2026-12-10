@@ -67,7 +67,7 @@ func _build() -> void:
 	_box.add_child(_shell_row)
 	_shells = WatchUi.title("+0", 84)
 	_shell_row.add_child(_shells)
-	_shell_row.add_child(WatchUi.picture(WatchUi.SHELL, 84))
+	_shell_row.add_child(ShellMark.after(_shells))
 	_stats = WatchUi.text("", 23, WatchUi.MUTED)
 	_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

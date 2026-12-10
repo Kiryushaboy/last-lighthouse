@@ -40,15 +40,9 @@ func _build_info() -> void:
 	purse.add_theme_constant_override("separation", 8)
 	purse.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_info.add_child(purse)
-	var icon := TextureRect.new()
-	icon.texture = preload("res://art/sprites/seashell.svg")
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	icon.custom_minimum_size = Vector2(30, 30)
 	var shells: Label = $Root/ShellsLabel
 	shells.reparent(purse, false)
-	purse.add_child(icon)
+	purse.add_child(ShellMark.after(shells))
 	shells.text = "0"
 	shells.add_theme_color_override("font_color", Color(1, 0.8, 0.4))
 	shells.add_theme_font_size_override("font_size", 26)

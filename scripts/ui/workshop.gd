@@ -23,6 +23,10 @@ var _tiles: Control  ## откуда брать плитку, чтобы под�
 var _perk := ""  ## выбранный бонус на вкладке «Бонусы»
 var _hero_shown := ""  ## герой на сцене вкладки «Герои»
 var _stage: HeroStage
+var _seg_pill: TabPill
+var _closing := false
+var _seg_tab := ""
+var _parts: Array[Control] = []  ## всё, кроме нижней панели: появляется при открытии
 var _chest: ChestStage
 var _seg := {}  ## кнопки вкладок Магазина по id
 
@@ -40,10 +44,18 @@ func open(tab := "") -> void:
 	if TABS.has(tab):
 		_tab = tab
 	_hero_shown = SaveData.hero
+	# Нижняя панель стоит на месте, как в меню: по ней плашка переезжает с «Маяка» на «Магазин».
+	# Появляется только содержимое над ней.
+	_nav.set_active("home", false)
 	_rebuild()
 	_nav.set_dot("shop", Ads.chest_ready() and SaveData.tutorial_done)
+	for p in _parts:
+		p.modulate.a = 0.0
+		p.create_tween().set_ignore_time_scale().tween_property(p, "modulate:a", 1.0, 0.2)
+	_scroll.scroll_vertical = 0
 	show()
-	UiFx.pop_in(_root)
+	await get_tree().process_frame  # панель должна успеть разложиться, иначе плашке неоткуда ехать
+	_nav.set_active("shop")
 	_scroll.scroll_vertical = 0
 
 
@@ -58,6 +70,15 @@ func set_home_text(text: String) -> void:
 
 
 func close() -> void:
+	if _closing:
+		return
+	# Сначала плашка нижней панели уезжает на «Маяк», содержимое гаснет, потом открывается меню.
+	_closing = true
+	_nav.set_active("home")
+	for p in _parts:
+		p.create_tween().set_ignore_time_scale().tween_property(p, "modulate:a", 0.0, 0.14)
+	await get_tree().create_timer(0.16, true, false, true).timeout
+	_closing = false
 	hide()
 	closed.emit()
 
@@ -118,6 +139,9 @@ func _build() -> void:
 		if id == "home":
 			close())
 	box.add_child(_nav)
+	for c in box.get_children():
+		if c != _nav:
+			_parts.append(c)
 
 
 ## Переключатель вкладок Магазина: тёмная плашка, выбранная вкладка светится голубым.
@@ -131,14 +155,19 @@ func _make_seg(height: int) -> Control:
 	st.set_content_margin_all(7)
 	st.anti_aliasing_size = 1.5
 	panel.add_theme_stylebox_override("panel", st)
+	_seg_pill = TabPill.make(35)
+	panel.add_child(TabPill.layer(_seg_pill))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 0)
 	panel.add_child(row)
 	for id in TABS:
+		var none := StyleBoxEmpty.new()
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, height)
+		for s in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			b.add_theme_stylebox_override(s, none)
 		var inner := HBoxContainer.new()
 		inner.set_anchors_preset(Control.PRESET_FULL_RECT)
 		inner.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -178,24 +207,14 @@ func _make_seg(height: int) -> Control:
 
 
 func _paint_seg() -> void:
+	var animate := _seg_tab != "" and _seg_tab != _tab and visible
+	_seg_tab = _tab
 	for id in _seg:
 		var b: Button = _seg[id]
 		var on: bool = id == _tab
-		var st := StyleBoxFlat.new()
-		st.set_corner_radius_all(35)
-		st.anti_aliasing_size = 1.5
+		TabPill.tint(b.get_meta("label"), b.get_meta("pic"), on, 0.6, animate)
 		if on:
-			st.bg_color = Color(0.09, 0.24, 0.42)
-			st.border_color = WatchUi.CYAN
-			st.set_border_width_all(3)
-			st.shadow_color = Color(WatchUi.CYAN, 0.35)
-			st.shadow_size = 12
-		else:
-			st.bg_color = Color(0, 0, 0, 0)
-		for s in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-			b.add_theme_stylebox_override(s, st)
-		(b.get_meta("label") as Label).add_theme_color_override("font_color", Color.WHITE if on else Color(0.5, 0.565, 0.706))
-		(b.get_meta("pic") as Control).modulate.a = 1.0 if on else 0.6
+			_seg_pill.go(b, animate)
 		(b.get_meta("dot") as Control).visible = id == "chest" and not on and Ads.chest_ready() and SaveData.tutorial_done
 
 
@@ -210,7 +229,6 @@ func _switch(tab: String) -> void:
 
 func _rebuild() -> void:
 	_shells.text = str(SaveData.shells)
-	_nav.set_active("shop")
 	_title.text = tr("Магазин")
 	_hint.text = tr("Улучшения навсегда. Действуют каждую ночь.")
 	_paint_seg()
@@ -449,10 +467,12 @@ class PerkMedal extends Button:
 		else:
 			var text := str(cost)
 			var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-			var x := c.x - (w + 36.0) / 2.0
+			# Ракушка ростом с цифру и вплотную к числу, пара стоит по центру медальона.
+			var x := c.x - (w + 6.0 + ShellMark.width_for(font, 26)) / 2.0
 			draw_string(font, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26,
 					Color.WHITE if can else Color(0.44, 0.51, 0.66))
-			draw_texture_rect(WatchUi.SHELL, Rect2(x + w + 6.0, y - 26.0, 30, 30), false, Color(1, 1, 1, 1.0 if can else 0.45))
+			draw_texture_rect(WatchUi.SHELL, ShellMark.rect_at(x + w + 6.0, y, font, 26), false,
+					Color(1, 1, 1, 1.0 if can else 0.45))
 		if best:
 			var bw := font.get_string_size(best_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 22.0
 			var st := StyleBoxFlat.new()

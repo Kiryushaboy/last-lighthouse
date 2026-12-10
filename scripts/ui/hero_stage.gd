@@ -9,6 +9,8 @@ signal shown(id: String)    ## на сцене другой герой
 
 const GLOW := preload("res://art/fx/glow.tres")
 const NIGHT_INCOME := 60
+const SLIDE := 0.26  ## секунд на смену героя
+const FADE := 0.12   ## секунд на открытие и закрытие информации
 const STAT_NAMES := ["Урон", "Темп атаки", "Скорость", "Дальность"]
 
 var hero_id := "keeper"
@@ -115,12 +117,19 @@ func show_hero(id: String, dir := 99) -> void:
 	confirm = false
 	var h := Heroes.get_hero(id)
 	var neon: Color = h.neon
+	# Карусель: прежний герой целиком уезжает за край, новый въезжает с другой стороны.
+	# Они не накладываются друг на друга и не просвечивают.
+	var travel := maxf(_stage.size.x, 400.0) * 0.86
 	var old := _figure
 	if old:
-		var out := old.create_tween().set_parallel()
-		out.tween_property(old, "position:x", old.position.x - dir * 90.0, 0.18).set_ease(Tween.EASE_IN)
-		out.tween_property(old, "modulate:a", 0.0, 0.18)
-		out.chain().tween_callback(old.queue_free)
+		if dir == 0:
+			old.queue_free()
+		else:
+			var out := old.create_tween().set_parallel()
+			out.tween_property(old, "position:x", old.position.x - dir * travel, SLIDE) \
+					.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			out.tween_property(old, "modulate:a", 0.0, SLIDE * 0.55)
+			out.chain().tween_callback(old.queue_free)
 	_figure = HeroPortrait.new()
 	_figure.hero = h.portrait
 	_stage.add_child(_figure)
@@ -128,17 +137,22 @@ func show_hero(id: String, dir := 99) -> void:
 	_layout()
 	if dir != 0:
 		var to := _figure.position.x
-		_figure.position.x = to + dir * 110.0
+		_figure.position.x = to + dir * travel
 		_figure.modulate.a = 0.0
 		var tw := _figure.create_tween().set_parallel()
-		tw.tween_property(_figure, "position:x", to, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tw.tween_property(_figure, "modulate:a", 1.0, 0.22)
+		tw.tween_property(_figure, "position:x", to, SLIDE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_figure, "modulate:a", 1.0, SLIDE * 0.6).set_delay(SLIDE * 0.25)
+		# Подпись под героем сменяется вместе с ним, коротким проявлением.
+		for l: Control in [_name, _sub, _count]:
+			l.modulate.a = 0.0
+			l.create_tween().tween_property(l, "modulate:a", 1.0, 0.16).set_delay(0.08)
 	_glow.create_tween().tween_property(_glow, "modulate", Color(neon, 0.3), 0.3)
 	var i := ids.find(id)
 	(_arrows[-1] as Control).visible = i > 0
 	(_arrows[1] as Control).visible = i < ids.size() - 1
 	if _info.visible:
 		_fill_info()
+		_fit_info()
 	refresh()
 	shown.emit(id)
 
@@ -287,18 +301,89 @@ func _set_info(on: bool) -> void:
 	Sound.play("shell", -10.0)
 	_main.visible = not on
 	_info.visible = on
+	var panel := _info if on else _main
 	if on:
 		_fill_info()
-		UiFx.stagger(_info.get_children(), 0.03, 0.0)
+		_fit_info()
+	# Экран сменяется одним коротким проявлением, без поочерёдного появления строк.
+	panel.modulate.a = 0.0
+	panel.create_tween().tween_property(panel, "modulate:a", 1.0, FADE)
+
+
+## Информация обязана помещаться на экран целиком, без прокрутки: если текста больше,
+## чем места, собираем её плотнее (шрифт и отступы на ступень меньше).
+func _fit_info() -> void:
+	if size.y <= 0.0:
+		return
+	var others := 0.0
+	for c: Control in get_children():
+		if c != _info and c != _main:
+			others += c.get_combined_minimum_size().y
+	var room := size.y - others
+	for tight in range(1, 5):
+		if _info_height() + 10.0 <= room:
+			return
+		_fill_info(tight)
+
+
+func _info_height() -> float:
+	var w := size.x - 48.0
+	var total := 0.0
+	for c: Control in _info.get_children():
+		if c.is_queued_for_deletion():
+			continue
+		total += _height(c, w if c is MarginContainer else size.x)
+	return total
+
+
+## Высота блока при заданной ширине: надписи с переносом считаются по строкам.
+func _height(c: Control, w: float) -> float:
+	if c is Label and (c as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
+		var l := c as Label
+		var font := l.get_theme_font("font")
+		var fs := l.get_theme_font_size("font_size")
+		var lines := font.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, w, fs).y / font.get_height(fs)
+		return lines * font.get_height(fs) + (lines - 1.0) * l.get_theme_constant("line_spacing")
+	if c is RichTextLabel:
+		return (c as RichTextLabel).get_theme_font("normal_font").get_height((c as RichTextLabel).get_theme_font_size("normal_font_size"))
+	if c is MarginContainer:
+		return _height(c.get_child(0), w)
+	if c is VBoxContainer:
+		var sep := (c as VBoxContainer).get_theme_constant("separation")
+		var t := 0.0
+		for k: Control in c.get_children():
+			t += _height(k, w) + sep
+		return t - sep if c.get_child_count() > 0 else 0.0
+	if c is HBoxContainer:
+		var sep := (c as HBoxContainer).get_theme_constant("separation")
+		var kids := c.get_children()
+		var fixed := 0.0
+		var flex := 0
+		for k: Control in kids:
+			if k.size_flags_horizontal & Control.SIZE_EXPAND:
+				flex += 1
+			else:
+				fixed += k.get_combined_minimum_size().x
+		var each := (w - fixed - sep * (kids.size() - 1)) / maxf(flex, 1.0)
+		var t := 0.0
+		for k: Control in kids:
+			t = maxf(t, _height(k, each if k.size_flags_horizontal & Control.SIZE_EXPAND else k.get_combined_minimum_size().x))
+		return t
+	return c.get_combined_minimum_size().y
 
 
 ## Экран информации: героя не видно, только текст в общем стиле интерфейса.
-func _fill_info() -> void:
+## tight: 0 обычный вид, дальше каждая ступень плотнее.
+func _fill_info(tight := 0) -> void:
 	for c in _info.get_children():
+		_info.remove_child(c)
 		c.queue_free()
 	var h := Heroes.get_hero(hero_id)
-	var gap := 10 if _compact else 22
-	_info.add_child(WatchUi.spacer(6 if _compact else 22))
+	if _compact:
+		tight += 1
+	var gap: int = [22, 12, 8, 6, 4, 4][tight]
+	var fs: int = [26, 24, 22, 21, 20, 19][tight]
+	_info.add_child(WatchUi.spacer(22 if tight == 0 else 6))
 	var head := HBoxContainer.new()
 	var names := VBoxContainer.new()
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -306,7 +391,7 @@ func _fill_info() -> void:
 	var name_l := WatchUi.title(tr(h.title), 46)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	names.add_child(name_l)
-	var sub := _rich(26 if _compact else 28)
+	var sub := _rich(fs + 2)
 	sub.text = _sub_text(h)
 	names.add_child(sub)
 	head.add_child(names)
@@ -318,7 +403,7 @@ func _fill_info() -> void:
 	_info.add_child(_pad(WatchUi.line()))
 	_info.add_child(WatchUi.spacer(gap))
 	for part in [[h.story, WatchUi.SOFT], [h.desc, Color(0.9, 0.93, 0.98)]]:
-		var story := WatchUi.text(tr(part[0]), 24 if _compact else 26, part[1])
+		var story := WatchUi.text(tr(part[0]), fs, part[1])
 		story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		story.add_theme_constant_override("line_spacing", 4)
 		_info.add_child(_pad(story))
@@ -332,7 +417,7 @@ func _fill_info() -> void:
 	for side in [["Сильные стороны", "pros", "+", WatchUi.MINT], ["Слабые стороны", "cons", "−", Color("ff6f86")]]:
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_theme_constant_override("separation", 10)
+		col.add_theme_constant_override("separation", 10 if tight < 2 else 6)
 		col.add_child(WatchUi.caption(tr(side[0]), 18, WatchUi.MUTED))
 		for item in h[side[1]]:
 			var row := HBoxContainer.new()
@@ -340,7 +425,7 @@ func _fill_info() -> void:
 			var mark := WatchUi.text(side[2], 26, side[3])
 			mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			row.add_child(mark)
-			var l := WatchUi.text(tr(item), 23 if _compact else 25, Color(0.9, 0.93, 0.98))
+			var l := WatchUi.text(tr(item), fs - 1, Color(0.9, 0.93, 0.98))
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(l)
@@ -351,10 +436,10 @@ func _fill_info() -> void:
 	_info.add_child(_pad(WatchUi.line()))
 	_info.add_child(WatchUi.spacer(gap - 4))
 	var stats := VBoxContainer.new()
-	stats.add_theme_constant_override("separation", 12 if _compact else 18)
+	stats.add_theme_constant_override("separation", [18, 12, 10, 8, 6, 6][tight])
 	for i in STAT_NAMES.size():
 		var row := HBoxContainer.new()
-		var l := WatchUi.text(tr(STAT_NAMES[i]), 24 if _compact else 26, WatchUi.SOFT)
+		var l := WatchUi.text(tr(STAT_NAMES[i]), fs, WatchUi.SOFT)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
 		var pips := Pips.new()
