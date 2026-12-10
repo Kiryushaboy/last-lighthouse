@@ -23,6 +23,7 @@ var _tiles: Control  ## откуда брать плитку, чтобы под�
 var _perk := ""  ## выбранный бонус на вкладке «Бонусы»
 var _hero_shown := ""  ## герой на сцене вкладки «Герои»
 var _stage: HeroStage
+var _chest: ChestStage
 
 
 func _ready() -> void:
@@ -129,7 +130,7 @@ func _rebuild() -> void:
 	_hint.text = {"perks": tr("Улучшения навсегда. Действуют каждую ночь."),
 			"heroes": tr("У каждого героя своё оружие."), "shop": tr("Бесплатные ракушки каждый день.")}[_tab]
 	# На невысоком экране подсказку под названием «Бонусы» прячем: место нужно кнопке.
-	(_hint.get_parent() as Control).visible = _tab == "shop" or _tab == "perks" and get_viewport().get_visible_rect().size.y >= 1420.0
+	(_hint.get_parent() as Control).visible = _tab == "perks" and get_viewport().get_visible_rect().size.y >= 1420.0
 	if _content:
 		_content.queue_free()
 	if _tab == "perks":
@@ -139,9 +140,10 @@ func _rebuild() -> void:
 		_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	else:
 		_content = _make_shop()
-	if _tab == "shop":
-		_tiles = _content
+		_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# На вкладке сундука прокрутки нет: не обрезаем свечение кнопки по краям.
+	_scroll.clip_contents = _tab != "shop"
 	_scroll.add_child(_content)
 	UiFx.touch_scroll(_scroll)
 
@@ -539,84 +541,31 @@ func _take_hero(id: String) -> void:
 # --- Сундук ---------------------------------------------------------------
 
 func _make_shop() -> Control:
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 16)
-
-	# Сундуки за рекламу: до трёх в день, каждый следующий реже (обычный, редкий, золотой).
-	var ready := Ads.chest_ready()
-	var tier := Ads.chest_tier()
-	var r := Ads.chest_range(tier)
-	var left := Ads.CHESTS_PER_DAY - Ads.chests_today()
-	var chest_btn := tr("Новые сундуки завтра")
-	if ready:
-		chest_btn = tr("▶  Открыть за рекламу")
-	var desc := tr("Сегодня осталось: %d из %d. Внутри %d–%d ракушек.") % [left, Ads.CHESTS_PER_DAY, r.x, r.y] if ready \
-			else tr("Все три сундука на сегодня открыты.")
-	list.add_child(_offer(load("res://art/chest/%s_icon.svg" % ChestOpening.TIER_FILE[tier]), ChestOpening.TIER_COLOR[tier],
-			tr(ChestOpening.TIER_NAME[tier]), desc, chest_btn, ready, not ready, _open_chest))
-
-	var note := _label(tr("Реклама в игре только по вашему желанию: за ролик — награда. Ракушки зарабатываются в ночах, заданиях дня и сундуке."), 20, Color(1, 1, 1, 0.55))
-	list.add_child(note)
-	return list
-
-
-## Плитка магазина: значок слева, название, описание и кнопка.
-func _offer(icon: Texture2D, col: Color, title: String, desc: String, btn_text: String,
-		primary: bool, disabled: bool, action: Callable) -> Control:
-	var card := _tile(col)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	card.add_child(row)
-	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(120, 120)
-	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(holder)
-	var glow := _picture(GLOW, 0)
-	glow.set_anchors_preset(Control.PRESET_FULL_RECT)
-	glow.modulate = Color(col, 0.4)
-	holder.add_child(glow)
-	var pic := _picture(icon, 0)
-	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pic.offset_left = 14
-	pic.offset_top = 14
-	pic.offset_right = -14
-	pic.offset_bottom = -14
-	holder.add_child(pic)
-	var text := VBoxContainer.new()
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.alignment = BoxContainer.ALIGNMENT_CENTER
-	text.add_theme_constant_override("separation", 6)
-	row.add_child(text)
-	var t := _label(title, 30, col.lightened(0.4))
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	t.theme_type_variation = &"TitleLabel"
-	text.add_child(t)
-	var d := _label(desc, 21, Color(1, 1, 1, 0.75))
-	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	text.add_child(d)
-	var b := Button.new()
-	b.text = btn_text
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, 72)
-	b.disabled = disabled
-	if primary:
-		b.theme_type_variation = &"PrimaryButton"
-	b.pressed.connect(func() -> void:
+	# Сундук дня стоит на сцене во весь экран (ChestStage), как герой на вкладке «Герои».
+	_chest = ChestStage.new()
+	_chest.host = self
+	_chest.before = _root
+	_chest.act.connect(func() -> void:
 		if UiFx.tap_ok(_scroll):
-			action.call())
-	text.add_child(b)
-	return card
+			_open_chest())
+	return _chest
 
 
 func _open_chest() -> void:
 	Ads.open_chest(func(result: Dictionary) -> void:
-		if result.is_empty():
-			return
-		var show := ChestOpening.new()
-		add_child(show)
-		show.play(result, func() -> void:
-			_rebuild_keep_scroll(-1)
-			_nav.set_dot("shop", Ads.chest_ready() and SaveData.tutorial_done)))
+		if not result.is_empty():
+			_play_chest(result))
+
+
+## Открытие начинается с сундука на сцене: тот же сундук, на том же месте.
+func _play_chest(result: Dictionary) -> void:
+	if _chest and is_instance_valid(_chest):
+		_chest.hide_chest()
+	var show := ChestOpening.new()
+	add_child(show)
+	show.play(result, func() -> void:
+		_rebuild_keep_scroll(-1)
+		_nav.set_dot("shop", Ads.chest_ready() and SaveData.tutorial_done), true)
 
 
 ## Пересобрать вкладку, не сбивая прокрутку, и подсветить изменившуюся плитку.

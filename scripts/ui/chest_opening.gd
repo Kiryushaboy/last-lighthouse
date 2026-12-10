@@ -24,7 +24,6 @@ const SEAM_Y := 200.0
 const GROUND_Y := 400.0
 const CHEST_SCALE := 1.08
 const TAPS := 3
-const AUTO_TAP_AFTER := 4.0  ## если игрок не трогает сундук, он «стучит» сам
 const GLOW := preload("res://art/fx/glow.tres")
 const SHELL_FX := preload("res://art/chest/shell_fx.svg")
 const SPARK := preload("res://art/chest/spark.svg")
@@ -56,6 +55,7 @@ var _coins_left := 0
 var _coin_i := 0
 var _count_shown := -1
 var _on_closed: Callable
+var _in_place := false
 
 var _size: Vector2
 var _root: Control
@@ -111,7 +111,9 @@ func _ready() -> void:
 
 
 ## result — словарь из Ads.open_chest: amount, tier, from_tier.
-func play(result: Dictionary, on_closed := Callable()) -> void:
+## in_place — сундук уже стоит на сцене вкладки (ChestStage): не падает сверху, а оживает на месте.
+func play(result: Dictionary, on_closed := Callable(), in_place := false) -> void:
+	_in_place = in_place
 	_amount = int(result.get("amount", 0))
 	_tier = int(result.get("tier", 0))
 	_from_tier = int(result.get("from_tier", _tier))
@@ -425,7 +427,7 @@ func _build() -> void:
 	_hum.volume_db = -60
 	add_child(_hum)
 
-	_fall = -_size.y
+	_fall = 0.0 if _in_place else -_size.y
 	_set_color(col)
 	_apply_rig()
 	_update_light(0, 0, 0)
@@ -606,9 +608,6 @@ func _process(delta: float) -> void:
 			_shudder_time = 0.0
 			_peek(7.0 + 5.0 * _taps, false)
 			_wobble(0.035 + 0.02 * _taps)
-		if _idle_time > AUTO_TAP_AFTER:
-			_idle_time = AUTO_TAP_AFTER - 0.9
-			_tap()
 	_apply_rig()
 
 
@@ -786,22 +785,32 @@ func _run() -> void:
 	tw.tween_property(_wallet, "modulate:a", 1.0, 0.3)
 	await _wait(0.2)
 
-	# Падение сверху: вытягивается в полёте, бьётся о землю.
-	_sfx("whoosh", -2.0)
-	_rig_scale = Vector2(0.84, 1.2)
-	_rig_rot = -0.14
-	tw = create_tween().set_parallel()
-	tw.tween_method(func(v: float) -> void: _fall = v, -_size.y * 0.85, 0.0, 0.3).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tw.tween_method(_set_rot, -0.14, 0.0, 0.3)
-	await tw.finished
-	_sfx("impact", 0.0)
-	_shake(0.7, 140)
-	_flash_screen(0.3, 0.3, col.lightened(0.6))
-	_flash_chest(0.7, 0.25)
-	_dust.restart()
-	_dust.emitting = true
-	_shockwave(0.7, 0.55, 0.018)
-	_squash(Vector2(1.28, 0.7), 0.6)
+	if _in_place:
+		# Сундук уже стоит на сцене: вздрагивает и загорается, дальше всё решают касания игрока.
+		await _wait(0.15)
+		_sfx("impact", -7.0, 1.25)
+		_shake(0.3, 60)
+		_flash_chest(0.6, 0.25)
+		_shockwave(0.45, 0.5, 0.014)
+		_squash(Vector2(1.14, 0.86), 0.55)
+		_jump(22.0, 0.22)
+	else:
+		# Падение сверху: вытягивается в полёте, бьётся о землю.
+		_sfx("whoosh", -2.0)
+		_rig_scale = Vector2(0.84, 1.2)
+		_rig_rot = -0.14
+		tw = create_tween().set_parallel()
+		tw.tween_method(func(v: float) -> void: _fall = v, -_size.y * 0.85, 0.0, 0.3).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.tween_method(_set_rot, -0.14, 0.0, 0.3)
+		await tw.finished
+		_sfx("impact", 0.0)
+		_shake(0.7, 140)
+		_flash_screen(0.3, 0.3, col.lightened(0.6))
+		_flash_chest(0.7, 0.25)
+		_dust.restart()
+		_dust.emitting = true
+		_shockwave(0.7, 0.55, 0.018)
+		_squash(Vector2(1.28, 0.7), 0.6)
 	# Вторичное движение: крышка и замок подпрыгивают от удара чуть позже корпуса.
 	_peek(22.0)
 	_swing_lock(0.35)
