@@ -1874,3 +1874,19 @@ msgstr "Night %d · light will reach %d m"
 
 msgid "Задания %d/%d"
 msgstr "Quests %d/%d"
+
+# Задание за ролик и выход из игры
+msgid "▶ забрать за ролик"
+msgstr "▶ claim for an ad"
+
+msgid "награда за ролик"
+msgstr "reward for an ad"
+
+msgid "Выйти из игры?"
+msgstr "Quit the game?"
+
+msgid "Маяк будет ждать вашей вахты."
+msgstr "The lighthouse will wait for your watch."
+
+msgid "Остаться"
+msgstr "Stay"

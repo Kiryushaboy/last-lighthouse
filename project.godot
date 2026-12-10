@@ -5,6 +5,7 @@ config_version=5
 
 [application]
 
+config/quit_on_go_back=false
 config/name="The Last Lighthouse"
 config/name_localized={
 "ru": "Последний маяк",
@@ -35,6 +36,7 @@ Fx="*res://scripts/fx.gd"
 Analytics="*res://scripts/analytics.gd"
 Ads="*res://scripts/ads.gd"
 Daily="*res://scripts/daily.gd"
+App="*res://scripts/app.gd"
 
 [editor_plugins]
 

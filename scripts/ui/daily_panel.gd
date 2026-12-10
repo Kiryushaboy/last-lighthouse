@@ -246,16 +246,33 @@ func _make_quest(index: int, q: Dictionary) -> Control:
 	text.add_child(title)
 	if claimed:
 		text.add_child(WatchUi.text(tr("награда получена"), 22, WatchUi.MUTED))
+	elif Daily.is_ad(q) and done:
+		# Задание за ролик выполнено: награду отдаёт ролик.
+		var take := _row_link(tr("▶ забрать за ролик"), GOLD)
+		take.pressed.connect(func() -> void:
+			if not UiFx.tap_ok(_scroll):
+				return
+			take.disabled = true
+			Ads.rewarded("quest", func(ok: bool) -> void:
+				if not ok:
+					take.disabled = false
+					return
+				Daily.claim_quest(index)
+				Sound.play("levelup", -4.0)
+				Settings.vibrate(50, 0.6)
+				var pos := _scroll.scroll_vertical
+				_rebuild()
+				UiFx.bump(_shells, 1.3)
+				await get_tree().process_frame
+				_scroll.scroll_vertical = pos))
+		text.add_child(take)
+	elif Daily.is_ad(q):
+		text.add_child(WatchUi.text(tr("награда за ролик"), 22, WatchUi.MUTED))
 	elif done:
 		text.add_child(WatchUi.text(tr("выполнено"), 22, WatchUi.MUTED))
 	elif Daily.can_reroll(index):
 		# Не нравится задание — раз в день можно заменить за ролик.
-		var swap := WatchUi.link(tr("▶ заменить за ролик"), WatchUi.SKY, 22)
-		swap.custom_minimum_size.y = 46
-		swap.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		var flat := StyleBoxEmpty.new()
-		for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-			swap.add_theme_stylebox_override(s, flat)
+		var swap := _row_link(tr("▶ заменить за ролик"), WatchUi.SKY)
 		swap.pressed.connect(func() -> void:
 			if not UiFx.tap_ok(_scroll):
 				return
@@ -275,10 +292,21 @@ func _make_quest(index: int, q: Dictionary) -> Control:
 	return row
 
 
+## Ссылка под названием задания («заменить за ролик», «забрать за ролик»).
+func _row_link(t: String, color: Color) -> Button:
+	var b := WatchUi.link(t, color, 22)
+	b.custom_minimum_size.y = 46
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var flat := StyleBoxEmpty.new()
+	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(s, flat)
+	return b
+
+
 ## Награда за все три задания.
 func _make_bonus() -> Control:
 	var quests := Daily.quests()
-	var done := quests.filter(func(q: Dictionary) -> bool: return Daily.quest_done(q)).size()
+	var done := quests.filter(func(q: Dictionary) -> bool: return Daily.quest_complete(q)).size()
 	var claimed := Daily.bonus_claimed()
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
@@ -326,9 +354,9 @@ func _claimable() -> int:
 	var quests := Daily.quests()
 	var all_done := true
 	for q in quests:
-		if Daily.quest_done(q) and not q.claimed:
+		if Daily.quest_done(q) and not q.claimed and not Daily.is_ad(q):
 			total += int(q.reward)
-		all_done = all_done and Daily.quest_done(q)
+		all_done = all_done and Daily.quest_complete(q)
 	if all_done and not Daily.bonus_claimed():
 		total += Daily.bonus_amount()
 	return total
@@ -347,7 +375,7 @@ func _claim_all() -> void:
 	var got := Daily.claim_streak()
 	var quests := Daily.quests()
 	for i in quests.size():
-		if Daily.quest_done(quests[i]) and not quests[i].claimed:
+		if Daily.quest_done(quests[i]) and not quests[i].claimed and not Daily.is_ad(quests[i]):
 			got += Daily.claim_quest(i)
 	if Daily.bonus_ready():
 		got += Daily.claim_bonus()

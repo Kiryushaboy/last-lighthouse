@@ -1,7 +1,8 @@
 extends Node
 ## Причины зайти завтра. Автозагрузка «Daily».
 ##
-## 1. Задания дня: три задания (лёгкое, среднее, трудное), каждый день новые. За каждое — ракушки,
+## 1. Задания дня: три задания, каждый день новые: лёгкое, среднее и «задание за ролик» (тоже лёгкое,
+##    но награду за него дают после просмотра ролика; заменить его нельзя). За каждое — ракушки,
 ##    за все три — ещё BONUS. Ход считается по итогам ночей (main.gd зовёт report()).
 ## 2. Серия входов: календарь на 7 дней. Каждый день можно забрать награду; пропустил день —
 ##    серия начинается с первого. После седьмого дня круг идёт заново.
@@ -25,9 +26,11 @@ const POOL := [
 	[["play", 2, 20], ["kills", 250, 20], ["levels", 12, 20], ["shells", 60, 20], ["stars", 4, 20]],
 	# Средние: две-три ночи.
 	[["wins", 2, 30], ["kills", 600, 30], ["beam_kills", 80, 30], ["shells", 150, 30], ["tasks", 2, 30]],
-	# Трудные: три ночи, чистая игра или босс.
-	[["wins", 3, 40], ["kills", 1000, 40], ["clean", 2, 40], ["levels", 30, 40], ["boss", 1, 40]],
+	# Задание за ролик: лёгкое, на одну ночь. Награда — после просмотра ролика.
+	[["kills", 150, 40], ["levels", 8, 40], ["shells", 40, 40], ["stars", 2, 40]],
 ]
+## Какая по счёту группа — «задание за ролик».
+const AD_TIER := 2
 
 const TEXT := {
 	"play": "Сыграть %d ночи",
@@ -85,19 +88,30 @@ func _roll(for_day: int) -> Array:
 	var mult := 1.0 + CHAPTER_GROWTH * maxi(Nights.CHAPTERS.find(Nights.progress_chapter()), 0)
 	var out := []
 	var used := []
-	for tier: Array in POOL:
+	for t in POOL.size():
+		var tier: Array = POOL[t]
 		var options := tier.filter(func(q: Array) -> bool: return not q[0] in used)
 		var q: Array = options[rng.randi() % options.size()]
 		used.append(q[0])
 		# Награда округляется до 5, чтобы числа были ровными.
-		out.append({"kind": q[0], "goal": q[1], "reward": int(round(q[2] * mult / 5.0)) * 5, "progress": 0, "claimed": false})
+		out.append({"kind": q[0], "goal": q[1], "reward": int(round(q[2] * mult / 5.0)) * 5, "progress": 0, "claimed": false, "ad": t == AD_TIER})
 	return out
 
 
-## Замена задания за ролик: раз в день, только для невыполненного задания.
+## Награда за это задание выдаётся только после ролика?
+func is_ad(q: Dictionary) -> bool:
+	return q.get("ad", false)
+
+
+## Задание закрыто полностью: выполнено, а у задания за ролик ещё и забрана награда (ролик посмотрен).
+func quest_complete(q: Dictionary) -> bool:
+	return quest_done(q) and (q.claimed or not is_ad(q))
+
+
+## Замена задания за ролик: раз в день, только для невыполненного задания. Задание за ролик не меняется.
 func can_reroll(index: int) -> bool:
 	var q: Dictionary = quests()[index]
-	return not _state().get("rerolled", false) and not quest_done(q) and not q.claimed
+	return not is_ad(q) and not _state().get("rerolled", false) and not quest_done(q) and not q.claimed
 
 
 ## Заменить задание другим из той же группы (лёгкое на лёгкое и т.д.). Награда та же.
@@ -153,7 +167,7 @@ func report(run: Dictionary) -> Array:
 	return finished
 
 
-## Забрать награду за задание. Возвращает, сколько ракушек выдано (0 — нечего забирать).
+## Забрать награду за задание (у задания за ролик — зовётся после просмотра ролика). Возвращает, сколько ракушек выдано (0 — нечего забирать).
 func claim_quest(index: int) -> int:
 	var q: Dictionary = quests()[index]
 	if q.claimed or not quest_done(q):
@@ -175,7 +189,7 @@ func bonus_claimed() -> bool:
 
 ## Все три задания выполнены, а награда за это ещё не забрана?
 func bonus_ready() -> bool:
-	return not bonus_claimed() and quests().all(func(q: Dictionary) -> bool: return quest_done(q))
+	return not bonus_claimed() and quests().all(func(q: Dictionary) -> bool: return quest_complete(q))
 
 
 func claim_bonus() -> int:
