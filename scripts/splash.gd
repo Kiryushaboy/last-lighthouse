@@ -1,22 +1,19 @@
 extends Control
-## Заставка при запуске: чёрный экран, неоновый маяк и название-вывеска. Меню грузится в фоне с первого
-## кадра; когда оно готово, заставка гаснет поверх него. Три варианта подачи (на выбор):
-## 1 «Вывеска» — маяк прорисовывается снизу вверх, название мигает и загорается, как неоновая трубка;
-## 2 «Луч» — луч маяка проходит над головой и зажигает буквы там, где прошёл;
-## 3 «Глаза» — в темноте открываются глаза тварей, вспышка маяка их разгоняет.
-## Название рисует tools/menu_art/make_splash.js.
+## Заставка при запуске: в темноте по очереди открываются глаза тварей, вспышка маяка их разгоняет,
+## и под неоновым маяком загорается название. Меню грузится в фоне с первого кадра; когда оно готово,
+## заставка гаснет поверх него. Название рисует tools/menu_art/make_splash.js.
 
 const NEXT_SCENE := "res://scenes/menu.tscn"
+const TITLE_RU := preload("res://art/splash/neon_title.png")
+const TITLE_EN := preload("res://art/splash/neon_title_en.png")
 const BEAM := preload("res://art/menu/beam.png")
 const SIGN := preload("res://shaders/splash_sign.gdshader")
 const MIN_SHOW := 1.7  ## раньше не уходим, даже если меню уже загрузилось
 const FADE_OUT := 0.35
 const WARM := Color(1.0, 0.95, 0.77)
 
-var variant := 1
 var _stage: Control  ## всё, что на экране: при переходе остаётся поверх меню и гаснет
 var _tower: TextureRect
-var _tower_mat: ShaderMaterial
 var _title: TextureRect
 var _sign: ShaderMaterial
 var _core: TextureRect
@@ -36,8 +33,6 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color.BLACK)
 	# Меню грузим сразу, в фоне и в несколько потоков: заставка идёт, пока оно готовится.
 	ResourceLoader.load_threaded_request(NEXT_SCENE, "", true)
-	if OS.get_environment("SPLASH") != "":
-		variant = int(OS.get_environment("SPLASH"))
 	_add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_stage = Control.new()
 	_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -52,38 +47,31 @@ func _ready() -> void:
 	# Едва заметное синее зарево, чтобы чёрный не был плоским.
 	var haze := _pic(MenuScene._radial(Color(0.1, 0.2, 0.5, 0.2)), Vector2(1500, 1500), full / 2.0, null)
 	haze.modulate.a = 0.8
-	# Где стоит маяк (линия воды) и где название: в варианте «Луч» название над маяком.
-	var water := full.y * (0.70 if variant == 2 else 0.43)
-	var title_y := full.y * (0.33 if variant == 2 else 0.43) + (0.0 if variant == 2 else 215.0)
-	_k = 1.75 if variant == 2 else 2.2
+	var water := full.y * 0.43  # линия воды под маяком
+	_k = 2.2
 	var ch := mini(Nights.progress_chapter(), Nights.CHAPTERS.size() - 1)
-	if variant == 3:
-		_eyes = Eyes.new()
-		_eyes.centre = Vector2(360.0, water - 60.0)
-		_eyes.area = full
-		_stage.add_child(_eyes)
+	_eyes = Eyes.new()
+	_eyes.centre = Vector2(360.0, water - 60.0)
+	_eyes.area = full
+	_stage.add_child(_eyes)
 	# Маяк: на картинке 290x176, вода на высоте 164, лампа в точке (134, 53).
 	_lamp = Vector2(360.0, water - 111.0 * _k)
 	_horizon = _pic(_line_tex(), Vector2(700, 3), Vector2(360.0, water + 2.0), _add)
 	_tower = _pic(load(AbyssScene.DIR + "lighthouse_ch%d.png" % ch), Vector2(290, 176) * _k, Vector2.ZERO, null)
 	_tower.position = Vector2(360.0 - 134.0 * _k, water - 164.0 * _k)
-	_tower_mat = ShaderMaterial.new()
-	_tower_mat.shader = SIGN
-	_tower.material = _tower_mat
 	_halo = _pic(MenuScene._radial(Color(1.0, 0.85, 0.54, 0.42)), Vector2(150, 150) * _k, _lamp, _add)
-	for i in (1 if variant == 2 else 2):
-		var b := _pic(BEAM, Vector2(300, 90) * _k * (3.2 if variant == 2 else 1.25), Vector2.ZERO, _add)
+	for i in 2:
+		var b := _pic(BEAM, Vector2(300, 90) * _k * 1.25, Vector2.ZERO, _add)
 		b.pivot_offset = Vector2(b.size.x * 4.0 / 300.0, b.size.y / 2.0)
 		b.position = _lamp - b.pivot_offset
 		_beams.append(b)
 	_core = _pic(MenuScene._radial(Color(1, 1, 1, 0.9)), Vector2(34, 34) * _k, _lamp, _add)
 	var ru := Lang.is_ru()
-	var tex: Texture2D = load("res://art/splash/neon_title%s%s.png" % ["_b" if variant == 3 else "", "" if ru else "_en"])
-	_title = _pic(tex, Vector2(680.0, 680.0 * tex.get_height() / tex.get_width()), Vector2(360.0, title_y), null)
+	var tex: Texture2D = TITLE_RU if ru else TITLE_EN
+	_title = _pic(tex, Vector2(680.0, 680.0 * tex.get_height() / tex.get_width()), Vector2(360.0, water + 215.0), null)
 	_sign = ShaderMaterial.new()
 	_sign.shader = SIGN
 	_sign.set_shader_parameter("splits", Vector2(0.33, 0.75) if ru else Vector2(0.41, 0.74))
-	_sign.set_shader_parameter("lamp", _lamp)
 	_title.material = _sign
 	_flash = _pic(MenuScene._radial(Color(1.0, 0.92, 0.7, 0.85)), Vector2(400, 400), _lamp, _add)
 	_show(0.0)
@@ -127,68 +115,15 @@ func _process(delta: float) -> void:
 		_go()
 
 
+## Кадр заставки в момент t: глаза в темноте, потом вспышка маяка и название.
 func _show(t: float) -> void:
-	var clock := Time.get_ticks_msec() / 1000.0
-	var breath := 0.9 + 0.1 * sin(clock * 1.7)
-	_halo.modulate.a = breath
-	match variant:
-		2: _show_beam(t, breath)
-		3: _show_eyes(t, breath)
-		_: _show_sign(t, breath, clock)
-
-
-## 1 «Вывеска»: маяк прорисовывается снизу вверх, зажигается лампа, название мигает и загорается.
-func _show_sign(t: float, breath: float, clock: float) -> void:
-	var rise := smoothstep(0.0, 0.6, t)
-	_tower_mat.set_shader_parameter("rise", rise)
-	_horizon.modulate.a = smoothstep(0.0, 0.25, t)
-	_horizon.scale.x = ease(clampf(t / 0.45, 0.0, 1.0), 0.3)
-	_lamp_on(t, 0.55)
-	var glow := smoothstep(0.7, 1.0, t)
-	for i in 2:
-		var b := _beams[i]
-		b.scale = Vector2((1.0 if i == 0 else -1.0) * lerpf(0.3, 1.0, ease(glow, 0.4)), 1.0)
-		b.rotation = (-0.1 if i == 0 else 0.1) + sin(clock * 0.5 + i) * 0.03
-		b.modulate = Color(WARM, 0.55 * glow * breath)
-	# Верхняя строка мигает, как трубка при включении, потом горит ровно; за ней главная и подпись.
-	var a := 0.0
-	for step: Array in [[0.62, 0.7], [0.68, 0.0], [0.74, 0.9], [0.79, 0.15], [0.85, 1.0]]:
-		if t >= step[0]:
-			a = step[1]
-	var b_on := 0.0
-	for step: Array in [[0.95, 1.0], [1.0, 0.25], [1.06, 1.0]]:
-		if t >= step[0]:
-			b_on = step[1]
-	b_on *= 1.0 + 0.35 * _pulse(t, 1.1, 0.25)
-	_sign.set_shader_parameter("lines", Vector3(a, b_on, smoothstep(1.2, 1.5, t)))
-	_flash.visible = false
-
-
-## 2 «Луч»: луч идёт слева через верх направо и зажигает название там, где прошёл.
-func _show_beam(t: float, breath: float) -> void:
-	_tower_mat.set_shader_parameter("rise", 1.0)
-	_tower.modulate = Color(1, 1, 1, smoothstep(0.0, 0.35, t))
-	_horizon.modulate.a = smoothstep(0.0, 0.35, t)
-	_lamp_on(t, 0.15)
-	var p := smoothstep(0.25, 1.4, t)
-	var ang := lerpf(-PI + 0.05, -0.32, p)
-	var b := _beams[0]
-	b.rotation = ang + sin(Time.get_ticks_msec() / 1000.0 * 0.5) * 0.03 * p
-	b.scale = Vector2(1.0, 1.0)
-	b.modulate = Color(WARM, smoothstep(0.2, 0.4, t) * (0.5 + 0.25 * sin(p * PI)) * breath)
-	_sign.set_shader_parameter("by_beam", true)
-	_sign.set_shader_parameter("beam", ang + 0.06)
-	_flash.visible = false
-
-
-## 3 «Глаза»: в темноте открываются глаза, вспышка маяка их разгоняет и зажигает название.
-func _show_eyes(t: float, breath: float) -> void:
 	const FLASH := 1.0
+	var breath := 0.9 + 0.1 * sin(Time.get_ticks_msec() / 1000.0 * 1.7)
+	_halo.modulate.a = breath
 	_eyes.t = t
 	_eyes.scare = clampf((t - FLASH + 0.05) / 0.3, 0.0, 1.0)
 	_eyes.queue_redraw()
 	var lit := smoothstep(FLASH - 0.05, FLASH + 0.1, t)
-	_tower_mat.set_shader_parameter("rise", 1.0)
 	_tower.modulate = Color(1, 1, 1, lit)
 	_horizon.modulate.a = lit
 	_lamp_on(t, FLASH - 0.12)
@@ -253,7 +188,7 @@ class Eyes extends Control:
 			var e: Array = PAIRS[i]
 			var open := clampf((t - e[3]) / 0.14, 0.0, 1.0)
 			# Моргнуть разок через полсекунды после открытия.
-			open *= 1.0 - AbyssSceneBlink.dip(t, e[3] + 0.45 + 0.07 * (i % 3))
+			open *= 1.0 - maxf(0.0, 1.0 - absf(t - (e[3] + 0.45 + 0.07 * (i % 3))) / 0.08)
 			open *= 1.0 - scare
 			if open <= 0.02:
 				continue
@@ -271,8 +206,3 @@ class Eyes extends Control:
 				draw_circle(Vector2.ZERO, r, Color(0.02, 0.0, 0.04))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-
-## Провал яркости при моргании.
-class AbyssSceneBlink:
-	static func dip(t: float, at: float) -> float:
-		return maxf(0.0, 1.0 - absf(t - at) / 0.08)
