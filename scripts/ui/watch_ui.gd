@@ -64,7 +64,7 @@ static func cta(title: String, sub := "") -> Button:
 	s.size = Vector2(610, 30)
 	b.add_child(s)
 	var shell := picture(SHELL, 0)
-	shell.size = Vector2(44, 44)
+	shell.size = Vector2(64, 64)
 	shell.visible = false
 	b.add_child(shell)
 	b.set_meta("pic", pic)
@@ -93,11 +93,27 @@ static func set_cta(b: Button, title: String, sub := "", on := true, shell := fa
 	icon.visible = shell
 	if shell:
 		var w := TITLE_FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		t.position.x = -27.0
-		icon.position = Vector2(305.0 + w / 2.0 - 27.0 + 10.0, t.position.y + t.size.y / 2.0 - 22.0)
+		# Число и ракушка читаются одним словом: ракушка ростом с цифру, вплотную к ней.
+		var side := 64.0 * fs / 44.0
+		var place := shell_rect(Vector2(305.0 + w / 2.0, t.position.y + t.size.y / 2.0 + 1.0), side, 12.0)
+		var shift := (place.position.x + side * (1.0 - SHELL_PAD) - (305.0 + w / 2.0)) / 2.0
+		t.position.x = -shift
+		icon.size = place.size
+		icon.position = place.position - Vector2(shift, 0)
 		icon.modulate.a = 1.0 if on else 0.6
 	(b.get_meta("pic") as TextureRect).texture = PLAY if on else PLAY_OFF
 	b.disabled = not on
+
+
+## У картинки ракушки прозрачные поля: видимая часть занимает середину. Чтобы ракушка стояла
+## вплотную к числу и на одной высоте с цифрами, место считаем по видимой части.
+const SHELL_PAD := 0.18      ## доля поля слева и справа
+const SHELL_CENTER := 0.52   ## где по высоте середина видимой ракушки
+
+## Прямоугольник ракушки со стороной side: видимый край в gap пикселях правее точки at,
+## середина по высоте на at.y.
+static func shell_rect(at: Vector2, side: float, gap: float) -> Rect2:
+	return Rect2(at.x + gap - side * SHELL_PAD, at.y - side * SHELL_CENTER, side, side)
 
 
 ## Заголовок экрана шрифтом названия.
