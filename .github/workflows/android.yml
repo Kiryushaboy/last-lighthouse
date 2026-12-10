@@ -13,11 +13,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
+      # Зависимости Gradle между запусками: меньше запросов к Maven Central, реже ответ 429.
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('export_presets.cfg', 'tools/ci/build_android.sh', 'addons/**/*.gdap') }}
+          restore-keys: gradle-${{ runner.os }}-
       - name: Build
         env:
           UPLOAD_KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
@@ -25,16 +33,39 @@ jobs:
           UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
           set -o pipefail
-          tools/ci/build_android.sh 2>&1 | tee build.log
+          : > build.log
+          # Повтор только при сетевых сбоях (429, 5xx, обрыв): настоящая ошибка сборки падает сразу.
+          for i in 1 2 3; do
+            if tools/ci/build_android.sh 2>&1 | tee attempt.log; then
+              cat attempt.log >> build.log
+              exit 0
+            fi
+            cat attempt.log >> build.log
+            if [ "$i" = 3 ] || ! grep -qE "status code (429|5[0-9][0-9])|Connection reset|Read timed out|Connect timed out" attempt.log; then
+              exit 1
+            fi
+            echo "::warning::Сетевая ошибка при сборке, повтор через $((i * 60)) с"
+            sleep $((i * 60))
+          done
       - name: Publish build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VER=$(grep -m1 '^version/name=' export_presets.cfg | cut -d'"' -f2)
           TAG="build-${VER}-${GITHUB_SHA::7}"
-          gh release create "$TAG" build/last-lighthouse.apk $(ls build/*.aab 2>/dev/null) \
-            --prerelease --target "$GITHUB_SHA" --title "Сборка $VER (${GITHUB_REF_NAME}, ${GITHUB_SHA::7})" \
-            --notes "APK для теста. AAB (если есть) подписан ключом загрузки и идёт в Google Play."
+          ASSETS="build/last-lighthouse.apk $(ls build/*.aab 2>/dev/null)"
+          # Релиз уже есть (перезапуск того же коммита) — перезаливаем файлы; на сбой API — до 3 попыток.
+          for i in 1 2 3; do
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              gh release upload "$TAG" $ASSETS --clobber && exit 0
+            else
+              gh release create "$TAG" $ASSETS \
+                --prerelease --target "$GITHUB_SHA" --title "Сборка $VER (${GITHUB_REF_NAME}, ${GITHUB_SHA::7})" \
+                --notes "APK для теста. AAB (если есть) подписан ключом загрузки и идёт в Google Play." && exit 0
+            fi
+            sleep $((i * 20))
+          done
+          exit 1
       - name: Publish log on failure
         if: failure()
         env:
