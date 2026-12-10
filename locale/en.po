@@ -90,6 +90,15 @@ msgstr "Siren"
 msgid "Песня расходится кольцом: ранит и отбрасывает всех вокруг."
 msgstr "Her song spreads in a ring: hurts and pushes back everyone around."
 
+msgid "Близняшки"
+msgstr "Twins"
+
+msgid "Сестра бежит зеркально по другую сторону маяка, стреляют обе. Сердца общие: ранят любую — больно обеим."
+msgstr "Her sister runs mirrored on the other side of the lighthouse and both shoot. They share hearts: hurt one and both feel it."
+
+msgid "Сигнальные ракеты"
+msgstr "Signal Flares"
+
 msgid "Бесконечная ночь"
 msgstr "Endless Night"
 
@@ -1675,3 +1684,9 @@ msgstr "%d short"
 
 msgid "примерно %d %s"
 msgstr "about %d %s"
+
+msgid "Открыть · %d"
+msgstr "Unlock · %d"
+
+msgid "остальные герои подорожают до %d"
+msgstr "other heroes will then cost %d"

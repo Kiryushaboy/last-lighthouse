@@ -21,6 +21,8 @@ var _hint: Label
 var _nav: NavBar
 var _tiles: Control  ## откуда брать плитку, чтобы подсветить её после покупки
 var _perk := ""  ## выбранный бонус на вкладке «Бонусы»
+var _hero_shown := ""  ## герой на сцене вкладки «Герои»
+var _stage: HeroStage
 
 
 func _ready() -> void:
@@ -29,6 +31,7 @@ func _ready() -> void:
 
 func open(tab := "perks") -> void:
 	_tab = tab
+	_hero_shown = SaveData.hero
 	_rebuild()
 	_nav.set_dot("shop", Ads.chest_ready() and SaveData.tutorial_done)
 	show()
@@ -126,20 +129,17 @@ func _rebuild() -> void:
 	_hint.text = {"perks": tr("Улучшения навсегда. Действуют каждую ночь."),
 			"heroes": tr("У каждого героя своё оружие."), "shop": tr("Бесплатные ракушки каждый день.")}[_tab]
 	# На невысоком экране подсказку под названием «Бонусы» прячем: место нужно кнопке.
-	(_hint.get_parent() as Control).visible = _tab != "perks" or get_viewport().get_visible_rect().size.y >= 1420.0
+	(_hint.get_parent() as Control).visible = _tab == "shop" or _tab == "perks" and get_viewport().get_visible_rect().size.y >= 1420.0
 	if _content:
 		_content.queue_free()
 	if _tab == "perks":
 		_content = _make_perks()
 	elif _tab == "heroes":
-		var list := VBoxContainer.new()
-		list.add_theme_constant_override("separation", 16)
-		for h in Heroes.LIST:
-			list.add_child(_make_hero(h))
-		_content = list
+		_content = _make_heroes()
+		_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	else:
 		_content = _make_shop()
-	if _tab != "perks":
+	if _tab == "shop":
 		_tiles = _content
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_content)
@@ -422,62 +422,16 @@ func _price(button: Button, cost: int) -> void:
 	row.add_child(num)
 
 
-func _make_hero(h: Dictionary) -> Control:
-	var owned: bool = SaveData.hero_owned(h.id)
-	var chosen: bool = SaveData.hero == h.id
-	var neon: Color = h.neon
-	var card := _tile(neon, chosen)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	card.add_child(row)
-
-	# Портрет: свечение цвета героя и сам герой, закрытый — тёмным силуэтом.
-	var portrait := Control.new()
-	portrait.custom_minimum_size = Vector2(170, 170)
-	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(portrait)
-	var glow := _picture(GLOW, 0)
-	glow.set_anchors_preset(Control.PRESET_FULL_RECT)
-	glow.modulate = Color(neon, 0.55 if owned else 0.15)
-	portrait.add_child(glow)
-	var sprite := _picture(load(h.sprite), 0)
-	sprite.set_anchors_preset(Control.PRESET_FULL_RECT)
-	sprite.modulate = Color.WHITE if owned else Color(0.16, 0.18, 0.26)
-	portrait.add_child(sprite)
-
-	var text := VBoxContainer.new()
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.alignment = BoxContainer.ALIGNMENT_CENTER
-	text.add_theme_constant_override("separation", 4)
-	row.add_child(text)
-	var name_label := _label(h.title, 34, neon.lightened(0.4))
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	name_label.theme_type_variation = &"TitleLabel"
-	text.add_child(name_label)
-	var weapon := _label("%s  ·  ♥ %d" % [tr(WEAPON_TEXT.get(h.weapon, "")), h.hp], 22, Color(0.6, 1.0, 0.82))
-	weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	text.add_child(weapon)
-	var desc := _label(h.desc, 20, Color(1, 1, 1, 0.75))
-	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	text.add_child(desc)
-
-	var btn := Button.new()
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.custom_minimum_size = Vector2(0, 76)
-	if chosen:
-		btn.text = tr("Выбран")
-		btn.disabled = true
-	elif owned:
-		btn.text = tr("Выбрать")
-		btn.theme_type_variation = &"PrimaryButton"
-	else:
-		btn.theme_type_variation = &"PrimaryButton"
-		btn.disabled = SaveData.shells < Heroes.price()
-		_price(btn, Heroes.price())
-	btn.pressed.connect(_choose.bind(h.id))
-	text.add_child(btn)
-	return card
+## Вкладка «Герои»: сцена с одним героем в полный рост (scripts/ui/hero_stage.gd).
+func _make_heroes() -> Control:
+	var stage := HeroStage.new()
+	if Heroes.get_hero(_hero_shown).id != _hero_shown:
+		_hero_shown = SaveData.hero
+	stage.hero_id = _hero_shown
+	stage.shown.connect(func(id: String) -> void: _hero_shown = id)
+	stage.act.connect(_choose)
+	_stage = stage
+	return stage
 
 
 func _picture(tex: Texture2D, side: int) -> TextureRect:
@@ -557,25 +511,13 @@ func _shift(id: String, step: int) -> void:
 func _choose(id: String) -> void:
 	if not UiFx.tap_ok(_scroll):
 		return
-	if not SaveData.hero_owned(id):
-		_confirm_hero(id)
+	# Покупка в два касания: первое меняет кнопку на «Купить за N» и предупреждает о цене остальных.
+	if not SaveData.hero_owned(id) and _stage and is_instance_valid(_stage) and not _stage.confirm:
+		_stage.confirm = true
+		_stage.refresh()
+		Sound.play("shell", -8.0)
 		return
 	_take_hero(id)
-
-
-## Перед покупкой предупредить: остальные герои после неё подорожают.
-func _confirm_hero(id: String) -> void:
-	var h := Heroes.get_hero(id)
-	var cost := Heroes.price()
-	var text := tr("Цена: %d ракушек.") % cost
-	if Heroes.others_locked(id) > 0:
-		text += "\n" + tr("После покупки остальные герои подорожают до %d ракушек.") % Heroes.price_after(Heroes.bought_count() + 1)
-	var dlg := UiDialog.new()
-	add_child(dlg)
-	dlg.setup(tr("Открыть героя «%s»?") % tr(h.title), text, Color(h.neon).lightened(0.4))
-	dlg.add_choice(tr("Купить за %d") % cost, true, _take_hero.bind(id))
-	dlg.add_choice(tr("Отмена"), false, func() -> void: pass)
-	dlg.open()
 
 
 func _take_hero(id: String) -> void:
@@ -586,8 +528,12 @@ func _take_hero(id: String) -> void:
 	if bought:
 		Analytics.design("Economy:Hero:%s" % id.capitalize().replace(" ", ""), price)
 	Sound.play("levelup" if bought else "shell", -4.0)
-	var index := Heroes.LIST.map(func(h): return h.id).find(id)
-	_rebuild_keep_scroll(index)
+	_hero_shown = id
+	_shells.text = str(SaveData.shells)
+	UiFx.bump(_shells, 1.3)
+	if _stage and is_instance_valid(_stage):
+		_stage.refresh()
+		_stage.flash()
 
 
 # --- Сундук ---------------------------------------------------------------

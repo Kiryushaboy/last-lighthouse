@@ -7,6 +7,7 @@ var speed := 720.0
 var damage := 1
 var pierce := 0
 var lifetime := 1.0
+var flare := Color(0, 0, 0, 0)  ## не прозрачный — снаряд рисуется сигнальной ракетой этого цвета (Близняшки)
 
 const TEXTURE := preload("res://art/sprites/harpoon.svg")
 const GLOW := preload("res://art/fx/glow.tres")
@@ -30,7 +31,9 @@ func _on_area_entered(area: Area2D) -> void:
 	if _spent or not area is Enemy:
 		return
 	(area as Enemy).hit(damage)
-	Fx.burst(global_position, Color(1.0, 0.9, 0.6), 4, 200.0, 3.0)
+	Fx.burst(global_position, flare if flare.a > 0.0 else Color(1.0, 0.9, 0.6), 4, 200.0, 3.0)
+	if flare.a > 0.0:
+		Fx.ring(global_position, flare, 26.0, 0.22, 3.0)
 	if pierce > 0:
 		pierce -= 1
 	else:
@@ -39,6 +42,13 @@ func _on_area_entered(area: Area2D) -> void:
 
 
 func _draw() -> void:
+	if flare.a > 0.0:
+		# Сигнальная ракета: яркая точка в кольце своего цвета и длинный хвост.
+		draw_colored_polygon(PackedVector2Array([Vector2(-78, 0), Vector2(-4, -4.5), Vector2(-4, 4.5)]), Color(flare, 0.45))
+		draw_texture_rect(GLOW, Rect2(-26, -26, 52, 52), false, Color(flare, 0.7))
+		draw_arc(Vector2.ZERO, 7.5, 0.0, TAU, 20, flare, 2.2, true)
+		draw_circle(Vector2.ZERO, 4.2, Color.WHITE)
+		return
 	# След: светлая полоса позади гарпуна (узел повёрнут по направлению полёта).
 	var trail := PackedVector2Array([Vector2(-70, 0), Vector2(-6, -3.5), Vector2(-6, 3.5)])
 	draw_colored_polygon(trail, Color(1.0, 0.9, 0.6, 0.35))
