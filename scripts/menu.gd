@@ -58,7 +58,8 @@ var _band: StrataBand
 var _scene_layer: CanvasLayer
 var _ledge_y := 0.0
 var _layout := Vector3.ZERO
-var _fading: Array[Control] = []
+var _vel := 0.0  ## скорость столба глав после того, как палец отпустили
+var _coasting := false
 var _clock := 0.0
 
 var _scene: AbyssScene
@@ -333,7 +334,6 @@ func _build() -> void:
 	_nav.selected.connect(_on_tab)
 	_ui.add_child(_nav)
 	_animated = [top, head, _play, _nav]
-	_fading = [head, _task, _story_btn, _home_btn]
 
 
 ## Слой во весь экран под шапкой и кнопкой: он едет вместе со сценой главы.
@@ -612,10 +612,6 @@ func _set_off(v: float) -> void:
 	_off = v
 	_scene.position.y = v
 	_page_box.position.y = v
-	# Заголовок, задание ночи и кнопки под шапкой гаснут, пока сцена в пути: они сменятся незаметно.
-	var fade := 1.0 - clampf(absf(v) / 180.0, 0.0, 1.0)
-	for c: Control in _fading:
-		c.modulate.a = fade
 	if _ghost_dir == 0:
 		return
 	var gy := v + _ghost_dir * _span()
@@ -682,6 +678,7 @@ func _hide_ghost() -> void:
 
 func _stop_slide() -> void:
 	_slide_id += 1
+	_coasting = false
 	if _slide:
 		_slide.kill()
 		_slide = null
@@ -711,7 +708,7 @@ func _commit(page: int, selected: int, time: float) -> void:
 	_set_off(_off + dir * _span())
 	UiFx.bump(_title, 1.06)
 	Settings.vibrate(12, 0.25)
-	_slide_to_rest(time, true)
+	_slide_to_rest(time)
 
 
 ## Доехать до места. pause — по пути притормозить на пласте дна, чтобы прочитать главу и её название.
@@ -778,6 +775,13 @@ func _poll_warm() -> void:
 
 ## Сцена идёт за пальцем. Сосед появляется с той стороны, куда тянут; у края списка сцена упирается.
 func _drag_to(raw: float) -> void:
+	_scroll_to(raw, true)
+
+
+## Сдвинуть столб глав на raw. Главы лежат одна под другой: соседняя подгружается с той стороны,
+## куда едем, а когда она занимает больше половины экрана, она становится текущей (заголовок и кнопка
+## переключаются на неё). У первой и последней главы столб упирается и пружинит.
+func _scroll_to(raw: float, by_finger: bool) -> void:
 	var need := 0
 	if raw < 0.0 and _page < _pages - 1:
 		need = 1
@@ -786,26 +790,67 @@ func _drag_to(raw: float) -> void:
 	if need == 0:
 		if _ghost_dir != 0:
 			_hide_ghost()
-		_set_off(clampf(raw * 0.3, -70.0, 70.0))
+		_set_off(clampf(raw * 0.3, -70.0, 70.0) if by_finger else raw)
 		return
 	if _ghost_dir != need or _ghost_page != _page + need:
 		_prepare_ghost(_page + need, _first_night(_page + need), need)
 	_set_off(raw)
+	if absf(_off) > _span() * 0.5:
+		_swap()
 
 
+## Соседняя глава заняла экран: она становится текущей, а прежняя — соседней. Картинка не дёргается.
+func _swap() -> void:
+	var dir := _ghost_dir
+	var old_page := _page
+	var old_selected := _selected
+	_page += dir
+	_selected = _first_night(_page)
+	_refresh(true)
+	_fill_page(_ghost_scene, _ghost_path, old_page, old_selected, false)
+	_ghost_dir = -dir
+	_ghost_page = old_page
+	_set_off(_off + dir * _span())
+	_drag_base += dir * _span()
+	UiFx.bump(_title, 1.06)
+	Settings.vibrate(10, 0.2)
+
+
+## Палец отпущен: столб катится дальше по инерции и сам останавливается там, где кончится разгон.
 func _drag_end() -> void:
 	_dragging = false
 	_swipe_time = Time.get_ticks_msec()
-	var go := 0
-	if _ghost_dir != 0:
-		var far := absf(_off) > _height * 0.16
-		var fast := absf(_drag_speed) > 650.0 and signf(_drag_speed) == signf(_off) and absf(_off) > 40.0
-		if far or fast:
-			go = _ghost_dir
-	if go != 0:
-		_commit(_page + go, _first_night(_page + go), 1.7)
-	else:
+	_vel = clampf(_drag_speed, -5000.0, 5000.0)
+	if _at_edge():
+		_vel = 0.0
 		_slide_to_rest(0.35)
+		return
+	_coasting = absf(_vel) > 40.0
+	if not _coasting:
+		_settle()
+
+
+## Столб вылез за первую или последнюю главу.
+func _at_edge() -> bool:
+	return (_off > 0.0 and _page == 0) or (_off < 0.0 and _page == _pages - 1)
+
+
+func _coast(delta: float) -> void:
+	_vel *= exp(-2.6 * delta)
+	_scroll_to(_off + _vel * delta, false)
+	if _at_edge():
+		_coasting = false
+		_slide_to_rest(0.45)
+	elif absf(_vel) < 25.0:
+		_coasting = false
+		_settle()
+
+
+## Остановились где угодно: перекрашиваем интерфейс под главу, которая на экране.
+func _settle() -> void:
+	_swipe_time = Time.get_ticks_msec()
+	UiTheme.apply(mini(_page, Nights.CHAPTERS.size() - 1))
+	_warm_neighbours()
 
 
 ## Заполнить сцену и отметки ночей страницы page с выбранной ночью selected.
@@ -1146,6 +1191,8 @@ func _on_settings_visibility() -> void:
 
 
 func _process(delta: float) -> void:
+	if _coasting:
+		_coast(delta)
 	if _holding and not _held:
 		_hold += delta
 		if _hold >= HOLD_TIME:
