@@ -85,6 +85,11 @@ func _gui_input(event: InputEvent) -> void:
 				_tap(event.position)
 
 
+## Палец начал листать главы: это уже не нажатие на ночь.
+func cancel_press() -> void:
+	_press = Vector2.INF
+
+
 func _tap(at: Vector2) -> void:
 	var best := -1
 	var best_d := 56.0  # палец шире огня: берём ближайший в этом радиусе

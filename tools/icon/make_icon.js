@@ -2,6 +2,7 @@
 //   node tools/icon/make_icon.js   (нужен playwright с chromium)
 // Пишет art/icon/icon_512.png и icon_192.png (скруглённые), icon_fg_432.png (слой адаптивного значка:
 // рисунок с запасом по краям, видимая часть — центральные 2/3), icon_bg_432.png (сплошной фон)
+// icon_mono_432.png — одноцветный слой для тематических значков Android 13+.
 // С переменной STORE_OUT=<файл> дополнительно пишет квадрат 512 без скругления для страницы в Google Play.
 const {chromium} = require('playwright');
 const fs = require('fs');
@@ -31,6 +32,8 @@ const src = fs.readFileSync(path.join(__dirname, 'icon_art.js'), 'utf8');
 			x.drawImage(cur, 0, 0, size, size);
 			return o.toDataURL('image/png');
 		};
+		const mono = document.createElement('canvas'); mono.width = mono.height = 1536;
+		monoIcon(mono.getContext('2d'), 1536);
 		const bg = document.createElement('canvas'); bg.width = bg.height = 432;
 		const g = bg.getContext('2d'); g.fillStyle = '#170d54'; g.fillRect(0, 0, 432, 432);
 		return {
@@ -39,6 +42,7 @@ const src = fs.readFileSync(path.join(__dirname, 'icon_art.js'), 'utf8');
 			'store_512.png': shrink(m, 256, 256, 1024, 512, false),
 			'icon_fg_432.png': shrink(m, 0, 0, 1536, 432, false),
 			'icon_bg_432.png': bg.toDataURL('image/png'),
+			'icon_mono_432.png': shrink(mono, 0, 0, 1536, 432, false),
 		};
 	});
 	for (const [name, url] of Object.entries(files)) {
