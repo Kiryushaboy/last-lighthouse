@@ -11,6 +11,11 @@ var projectile_container: Node
 var _cooldown := 2.0
 
 
+func _ready() -> void:
+	melee_attack = false
+	super._ready()
+
+
 func _move(delta: float, current_speed: float) -> void:
 	var to_player := target.global_position - global_position
 	var dist := to_player.length()
@@ -22,6 +27,7 @@ func _move(delta: float, current_speed: float) -> void:
 	_cooldown -= delta
 	if _cooldown <= 0.0 and dist < keep_distance + 200.0 and projectile_container:
 		_cooldown = shoot_interval
+		play_attack()
 		var ink := INK_SCENE.instantiate() as Ink
 		ink.direction = to_player.normalized()
 		projectile_container.add_child(ink)

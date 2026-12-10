@@ -35,6 +35,11 @@ func _draw() -> void:
 	var t := Time.get_ticks_msec() / 90.0
 	var wob := Vector2(1.0 + sin(t) * 0.12, 1.0 - sin(t) * 0.12)
 	draw_texture_rect(GLOW, Rect2(-34, -34, 68, 68), false, Color(0.6, 0.3, 0.9, 0.45))
+	var art := MobArt.get_art("ink")
+	if art:
+		draw_set_transform(Vector2.ZERO, direction.angle(), Vector2.ONE * 1.25)
+		MobArt.draw_frame(self, art, MobArt.walk_frame(Time.get_ticks_msec() / 1000.0))
+		return
 	draw_set_transform(Vector2.ZERO, direction.angle(), wob)
 	var size := TEXTURE.get_size() / Enemy.SVG_SCALE * 0.6
 	draw_texture_rect(TEXTURE, Rect2(-size / 2.0, size), false)

@@ -12,6 +12,21 @@ var _timer := 0.0
 var _dash_dir := Vector2.RIGHT
 
 
+func _ready() -> void:
+	self_rotates = true
+	melee_attack = false
+	super._ready()
+
+
+## Замах — пока целится, удар — рывок.
+func attack_progress() -> float:
+	if _state == 1:
+		return (1.0 - _timer / AIM_TIME) * 0.35
+	if _state == 2:
+		return 0.35 + (1.0 - _timer / DASH_TIME) * 0.65
+	return -1.0
+
+
 func _move(delta: float, current_speed: float) -> void:
 	var to_player := target.global_position - global_position
 	match _state:
