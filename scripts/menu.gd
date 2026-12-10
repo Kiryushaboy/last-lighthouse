@@ -48,6 +48,7 @@ var _caption_l: Label
 var _title: Label
 var _task: Label
 var _story_btn: Button
+var _exit: ExitDialog
 var _home_btn: Button
 var _pager: Pager
 var _buoy: Button
@@ -88,7 +89,10 @@ func _ready() -> void:
 	_test_panel = TestPanel.new()
 	add_child(_test_panel)
 	_test_panel.closed.connect(_on_test_closed)
-	$SettingsLayer/Card/Box/Quit.pressed.connect(func(): get_tree().quit())
+	_exit = ExitDialog.new()
+	add_child(_exit)
+	# Выход из настроек — сразу, без вопроса: игрок сам нашёл эту кнопку.
+	$SettingsLayer/Card/Box/Quit.pressed.connect(App.quit_game)
 	_settings_back.pressed.connect(func(): _settings.hide(); _show_menu())
 	_restyle_settings()
 	_settings.visibility_changed.connect(_on_settings_visibility)
@@ -658,10 +662,10 @@ func _refresh_today() -> void:
 	var done := 0
 	var to_claim := 1 if Daily.bonus_ready() else 0
 	for q: Dictionary in quests:
-		if Daily.quest_done(q):
+		if Daily.quest_complete(q):
 			done += 1
-			if not q.claimed:
-				to_claim += 1
+		if Daily.quest_done(q) and not q.claimed:
+			to_claim += 1
 	if Daily.streak_ready():
 		to_claim += 1
 	_buoy_label.text = tr("Задания %d/%d") % [done, quests.size()]
@@ -817,7 +821,9 @@ static func _group(n: int) -> String:
 func _unhandled_input(event: InputEvent) -> void:
 	# Кнопка «Назад» на Android и Esc на ноутбуке закрывают окна меню.
 	if event.is_action_pressed("ui_cancel"):
-		if _test_panel.visible:
+		if _exit.visible:
+			_exit.close()
+		elif _test_panel.visible:
 			_test_panel.close()
 		elif _settings.visible:
 			_settings_back.pressed.emit()
@@ -828,6 +834,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif _selected != Nights.progress_night():
 			_go_home()
 			_refresh()
+		elif _ui.visible:
+			# На главном экране «Назад» спрашивает, выходить ли из игры.
+			_exit.open()
 
 
 func _input(event: InputEvent) -> void:
