@@ -1,15 +1,13 @@
 class_name NavBar
 extends PanelContainer
-## Нижние вкладки, как в обычных приложениях: «Маяк», «Бонусы», «Герои», «Сундук».
+## Нижние вкладки, как в обычных приложениях: «Маяк» и «Магазин» (улучшения, герои и сундуки внутри него).
 ## Одинаковая панель в главном меню и в мастерской, поэтому переход выглядит как смена вкладки.
 
 signal selected(id: String)
 
 const ITEMS := [
 	["home", "Маяк", "res://art/menu/icon_lighthouse.png"],
-	["perks", "Бонусы", "res://art/menu/icon_bonus.png"],
-	["heroes", "Герои", "res://art/menu/icon_hero.png"],
-	["shop", "Сундук", "res://art/menu/icon_chest_gold.png"],
+	["shop", "Магазин", "res://art/menu/icon_chest_gold.png"],
 ]
 const HEIGHT := 124.0
 
@@ -114,8 +112,8 @@ func _make_tab(id: String, text: String, tex: Texture2D) -> Button:
 	st.shadow_size = 8
 	dot.add_theme_stylebox_override("panel", st)
 	dot.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	dot.offset_left = 16
-	dot.offset_right = 36
+	dot.offset_left = 22
+	dot.offset_right = 42
 	dot.offset_top = 10
 	dot.offset_bottom = 30
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE

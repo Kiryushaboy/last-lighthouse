@@ -46,9 +46,9 @@ func _build_info() -> void:
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	icon.custom_minimum_size = Vector2(30, 30)
-	purse.add_child(icon)
 	var shells: Label = $Root/ShellsLabel
 	shells.reparent(purse, false)
+	purse.add_child(icon)
 	shells.text = "0"
 	shells.add_theme_color_override("font_color", Color(1, 0.8, 0.4))
 	shells.add_theme_font_size_override("font_size", 26)
@@ -119,7 +119,7 @@ func set_boss_health(hp: int, max_hp: int) -> void:
 
 
 func set_shells(count: int) -> void:
-	var l: Label = _info.get_child(0).get_child(1)
+	var l: Label = _info.get_child(0).get_child(0)
 	l.text = str(count)
 	UiFx.bump(l, 1.3)
 

@@ -19,5 +19,18 @@ func _run() -> void:
 		menu._workshop._stage.show_hero(h.id)
 		await get_tree().create_timer(1.2).timeout
 		get_viewport().get_texture().get_image().save_png("user://heroes/%s.png" % h.id)
+	menu._workshop._stage._set_info(true)
+	await get_tree().create_timer(0.8).timeout
+	get_viewport().get_texture().get_image().save_png("user://heroes/info.png")
+	menu._workshop._stage.show_hero("keeper")
+	await get_tree().create_timer(0.8).timeout
+	get_viewport().get_texture().get_image().save_png("user://heroes/info_keeper.png")
+	for t in ["perks", "chest"]:
+		menu._workshop._switch(t)
+		await get_tree().create_timer(1.0).timeout
+		get_viewport().get_texture().get_image().save_png("user://heroes/tab_%s.png" % t)
+	menu._workshop.close()
+	await get_tree().create_timer(1.0).timeout
+	get_viewport().get_texture().get_image().save_png("user://heroes/menu.png")
 	print("user dir: ", OS.get_user_data_dir())
 	get_tree().quit()

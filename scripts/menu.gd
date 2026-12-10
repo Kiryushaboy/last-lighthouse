@@ -85,7 +85,6 @@ func _ready() -> void:
 	SafeArea.apply(_ui)
 	_build()
 	_workshop.closed.connect(_show_menu)
-	_workshop.tab_requested.connect(_on_tab)
 	_daily = DailyPanel.new()
 	add_child(_daily)
 	_daily.closed.connect(_show_menu)
@@ -143,9 +142,9 @@ func _build() -> void:
 	var purse := _chip(CYAN)
 	purse.pressed.connect(_on_tab.bind("shop"))
 	var purse_row := purse.get_meta("row") as HBoxContainer
-	purse_row.add_child(_picture(SHELL, 54))
 	_shells = _chip_label()
 	purse_row.add_child(_shells)
+	purse_row.add_child(_picture(SHELL, 54))
 	purse_row.add_child(_plus())
 	top.add_child(purse)
 	var gap := Control.new()
@@ -262,7 +261,7 @@ func _build() -> void:
 	_w_streak.ring_color = Color("ffb52e")
 	_w_streak.icon_tex = FLAME
 	_w_quests = _widget(_open_daily)
-	_w_chest = _widget(_on_tab.bind("shop"))
+	_w_chest = _widget(_on_tab.bind("chest"))
 	_w_chest.ring_color = Color("c07bff")
 	_w_chest.icon_tex = CHEST
 
@@ -721,10 +720,11 @@ func _on_tab(id: String) -> void:
 			_workshop.close()
 		return
 	_ui.hide()
-	if _workshop.visible:
+	# «shop» — просто Магазин на той вкладке, где игрок был; иначе сразу нужная вкладка.
+	if not _workshop.visible:
+		_workshop.open("" if id == "shop" else id)
+	elif id != "shop":
 		_workshop.show_tab(id)
-	else:
-		_workshop.open(id)
 
 
 func _open_daily() -> void:

@@ -302,16 +302,17 @@ func _make_bonus() -> Control:
 	return row
 
 
-## Награда справа: ракушка и «+20». Заработанная горит золотом, полученная тускнеет.
+## Награда справа: «+20» и ракушка. Заработанная горит золотом, полученная тускнеет.
 func _reward(amount: int, done: bool, claimed: bool) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.modulate.a = 0.4 if claimed else 1.0
-	row.add_child(WatchUi.picture(WatchUi.SHELL, 40))
 	var num := WatchUi.text("+%d" % amount, 32, GOLD if done else Color(0.85, 0.89, 0.97))
 	num.custom_minimum_size.x = 76
+	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(num)
+	row.add_child(WatchUi.picture(WatchUi.SHELL, 40))
 	return row
 
 

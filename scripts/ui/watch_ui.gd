@@ -63,15 +63,21 @@ static func cta(title: String, sub := "") -> Button:
 	s.position = Vector2(0, 84)
 	s.size = Vector2(610, 30)
 	b.add_child(s)
+	var shell := picture(SHELL, 0)
+	shell.size = Vector2(44, 44)
+	shell.visible = false
+	b.add_child(shell)
 	b.set_meta("pic", pic)
 	b.set_meta("title", t)
 	b.set_meta("sub", s)
+	b.set_meta("shell", shell)
 	set_cta(b, title, sub)
 	UiFx.add_press_feedback(b)
 	return b
 
 
-static func set_cta(b: Button, title: String, sub := "", on := true) -> void:
+## shell — после заголовка стоит ракушка: цена пишется «сумма, затем ракушка».
+static func set_cta(b: Button, title: String, sub := "", on := true, shell := false) -> void:
 	var t: Label = b.get_meta("title")
 	var s: Label = b.get_meta("sub")
 	t.text = title
@@ -83,6 +89,13 @@ static func set_cta(b: Button, title: String, sub := "", on := true) -> void:
 	while fs > 28 and TITLE_FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 540.0:
 		fs -= 2
 	t.add_theme_font_size_override("font_size", fs)
+	var icon: TextureRect = b.get_meta("shell")
+	icon.visible = shell
+	if shell:
+		var w := TITLE_FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		t.position.x = -27.0
+		icon.position = Vector2(305.0 + w / 2.0 - 27.0 + 10.0, t.position.y + t.size.y / 2.0 - 22.0)
+		icon.modulate.a = 1.0 if on else 0.6
 	(b.get_meta("pic") as TextureRect).texture = PLAY if on else PLAY_OFF
 	b.disabled = not on
 
@@ -251,8 +264,8 @@ static func shell_chip() -> PanelContainer:
 	st.border_color = Color(CYAN, 0.45)
 	st.set_border_width_all(3)
 	st.set_corner_radius_all(37)
-	st.content_margin_left = 14
-	st.content_margin_right = 24
+	st.content_margin_left = 24
+	st.content_margin_right = 14
 	st.shadow_color = Color(CYAN, 0.16)
 	st.shadow_size = 12
 	st.anti_aliasing_size = 1.5
@@ -262,11 +275,12 @@ static func shell_chip() -> PanelContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	chip.add_child(row)
-	row.add_child(picture(SHELL, 48))
+	# Везде в игре: сначала сумма, затем ракушка.
 	var l := Label.new()
 	l.add_theme_font_size_override("font_size", 32)
 	l.add_theme_constant_override("outline_size", 0)
 	row.add_child(l)
+	row.add_child(picture(SHELL, 48))
 	chip.set_meta("label", l)
 	return chip
 
