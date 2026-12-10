@@ -73,3 +73,41 @@ const ART={
   wavesFront(c,S,930,22,330,0.8,'#170d54',CY); },
 };
 
+
+// Одноцветный слой для «тематических значков» Android 13+: белый силуэт на прозрачном фоне,
+// цвет подставляет система. Тот же сюжет, но без света и фона; рисунок вписан в круг в центральных 62%.
+function monoIcon(c, S) {
+	const W = '#fff';
+	const cut = fn => { c.save(); c.globalCompositeOperation = 'destination-out'; fn(); c.restore(); };
+	const k = S * 0.62 / 1024; c.save(); c.translate((S - 1024 * k) / 2, (S - 1024 * k) / 2); c.scale(k, k);
+	c.beginPath(); c.arc(512, 512, 500, 0, 7); c.clip();
+	const X = 500, Y = 470, rot = -0.14;
+	const tube = (P, w0, w1) => { const N = 48, L = [], R = [];
+		for (let i = 0; i <= N; i++) { const t = i / N, u = 1 - t;
+			const x = u*u*u*P[0] + 3*u*u*t*P[2] + 3*u*t*t*P[4] + t*t*t*P[6], y = u*u*u*P[1] + 3*u*u*t*P[3] + 3*u*t*t*P[5] + t*t*t*P[7];
+			const dx = 3*u*u*(P[2]-P[0]) + 6*u*t*(P[4]-P[2]) + 3*t*t*(P[6]-P[4]), dy = 3*u*u*(P[3]-P[1]) + 6*u*t*(P[5]-P[3]) + 3*t*t*(P[7]-P[5]);
+			const d = Math.hypot(dx, dy) || 1, w = w0 + (w1 - w0) * Math.pow(t, 0.8);
+			L.push([x - dy/d*w, y + dx/d*w, x, y, w]); R.push([x + dy/d*w, y - dx/d*w]); }
+		c.beginPath(); c.moveTo(L[0][0], L[0][1]); for (const p of L) c.lineTo(p[0], p[1]);
+		const e = L[N]; c.arc(e[2], e[3], e[4], 0, 7); for (let i = N; i >= 0; i--) c.lineTo(R[i][0], R[i][1]); c.closePath(); c.fillStyle = W; c.fill();
+		cut(() => { for (let i = 6; i < N - 3; i += 6) { const p = L[i]; c.beginPath(); c.arc(p[2], p[3], p[4] * 0.32, 0, 7); c.fill(); } });
+	};
+	tube([1090,1010, 900,560, 720,470, 800,300], 95, 26);
+	// маяк
+	c.save(); c.translate(X, Y); c.rotate(rot);
+	cut(() => { c.lineWidth = 36; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-115,0); c.lineTo(115,0); c.lineTo(195,760); c.lineTo(-195,760); c.closePath(); c.stroke(); });
+	c.fillStyle = W; c.beginPath(); c.moveTo(-115,0); c.lineTo(115,0); c.lineTo(195,760); c.lineTo(-195,760); c.closePath(); c.fill();
+	cut(() => { for (const [y, h] of [[110,40],[220,40],[420,40],[530,40]]) { const hw = 115 + 80 * y / 760; c.fillRect(-hw - 10, y, 2 * hw + 20, h); }
+		c.beginPath(); c.roundRect(-30, 286, 60, 88, 30); c.fill(); });
+	c.beginPath(); c.roundRect(-167, -34, 334, 52, 22); c.fill();
+	c.beginPath(); c.roundRect(-92, -200, 184, 170, 14); c.fill();
+	cut(() => { c.fillRect(-92/3 - 6, -186, 12, 142); c.fillRect(92/3 - 6, -186, 12, 142); });
+	c.beginPath(); c.moveTo(-126, -200); c.quadraticCurveTo(-92, -320, 0, -350); c.quadraticCurveTo(92, -320, 126, -200); c.closePath(); c.fill();
+	c.beginPath(); c.arc(0, -368, 24, 0, 7); c.fill();
+	c.restore();
+	tube([-70,1000, 120,640, 330,720, 420,880], 100, 30);
+	// волна
+	c.lineWidth = 34; c.lineCap = 'round'; c.strokeStyle = W; c.beginPath();
+	for (let x = -40; x <= 1064; x += 6) { const y = 930 + Math.sin(x / 330 * 6.283 + 0.8) * 22; x === -40 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke();
+	c.restore();
+}
