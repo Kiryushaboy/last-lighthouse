@@ -5,6 +5,11 @@ extends Enemy
 var _side := 1.0 if randf() < 0.5 else -1.0
 
 
+
+func _ready() -> void:
+	self_rotates = true
+	super._ready()
+
 func _move(delta: float, current_speed: float) -> void:
 	var dir := global_position.direction_to(target.global_position)
 	var dist := global_position.distance_to(target.global_position)

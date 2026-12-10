@@ -29,6 +29,18 @@ var _age := 0.0  ## для появления из воды
 var _knock := Vector2.ZERO  ## отбрасывание от попадания
 var _body: Node2D  ## узел, на котором рисуется сама картинка (с неоновым материалом)
 
+## Лист кадров (MobArt): ходьба и атака, моб поворачивается к герою. Пусто — старая картинка texture.
+var art := {}
+var facing := 0.0  ## куда смотрит моб (радианы); лист нарисован смотрящим вправо
+var self_rotates := false  ## моб сам крутит _body (угорь, нарвал, ком...), поворот к герою не нужен
+var melee_attack := true  ## сам замахивается, когда герой рядом; стрелки и тараны включают атаку сами
+var turn_speed := 10.0
+var _clock := randf() * 10.0
+var _atk := -1.0  ## ход атаки 0..1, -1 — не атакует
+var _atk_cd := randf()
+const ATTACK_TIME := 0.6
+const MELEE_REACH := 70.0  ## на каком расстоянии до героя (сверх радиуса) моб замахивается
+
 ## SVG-спрайты импортируются втрое крупнее (svg/scale=3), чтобы на больших экранах не было пикселей.
 const SVG_SCALE := 3.0
 const GLOW := preload("res://art/fx/glow.tres")
@@ -40,8 +52,12 @@ func _ready() -> void:
 	hp = max_hp
 	add_to_group("enemies")
 	_body = Node2D.new()
-	_body.material = neon_material(color, 3.0 if radius > 60.0 else 6.0)
-	_body.draw.connect(_draw_texture if texture else func(): pass)
+	art = MobArt.get_art(art_id())
+	if art:
+		_body.draw.connect(_draw_sheet)
+	else:
+		_body.material = neon_material(color, 3.0 if radius > 60.0 else 6.0)
+		_body.draw.connect(_draw_texture if texture else func(): pass)
 	add_child(_body)
 	Fx.ring.call_deferred(global_position, Color(0.7, 0.9, 1.0, 0.7), radius * 2.2, 0.5, 4.0)  # всплеск
 
@@ -54,6 +70,8 @@ func _physics_process(delta: float) -> void:
 	global_position += _knock * delta
 	_knock = _knock.move_toward(Vector2.ZERO, 900.0 * delta)
 	_squash = maxf(_squash - delta * 6.0, 0.0)
+	if art:
+		_animate(delta)
 
 	for body in get_overlapping_bodies():
 		if body is Player:
@@ -63,6 +81,38 @@ func _physics_process(delta: float) -> void:
 		_flash -= delta
 	_update_body()
 	queue_redraw()
+
+
+## Id листа кадров: имя файла сцены (crab.tscn → crab). Босс подставляет свой вид.
+func art_id() -> String:
+	return scene_file_path.get_file().get_basename()
+
+
+## Начать атаку (кадры замаха и удара). Стрелки зовут в момент выстрела.
+func play_attack() -> void:
+	_atk = 0.0
+
+
+## Ход атаки для кадра: 0..1 или -1. Нарвал и конёк считают его по своим фазам.
+func attack_progress() -> float:
+	return _atk
+
+
+func _animate(delta: float) -> void:
+	_clock += delta
+	if _atk >= 0.0:
+		_atk += delta / ATTACK_TIME
+		if _atk >= 1.0:
+			_atk = -1.0
+	var to_target := target.global_position - global_position
+	if melee_attack:
+		_atk_cd -= delta
+		if _atk < 0.0 and _atk_cd <= 0.0 and to_target.length() < radius + MELEE_REACH:
+			play_attack()
+			_atk_cd = 1.2 + randf() * 0.4
+	if not self_rotates:
+		facing = lerp_angle(facing, to_target.angle(), minf(1.0, turn_speed * delta))
+		_body.rotation = facing
 
 
 ## По умолчанию идёт прямо на игрока.
@@ -127,7 +177,13 @@ func _update_body() -> void:
 func _draw() -> void:
 	# Ореол цвета врага под ним — в неоновой ночи враги видны издалека.
 	var g := radius * 2.6
-	draw_texture_rect(GLOW, Rect2(-g, -g, g * 2.0, g * 2.0), false, Color(color, 0.4))
+	if art:
+		# Мягкая тень под мобом и слабый ореол: сам лист уже светится.
+		var sh := radius * 1.7
+		draw_texture_rect(GLOW, Rect2(Vector2(-sh, -sh) + Vector2(-0.15, 0.3) * radius, Vector2(sh, sh) * 2.0), false, Color(0, 0, 0, 0.55))
+		draw_texture_rect(GLOW, Rect2(-g, -g, g * 2.0, g * 2.0), false, Color(color, 0.18))
+	else:
+		draw_texture_rect(GLOW, Rect2(-g, -g, g * 2.0, g * 2.0), false, Color(color, 0.4))
 	if not texture:
 		_draw_body(Color.WHITE if _flash > 0.0 else color)
 	if in_beam():
@@ -137,6 +193,13 @@ func _draw() -> void:
 
 func _draw_body(c: Color) -> void:
 	draw_circle(Vector2.ZERO, radius, c)
+
+
+## Кадр листа: ходьба по часам моба или атака по её ходу; при попадании вспыхивает белым.
+func _draw_sheet() -> void:
+	var p := attack_progress()
+	var frame := MobArt.attack_frame(p) if p >= 0.0 else MobArt.walk_frame(_clock)
+	MobArt.draw_frame(_body, art, frame, Color(3, 3, 3) if _flash > 0.0 else Color.WHITE)
 
 
 ## Картинка рисуется на дочернем узле _body с неоновым контуром; при попадании вспыхивает белым.

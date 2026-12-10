@@ -5,6 +5,11 @@ extends Enemy
 const LEECHES := 3
 
 
+
+func _ready() -> void:
+	self_rotates = true
+	super._ready()
+
 func _move(delta: float, current_speed: float) -> void:
 	super._move(delta, current_speed)
 	_body.rotation += delta * 0.8
