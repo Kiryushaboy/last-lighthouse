@@ -160,7 +160,7 @@ func _draw_spot(i: int, t: float) -> void:
 		draw_string(FONT, c + Vector2(-w / 2.0, fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 	var right := c.x + r + 14.0
 	# Имя ночи написано на кнопке «Играть»: у отметок остаются только звёзды пройденных ночей.
-	if done and i < DEPTHS.size() - 1:
+	if done and i < DEPTHS.size() - 1 and AbyssScene.style == "":
 		var got := SaveData.stars_of(night)
 		var s := 24.0
 		for j in 3:

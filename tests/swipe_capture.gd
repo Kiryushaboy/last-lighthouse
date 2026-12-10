@@ -49,6 +49,10 @@ func _run() -> void:
 	SaveData.stars[0] = 3
 	SaveData.daily = {}
 	Daily.claim_streak()
+	AbyssScene.style = OS.get_environment("MENU_STYLE")
+	if OS.get_environment("STARS") != "":
+		for i in int(OS.get_environment("STARS")):
+			SaveData.stars[i] = 3
 	_menu = load("res://scenes/menu.tscn").instantiate()
 	add_child(_menu)
 	# SHOT=<файл.png>: только снимок главного экрана, без листания. PAGE=<номер> — на какой главе.

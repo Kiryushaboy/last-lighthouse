@@ -25,6 +25,7 @@ var k := U  ## масштаб маяка, буя и героя
 var kd := 1.0  ## насколько сжата глубина на коротких экранах
 var lamp := Vector2.ZERO
 var light := 0.0  ## до какой глубины (в пикселях от поверхности) дошёл свет
+static var style := ""  ## вариант живой воды на показ: "" как было, "A" водопад света, "B" ещё и стайки рыбок
 var snap := false  ## менять главу сразу, без проявления фона (когда страницы листаются)
 
 var _chapter := -1
@@ -48,7 +49,8 @@ var _boss_y := 0.0
 var _light_tween: Tween
 var _bg_tween: Tween
 var _ledge: Node2D
-var _crit: Array = []  ## [картинка в свете, картинка в темноте, узел, глубина центра]
+var _crit: Array = []
+var _sea: SeaLife  ## [картинка в свете, картинка в темноте, узел, глубина центра]
 
 
 func _init() -> void:
@@ -58,6 +60,10 @@ func _init() -> void:
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_bg_old = _pic(null)
 	_bg = _pic(null)
+	if style != "":
+		_sea = SeaLife.new()
+		_sea.fish = style == "B"
+		add_child(_sea)
 	_boss_glow = _pic(null)
 	_boss = _pic(null)
 	_boss.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -163,6 +169,12 @@ func layout(y: float, scale_k: float, depth_k: float) -> void:
 	# Ниже экрана дно остаётся тёмным: его видно, когда главы листаются.
 	_dim_tail.position = Vector2(0, full.y)
 	_dim_tail.size = Vector2(720, 300)
+	if _sea:
+		_sea.position = Vector2(0, y)
+		_sea.size = Vector2(720, full.y + 400.0 - y)
+		_sea.axis = AXIS
+		_creatures.hide()
+		_ledge.hide()
 	_place_boss()
 	_place_creatures()
 
@@ -170,6 +182,8 @@ func layout(y: float, scale_k: float, depth_k: float) -> void:
 ## Уступ скалы, на котором лежит сундук: y — где у сундука дно.
 func set_ledge(y: float) -> void:
 	_ledge.position = Vector2(0, y - 16.0 * U)
+	if _sea:
+		_sea.chest = Vector2(87.0 * U, y - surface - 40.0 * U)
 
 
 ## Герой у маяка: тот, кого игрок выбрал.
@@ -201,7 +215,11 @@ func set_chapter(ch: int, boss_alive: bool) -> void:
 	var first := _chapter < 0
 	_chapter = ch
 	_bg_old.texture = _bg.texture
-	_bg.texture = load(DIR + "bg_ch%d.jpg" % ch)
+	_bg.texture = load(DIR + ("sea_ch%d.jpg" if _sea else "bg_ch%d.jpg") % ch)
+	if _sea:
+		var th: Dictionary = Nights.CHAPTERS[ch].theme
+		var foam: Color = th.foam
+		_sea.set_theme(foam.lerp(Color.WHITE, 0.35), [foam, (th.rim as Color).lerp(Color.WHITE, 0.3), Color("ffd56b")] as Array[Color])
 	if _bg_tween:
 		_bg_tween.kill()
 	_bg.modulate.a = 1.0
@@ -294,6 +312,8 @@ func set_light(depth: float, animate := true) -> void:
 func _apply_light(depth: float) -> void:
 	light = depth
 	_cone.depth = depth
+	if _sea:
+		_sea.light = depth
 	_cone.queue_redraw()
 	_light_creatures()
 
