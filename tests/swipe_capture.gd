@@ -52,23 +52,20 @@ func _run() -> void:
 	_menu = load("res://scenes/menu.tscn").instantiate()
 	add_child(_menu)
 	await _wait(1.8)
-	# Вниз по главам: палец вверх.
-	await _swipe(Vector2(520, 1050), Vector2(500, 380), 0.55)
-	await _wait(1.7)
-	await _swipe(Vector2(520, 1050), Vector2(500, 500), 0.4)
-	await _wait(1.6)
-	await _swipe(Vector2(520, 1050), Vector2(500, 500), 0.4)
-	await _wait(1.6)
-	# Медленно потянуть и рассмотреть пласт, потом отпустить.
-	await _swipe(Vector2(520, 1100), Vector2(510, 300), 1.6, 0.5)
-	await _wait(1.6)
+	# Вниз по главам: короткий взмах пальцем вверх. Сцена сама притормаживает на пласте с названием главы.
+	await _swipe(Vector2(520, 1000), Vector2(505, 620), 0.25)
+	await _wait(2.6)
+	await _swipe(Vector2(520, 1000), Vector2(505, 620), 0.25)
+	await _wait(2.6)
+	await _swipe(Vector2(520, 1000), Vector2(505, 560), 0.3)
+	await _wait(2.6)
 	# Обратно вверх: палец вниз.
-	await _swipe(Vector2(420, 500), Vector2(430, 1100), 0.45)
-	await _wait(1.5)
+	await _swipe(Vector2(420, 600), Vector2(430, 1000), 0.25)
+	await _wait(2.6)
 	# Потянули чуть-чуть и передумали: сцена возвращается.
 	await _swipe(Vector2(420, 700), Vector2(425, 840), 0.5, 0.2)
 	await _wait(1.0)
 	# Кнопка «к ночи 2» возвращает к своей главе.
 	_menu._return_home()
-	await _wait(2.0)
+	await _wait(2.8)
 	get_tree().quit()
