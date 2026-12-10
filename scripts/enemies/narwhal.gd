@@ -33,7 +33,7 @@ func _move(delta: float, current_speed: float) -> void:
 		0:
 			global_position += to_player.normalized() * current_speed * delta
 			_body.rotation = to_player.angle()
-			if to_player.length() < TRIGGER_DISTANCE:
+			if to_player.length() < TRIGGER_DISTANCE and on_screen(20.0):
 				_state = 1
 				_timer = AIM_TIME
 		1:

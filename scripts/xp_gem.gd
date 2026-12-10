@@ -23,6 +23,9 @@ func _physics_process(delta: float) -> void:
 	var dist := global_position.distance_to(player.global_position)
 	if dist < player.pickup_radius:
 		_magnet = true
+	elif not Arena.on_land(global_position, 12.0):
+		# Упал в воду: волны выносят его на берег, где герой может подобрать.
+		global_position = global_position.move_toward(Arena.shore_point(global_position), 160.0 * delta)
 	if _magnet:
 		global_position = global_position.move_toward(player.global_position, 650.0 * delta)
 		if dist < 22.0:

@@ -19,7 +19,8 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player):
 		queue_free()
 		return
-	global_position = -player.global_position
+	var mirror := -player.global_position
+	global_position = mirror if Arena.on_land(mirror, 10.0) else Arena.shore_point(mirror)
 	_atk = maxf(_atk - delta, 0.0)
 	_aim_hold -= delta
 	var v := -player.velocity
