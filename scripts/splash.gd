@@ -48,8 +48,10 @@ func _ready() -> void:
 	# Едва заметное синее зарево, чтобы чёрный не был плоским.
 	var haze := _pic(MenuScene._radial(Color(0.1, 0.2, 0.5, 0.2)), Vector2(1500, 1500), full / 2.0, null)
 	haze.modulate.a = 0.8
-	var water := full.y * 0.43  # линия воды под маяком
-	_k = 2.2
+	# Крупный маяк и название одной группой по центру экрана: вода чуть ниже середины, название
+	# заходит под остров.
+	_k = 2.9
+	var water := full.y * 0.5 + 80.0
 	var ch := mini(Nights.progress_chapter(), Nights.CHAPTERS.size() - 1)
 	_eyes = Eyes.new()
 	_eyes.centre = Vector2(360.0, water - 60.0)
@@ -69,7 +71,7 @@ func _ready() -> void:
 	_core = _pic(MenuScene._radial(Color(1, 1, 1, 0.9)), Vector2(34, 34) * _k, _lamp, _add)
 	var ru := Lang.is_ru()
 	var tex: Texture2D = TITLE_RU if ru else TITLE_EN
-	_title = _pic(tex, Vector2(680.0, 680.0 * tex.get_height() / tex.get_width()), Vector2(360.0, water + 215.0), null)
+	_title = _pic(tex, Vector2(740.0, 740.0 * tex.get_height() / tex.get_width()), Vector2(360.0, water + 160.0), null)
 	_sign = ShaderMaterial.new()
 	_sign.shader = SIGN
 	_sign.set_shader_parameter("splits", Vector2(0.33, 0.75) if ru else Vector2(0.41, 0.74))
