@@ -1,8 +1,8 @@
-// Иконка приложения «Маяк в щупальцах»: крупный маяк, толстый контур, яркий фон, неоновые акценты.
+// Иконка приложения «Маяк в щупальцах»: крупный маяк, толстый контур, тёмно-фиолетовый фон, неоновые акценты.
 // Рисуется на canvas 1024x1024 (видимая часть значка), фон и волны продолжаются на E пикселей за край
 // для адаптивного значка Android. Собирает tools/icon/make_icon.js.
 const E=300;
-const INK='#170b3d', PINK='#ff3d8b', PINKD='#cf1f6c', WHITE='#f6f3ff', WSH='#cdc3f3', GOLD='#ffc93c', CY='#3fe3ff';
+const INK='#170b3d', PINK='#dd2f75', PINKD='#cf1f6c', WHITE='#d5cdf0', WSH='#cdc3f3', GOLD='#ffc93c', CY='#3fe3ff';
 function rnd(seed){let s=seed;return()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};}
 function bloom(c,x,y,r,col,a=1){ c.save(); c.globalCompositeOperation='lighter'; let g=c.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,col); g.addColorStop(1,'rgba(0,0,0,0)'); c.globalAlpha=a; c.fillStyle=g; c.fillRect(x-r,y-r,2*r,2*r); c.restore(); }
 function shape(c,path,fill,lw=16,stroke=INK){ c.beginPath(); path(c); c.fillStyle=fill; c.fill(); if(lw){ c.lineJoin='round'; c.lineCap='round'; c.lineWidth=lw; c.strokeStyle=stroke; c.stroke(); } }
@@ -39,10 +39,10 @@ function lighthouse(c,o={}){ const L=o.L||700, wt=115, wb=wt+L*0.105, lw=o.lw||1
   if(NEON>=2){ neon(c,c=>{c.moveTo(-wt,10);c.lineTo(-wb,L);},CY,6,12); neon(c,c=>{c.moveTo(wt,10);c.lineTo(wb,L);},CY,6,12);
     neon(c,c=>{ c.moveTo(-lx-34,ry-8); c.quadraticCurveTo(-lx,ry-120,0,ry-150); c.quadraticCurveTo(lx,ry-120,lx+34,ry-8); },'#ff7ab8',6,12); }
 }
-function lampLight(c,x,y,rot,o={}){ c.save(); c.translate(x,y); c.rotate(rot);
+function lampLight(c,x,y,rot,o={}){ c.save(); c.translate(x,y); c.rotate(rot); c.globalAlpha=0.72;
   const cone=(dir,len,w1,a)=>{ let g=c.createLinearGradient(0,0,dir*len,0); g.addColorStop(0,'rgba(255,246,190,1)'); g.addColorStop(0.45,'rgba(255,226,120,0.85)'); g.addColorStop(1,'rgba(255,205,90,0.4)'); c.fillStyle=g; c.beginPath(); c.moveTo(0,-30); c.lineTo(dir*len,-w1-(o.up||70)); c.lineTo(dir*len,w1-(o.up||70)); c.lineTo(0,30); c.closePath(); c.fill(); };
   if(o.left!==false) cone(-1,o.len||900,o.w||170,o.a||0.75); if(o.right!==false) cone(1,o.len||900,o.w||170,o.a||0.75);
-  c.restore(); bloom(c,x,y,o.r||330,'rgba(255,190,80,0.55)'); }
+  c.restore(); bloom(c,x,y,o.r||330,'rgba(255,190,80,0.55)',0.62); }
 function burst(c,x,y,n,r0,r1,a){ c.save(); c.translate(x,y); c.globalCompositeOperation='lighter'; for(let i=0;i<n;i++){ const t=i/n*6.283, w=6.283/n*0.5; let g=c.createRadialGradient(0,0,r0,0,0,r1); g.addColorStop(0,`rgba(255,235,170,${a})`); g.addColorStop(1,'rgba(255,235,170,0)'); c.fillStyle=g; c.beginPath(); c.moveTo(Math.cos(t-w/2)*r0,Math.sin(t-w/2)*r0); c.lineTo(Math.cos(t-w/2)*r1,Math.sin(t-w/2)*r1); c.lineTo(Math.cos(t+w/2)*r1,Math.sin(t+w/2)*r1); c.lineTo(Math.cos(t+w/2)*r0,Math.sin(t+w/2)*r0); c.fill(); } c.restore(); }
 // Щупальце по кривой Безье с сужением
 function tentacle(c,P,w0,w1,o={}){ const N=48, L=[],Rr=[],C=[]; for(let i=0;i<=N;i++){ const t=i/N, u=1-t;
@@ -62,14 +62,14 @@ function vivid(c,S,cx,cy,c0,c1,c2){ let g=c.createRadialGradient(cx,cy,0,cx,cy,S
 
 const ART={
  // A. Маяк-герой: крупно, под наклоном, щупальца лезут снизу
- A(c,S){ vivid(c,S,470,300,'#6a38ee','#301596','#0c0636'); stars(c,S,4,26,600);
+ A(c,S){ vivid(c,S,470,300,'#33198a','#170b50','#05031c'); stars(c,S,4,26,600);
   const X=500,Y=470,rot=-0.14; 
-  burst(c,X+16,Y-112,18,120,760,0.1); lampLight(c,X+16,Y-112,rot,{len:820,w:130,up:60,a:0.8});
+  burst(c,X+16,Y-112,18,120,760,0.035); lampLight(c,X+16,Y-112,rot,{len:820,w:130,up:60,a:0.8});
   tentacle(c,[1090,1010, 900,560, 720,470, 800,300],95,26,{flip:true});
   c.save(); c.translate(X,Y); c.rotate(rot); lighthouse(c,{L:760,bands:[[110,150],[420,150]],wins:[330]}); c.restore();
-  bloom(c,X+16,Y-112,210,'rgba(255,250,210,0.9)');
+  bloom(c,X+16,Y-112,210,'rgba(255,250,210,0.9)',0.62);
   tentacle(c,[-70,1000, 120,640, 330,720, 420,880],100,30,{});
   tentacle(c,[300,1100, 520,980, 700,940, 640,760],80,24,{flip:true});
-  wavesFront(c,S,930,22,330,0.8,'#2a1a8c',CY); },
+  wavesFront(c,S,930,22,330,0.8,'#170d54',CY); },
 };
 

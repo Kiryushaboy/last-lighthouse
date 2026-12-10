@@ -32,7 +32,7 @@ const src = fs.readFileSync(path.join(__dirname, 'icon_art.js'), 'utf8');
 			return o.toDataURL('image/png');
 		};
 		const bg = document.createElement('canvas'); bg.width = bg.height = 432;
-		const g = bg.getContext('2d'); g.fillStyle = '#2a1a8c'; g.fillRect(0, 0, 432, 432);
+		const g = bg.getContext('2d'); g.fillStyle = '#170d54'; g.fillRect(0, 0, 432, 432);
 		return {
 			'icon_512.png': shrink(m, 256, 256, 1024, 512, true),
 			'icon_192.png': shrink(m, 256, 256, 1024, 192, true),
