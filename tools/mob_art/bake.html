@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf-8><style>html,body{margin:0;background:transparent}svg{display:block}</style>
+<div id=o></div>
+<script>const BARE=1;</script>
+<script src=mobs.js></script><script src=mobs2.js></script><script src=bosses.js></script>
+<script>
+// Лист кадров: клетка U единиц, PX пикселей на единицу. Мобы: WALK кадров ходьбы (1/FPS с) + ATK кадров атаки.
+const RIGID={jellyfish:'jelly'};
+window.mobSheet=function(id,U,C,WALK,ATK,FPS){const fn=RIG2[RIGID[id]||id],n=WALK+ATK,R=Math.ceil(n/C);
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${C*U}" height="${R*U}" viewBox="0 0 ${C*U} ${R*U}">`+mobDefs();
+ for(let i=0;i<n;i++){const t=i<WALK?i/FPS:(i-WALK)*.06,a=i<WALK?null:(i-WALK+.5)/ATK;
+  s+=`<g transform="translate(${(i%C)*U+U/2},${Math.floor(i/C)*U+U/2})">${fn(t,a)}</g>`;}
+ document.getElementById('o').innerHTML=s+'</svg>';return [C*U,R*U];};
+window.bossSheet=function(kind,U,C,WALK,BAR,SLAM){const n=WALK+BAR+SLAM,R=Math.ceil(n/C);
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${C*U}" height="${R*U}" viewBox="0 0 ${C*U} ${R*U}">`+mobDefs();
+ for(let i=0;i<n;i++){let t,a=null,m=null;if(i<WALK)t=i/WALK*2.0;else if(i<WALK+BAR){a=(i-WALK+.5)/BAR;m='barrage';t=a*1.2;}else{a=(i-WALK-BAR+.5)/SLAM;m='slam';t=a*1.6;}
+  s+=`<g transform="translate(${(i%C)*U+U/2},${Math.floor(i/C)*U+U/2})"><svg x="${-U/2}" y="${-U/2}" width="${U}" height="${U}" viewBox="${-U/2} ${-U/2} ${U} ${U}" overflow="hidden">${bossTop(kind,t,a,m)}</svg></g>`;}
+ document.getElementById('o').innerHTML=s+'</svg>';return [C*U,R*U];};
+</script>
