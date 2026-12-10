@@ -8,7 +8,7 @@ const TITLE_RU := preload("res://art/splash/neon_title.png")
 const TITLE_EN := preload("res://art/splash/neon_title_en.png")
 const BEAM := preload("res://art/menu/beam.png")
 const SIGN := preload("res://shaders/splash_sign.gdshader")
-const MIN_SHOW := 3.05  ## раньше не уходим: заставка кончается вместе со звуком
+const MIN_SHOW := 2.55  ## раньше не уходим: заставка кончается вместе со звуком
 const FADE_OUT := 0.4  ## уход в свет маяка; в конце звука финальный удар, под него открывается меню
 const SFX := preload("res://audio/sfx/splash_1.ogg")  ## рисует tools/make_splash_sfx.py
 const WARM := Color(1.0, 0.95, 0.77)
@@ -32,6 +32,8 @@ var _leaving := false
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color.BLACK)
+	# Без привязки к пикселям: иначе при наезде камеры части маяка прыгают по пикселю порознь и картинка дрожит.
+	get_viewport().gui_snap_controls_to_pixels = false
 	# Меню грузим сразу, в фоне и в несколько потоков: заставка идёт, пока оно готовится.
 	ResourceLoader.load_threaded_request(NEXT_SCENE, "", true)
 	_add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -153,9 +155,6 @@ func _show(t: float) -> void:
 		b.rotation = (-0.1 if i == 0 else 0.1) + sin(maxf(t - FLASH, 0.0) * 1.1) * 0.12  # луч медленно ходит
 		b.modulate = Color(WARM, 0.55 * lit * breath)
 	var settle := ease(clampf((t - FLASH) / 0.5, 0.0, 1.0), 0.3)
-	# Пока держим название, камера медленно наезжает: картинка не стоит на месте.
-	_stage.pivot_offset = _lamp
-	_stage.scale = Vector2.ONE * (1.0 + 0.05 * smoothstep(FLASH, MIN_SHOW, t))
 	_title.scale = Vector2.ONE * lerpf(1.08, 1.0, settle)
 	_sign.set_shader_parameter("lines", Vector3(lit, lit * (1.0 + 0.4 * (1.0 - settle)), smoothstep(FLASH + 0.2, FLASH + 0.5, t)))
 
@@ -189,7 +188,9 @@ func _go() -> void:
 	tw.tween_property(_flash, "scale", Vector2.ONE * 6.0, FADE_OUT).from(Vector2.ONE * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(_flash, "modulate:a", 1.0, FADE_OUT * 0.7).from(0.0)
 	tw.tween_property(_stage, "modulate:a", 0.0, FADE_OUT * 0.45).set_delay(FADE_OUT * 0.55).set_trans(Tween.TRANS_SINE)
-	tw.chain().tween_callback(layer.queue_free)
+	tw.chain().tween_callback(func() -> void:
+		layer.queue_free()
+		tree.root.gui_snap_controls_to_pixels = true)
 	tree.change_scene_to_packed(ResourceLoader.load_threaded_get(NEXT_SCENE) as PackedScene)
 
 
