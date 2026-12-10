@@ -1729,3 +1729,126 @@ msgstr "for a video · %d of %d left"
 
 msgid "Все сундуки открыты"
 msgstr "All chests opened"
+
+msgid "Маяк достался ему от отца вместе с гарпунным ружьём и одним правилом: огонь не гаснет. Когда из моря полезли твари, он просто остался на вахте."
+msgstr "He inherited the lighthouse from his father, along with a harpoon gun and one rule: the light never goes out. When creatures crawled from the sea, he simply stayed on watch."
+
+msgid "Стреляет часто и дальше всех"
+msgstr "Shoots often and farther than anyone"
+
+msgid "Надёжен в любую ночь"
+msgstr "Reliable on any night"
+
+msgid "Бьёт только одну цель"
+msgstr "Hits only one target"
+
+msgid "Толпа легко окружает"
+msgstr "Easily surrounded by a crowd"
+
+msgid "Чинил на острове всё, от лебёдок до самого маяка. Когда свет погас, он собрал перчатку с катушкой, которая бьёт молнией, и пошёл чинить ночь."
+msgstr "He fixed everything on the island, from winches to the lighthouse itself. When the light went out, he built a coil glove that shoots lightning and went to fix the night."
+
+msgid "Молния бьёт мгновенно и не промахивается"
+msgstr "Lightning strikes instantly and never misses"
+
+msgid "Перескакивает на врагов рядом"
+msgstr "Jumps to nearby enemies"
+
+msgid "Бьёт недалеко"
+msgstr "Short range"
+
+msgid "Стреляет реже Смотрителя"
+msgstr "Fires less often than the Keeper"
+
+msgid "Жила в заброшенной башне у скал и дружила только с летучими мышами. Свет маяка мешал ей спать, но тьма без него оказалась куда хуже."
+msgstr "She lived in an abandoned tower by the cliffs with only bats for friends. The lighthouse kept her awake, but the dark without it turned out far worse."
+
+msgid "Мыши сами находят врагов"
+msgstr "Bats find enemies on their own"
+
+msgid "Самая быстрая на острове"
+msgstr "The fastest on the island"
+
+msgid "Мыши отдыхают после укуса"
+msgstr "Bats rest after each bite"
+
+msgid "Далёких врагов не достаёт"
+msgstr "Can't reach distant enemies"
+
+msgid "Пела на причале для моряков, пока её голос не научился двигать волны. Теперь от её песни разбегается всё, что выползло из моря."
+msgstr "She sang on the pier for sailors until her voice learned to move the waves. Now everything that crawled out of the sea flees from her song."
+
+msgid "Ранит всех вокруг сразу"
+msgstr "Hurts everyone around at once"
+
+msgid "Отбрасывает врагов от себя"
+msgstr "Pushes enemies away"
+
+msgid "Поёт редко"
+msgstr "Sings rarely"
+
+msgid "Достаёт только тех, кто рядом"
+msgstr "Reaches only those nearby"
+
+msgid "Каждый вечер она обходила набережную и зажигала фонари. Когда маяк погас и из тумана полезли твари, она сняла фонари со столбов и пошла к маяку сама."
+msgstr "Every evening she walked the waterfront lighting the lamps. When the lighthouse went dark and creatures came out of the fog, she took the lanterns off their posts and went to the lighthouse herself."
+
+msgid "Жжёт целую толпу разом"
+msgstr "Burns a whole crowd at once"
+
+msgid "Пятно света держит проход"
+msgstr "A patch of light holds a passage"
+
+msgid "Бросает редко"
+msgstr "Throws rarely"
+
+msgid "Трудно попасть по быстрым одиночкам"
+msgstr "Hard to hit fast loners"
+
+msgid "Сёстры с сигнальной станции всю жизнь делили пополам всё: вахты, ракеты и даже одно сердце на двоих. Маяк они тоже защищают с двух сторон."
+msgstr "The sisters from the signal station have always split everything in half: watches, flares, even one heart between them. They guard the lighthouse from both sides too."
+
+msgid "Стреляют сразу с двух сторон маяка"
+msgstr "Fire from both sides of the lighthouse at once"
+
+msgid "Их трудно окружить"
+msgstr "Hard to surround"
+
+msgid "Сердца общие: ранят одну, больно обеим"
+msgstr "Shared hearts: hurt one and both feel it"
+
+msgid "За сестрой нужно следить"
+msgstr "You have to watch the sister too"
+
+msgid "Сильные стороны"
+msgstr "Strengths"
+
+msgid "Слабые стороны"
+msgstr "Weaknesses"
+
+msgid "Урон"
+msgstr "Damage"
+
+msgid "Темп атаки"
+msgstr "Attack rate"
+
+msgid "Скорость"
+msgstr "Speed"
+
+msgid "Дальность"
+msgstr "Range"
+
+msgid "герой %d из %d"
+msgstr "hero %d of %d"
+
+msgid "Сердец"
+msgstr "Hearts"
+
+msgid "Открыть за %d"
+msgstr "Unlock for %d"
+
+msgid "Улучшить за %d"
+msgstr "Upgrade for %d"
+
+msgid "Сундуки"
+msgstr "Chests"

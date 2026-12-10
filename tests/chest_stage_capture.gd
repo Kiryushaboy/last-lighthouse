@@ -21,7 +21,7 @@ func _run() -> void:
 	var menu: Node = load("res://scenes/menu.tscn").instantiate()
 	add_child(menu)
 	await get_tree().create_timer(0.5).timeout
-	menu._workshop.open("shop")
+	menu._workshop.open("chest")
 	if OS.has_environment("SHOT"):
 		await get_tree().create_timer(1.6).timeout
 		get_viewport().get_texture().get_image().save_png(OS.get_environment("SHOT"))

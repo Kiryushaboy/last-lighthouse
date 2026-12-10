@@ -58,7 +58,7 @@ func _run() -> void:
 	menu._workshop._stage.show_hero("witch")
 	menu._workshop._choose("witch")
 	await _shot("03b_hero_confirm")
-	menu._workshop._switch("shop")
+	menu._workshop._switch("chest")
 	await _shot("04_workshop_shop")
 	menu._workshop.close()
 	menu._open_daily()

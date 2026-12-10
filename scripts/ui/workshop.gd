@@ -1,11 +1,11 @@
 class_name Workshop
 extends CanvasLayer
-## Мастерская: три вкладки. «Бонусы» — вечные улучшения за ракушки (плитки из SaveData.PERKS),
-## «Герои» — выбор и покупка героя (Heroes.LIST), «Сундук» — сундук дня за ролик. Покупок за деньги в игре нет.
+## Магазин: три вкладки сверху. «Улучшения» — вечные бонусы за ракушки (SaveData.PERKS),
+## «Герои» — выбор и покупка героя (Heroes.LIST), «Сундуки» — сундук дня за ролик. Покупок за деньги в игре нет.
+## Внизу общая панель «Маяк · Магазин».
 ## Всё собирается кодом.
 
 signal closed
-signal tab_requested(id: String)  ## нажата вкладка внизу («Маяк» — закрыть мастерскую)
 
 const SHELL := preload("res://art/sprites/seashell.svg")
 const GLOW := preload("res://art/fx/glow.tres")
@@ -24,14 +24,21 @@ var _perk := ""  ## выбранный бонус на вкладке «Бону
 var _hero_shown := ""  ## герой на сцене вкладки «Герои»
 var _stage: HeroStage
 var _chest: ChestStage
+var _seg := {}  ## кнопки вкладок Магазина по id
+
+const TABS := ["perks", "heroes", "chest"]
+const TAB_INFO := {"perks": ["Улучшения", "res://art/menu/icon_bonus.png"], "heroes": ["Герои", "res://art/menu/icon_hero.png"],
+	"chest": ["Сундуки", "res://art/menu/icon_chest_gold.png"]}
 
 
 func _ready() -> void:
 	_build()
 
 
-func open(tab := "perks") -> void:
-	_tab = tab
+## tab пустой — Магазин открывается на вкладке, где игрок был в прошлый раз.
+func open(tab := "") -> void:
+	if TABS.has(tab):
+		_tab = tab
 	_hero_shown = SaveData.hero
 	_rebuild()
 	_nav.set_dot("shop", Ads.chest_ready() and SaveData.tutorial_done)
@@ -73,12 +80,13 @@ func _build() -> void:
 	_root = margin
 	SafeArea.apply_margin.call_deferred(margin)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
+	var low := get_viewport().get_visible_rect().size.y < 1420.0  # невысокий экран: шапка и вкладки плотнее
+	box.add_theme_constant_override("separation", 6 if low else 12)
 	margin.add_child(box)
 
 	# Шапка: название вкладки слева, ракушки справа.
 	var head := HBoxContainer.new()
-	head.custom_minimum_size.y = 84
+	head.custom_minimum_size.y = 70 if low else 84
 	box.add_child(head)
 	head.add_child(WatchUi.spacer(0, 20))
 	_title = WatchUi.title("", 52)
@@ -89,6 +97,7 @@ func _build() -> void:
 	var chip := WatchUi.shell_chip()
 	head.add_child(chip)
 	_shells = chip.get_meta("label")
+	box.add_child(_make_seg(56 if low else 70))
 	_hint = _label("", 23, WatchUi.MUTED)
 	_hint.add_theme_constant_override("outline_size", 0)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -107,11 +116,87 @@ func _build() -> void:
 	_nav.custom_minimum_size.y = NavBar.HEIGHT
 	_nav.selected.connect(func(id: String) -> void:
 		if id == "home":
-			close()
-		else:
-			_switch(id)
-			tab_requested.emit(id))
+			close())
 	box.add_child(_nav)
+
+
+## Переключатель вкладок Магазина: тёмная плашка, выбранная вкладка светится голубым.
+func _make_seg(height: int) -> Control:
+	var panel := PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.027, 0.07, 0.14, 0.7)
+	st.border_color = Color(1, 1, 1, 0.08)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(42)
+	st.set_content_margin_all(7)
+	st.anti_aliasing_size = 1.5
+	panel.add_theme_stylebox_override("panel", st)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 0)
+	panel.add_child(row)
+	for id in TABS:
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, height)
+		var inner := HBoxContainer.new()
+		inner.set_anchors_preset(Control.PRESET_FULL_RECT)
+		inner.alignment = BoxContainer.ALIGNMENT_CENTER
+		inner.add_theme_constant_override("separation", 8)
+		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(inner)
+		var pic := WatchUi.picture(load(TAB_INFO[id][1]), 36)
+		inner.add_child(pic)
+		var l := WatchUi.text(tr(TAB_INFO[id][0]), 25)
+		inner.add_child(l)
+		b.set_meta("pic", pic)
+		b.set_meta("label", l)
+		b.pressed.connect(func() -> void:
+			if _tab != id:
+				Sound.play("shell", -10.0)
+			_switch(id))
+		UiFx.add_press_feedback(b)
+		var dot := Panel.new()
+		var ds := StyleBoxFlat.new()
+		ds.bg_color = Color(1, 0.23, 0.36)
+		ds.set_corner_radius_all(9)
+		ds.shadow_color = Color(1, 0.23, 0.36, 0.6)
+		ds.shadow_size = 6
+		dot.add_theme_stylebox_override("panel", ds)
+		dot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		dot.offset_left = -30
+		dot.offset_right = -12
+		dot.offset_top = 4
+		dot.offset_bottom = 22
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dot.visible = false
+		b.add_child(dot)
+		b.set_meta("dot", dot)
+		row.add_child(b)
+		_seg[id] = b
+	return panel
+
+
+func _paint_seg() -> void:
+	for id in _seg:
+		var b: Button = _seg[id]
+		var on: bool = id == _tab
+		var st := StyleBoxFlat.new()
+		st.set_corner_radius_all(35)
+		st.anti_aliasing_size = 1.5
+		if on:
+			st.bg_color = Color(0.09, 0.24, 0.42)
+			st.border_color = WatchUi.CYAN
+			st.set_border_width_all(3)
+			st.shadow_color = Color(WatchUi.CYAN, 0.35)
+			st.shadow_size = 12
+		else:
+			st.bg_color = Color(0, 0, 0, 0)
+		for s in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			b.add_theme_stylebox_override(s, st)
+		(b.get_meta("label") as Label).add_theme_color_override("font_color", Color.WHITE if on else Color(0.5, 0.565, 0.706))
+		(b.get_meta("pic") as Control).modulate.a = 1.0 if on else 0.6
+		(b.get_meta("dot") as Control).visible = id == "chest" and not on and Ads.chest_ready() and SaveData.tutorial_done
 
 
 func _switch(tab: String) -> void:
@@ -125,10 +210,10 @@ func _switch(tab: String) -> void:
 
 func _rebuild() -> void:
 	_shells.text = str(SaveData.shells)
-	_nav.set_active(_tab)
-	_title.text = {"perks": tr("Бонусы"), "heroes": tr("Герои"), "shop": tr("Сундук")}[_tab]
-	_hint.text = {"perks": tr("Улучшения навсегда. Действуют каждую ночь."),
-			"heroes": tr("У каждого героя своё оружие."), "shop": tr("Бесплатные ракушки каждый день.")}[_tab]
+	_nav.set_active("shop")
+	_title.text = tr("Магазин")
+	_hint.text = tr("Улучшения навсегда. Действуют каждую ночь.")
+	_paint_seg()
 	# На невысоком экране подсказку под названием «Бонусы» прячем: место нужно кнопке.
 	(_hint.get_parent() as Control).visible = _tab == "perks" and get_viewport().get_visible_rect().size.y >= 1420.0
 	if _content:
@@ -143,7 +228,7 @@ func _rebuild() -> void:
 		_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# На вкладке сундука прокрутки нет: не обрезаем свечение кнопки по краям.
-	_scroll.clip_contents = _tab != "shop"
+	_scroll.clip_contents = _tab != "chest"
 	_scroll.add_child(_content)
 	UiFx.touch_scroll(_scroll)
 
@@ -279,14 +364,14 @@ func _make_perk_detail(p: Dictionary) -> Control:
 	if cost < 0:
 		WatchUi.set_cta(buy, tr("Прокачано до конца"), "", false)
 	elif SaveData.shells >= cost:
-		WatchUi.set_cta(buy, tr("Улучшить · %d") % cost, tr("ракушек хватает"))
+		WatchUi.set_cta(buy, tr("Улучшить за %d") % cost, tr("ракушек хватает"), true, true)
 	else:
 		var missing := cost - SaveData.shells
 		var nights := ceili(float(missing) / NIGHT_INCOME)
 		var sub := tr("не хватает %d") % missing
 		if nights <= 5:
 			sub += " · " + tr("примерно %d %s") % [nights, WatchUi.plural(nights, tr("ночь"), tr("ночи"), tr("ночей"))]
-		WatchUi.set_cta(buy, tr("Улучшить · %d") % cost, sub, false)
+		WatchUi.set_cta(buy, tr("Улучшить за %d") % cost, sub, false, true)
 	buy.pressed.connect(_buy.bind(p.id))
 	box.add_child(buy)
 	return wrap
@@ -314,7 +399,7 @@ class PerkMedal extends Button:
 
 	func _ready() -> void:
 		if compact:
-			custom_minimum_size.y = 208
+			custom_minimum_size.y = 196
 		_tex = UpgradeIcon.texture_of(perk.id)
 		var name_l := Label.new()
 		name_l.text = perk.title
@@ -327,8 +412,8 @@ class PerkMedal extends Button:
 		name_l.set_anchors_preset(Control.PRESET_TOP_WIDE)
 		name_l.offset_left = 4
 		name_l.offset_right = -4
-		name_l.offset_top = 118 if compact else 148
-		name_l.offset_bottom = 170 if compact else 206
+		name_l.offset_top = 112 if compact else 148
+		name_l.offset_bottom = 162 if compact else 206
 		name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(name_l)
 
@@ -339,7 +424,7 @@ class PerkMedal extends Button:
 		var maxed := cost < 0
 		var can := not maxed and cost <= SaveData.shells
 		var col := WatchUi.GOLD if maxed else UpgradeIcon.color_of(perk.id).lightened(0.1)
-		var c := Vector2(size.x / 2.0, 62.0 if compact else 76.0)
+		var c := Vector2(size.x / 2.0, 58.0 if compact else 76.0)
 		var r := 50.0 if compact else 62.0
 		if selected or maxed:
 			draw_texture_rect(preload("res://art/fx/glow.tres"), Rect2(c - Vector2(110, 110), Vector2(220, 220)), false,
@@ -357,7 +442,7 @@ class PerkMedal extends Button:
 			draw_texture_rect(_tex, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false,
 					Color(1, 1, 1, 1.0 if lvl > 0 or can else 0.55))
 		var font := ThemeDB.get_project_theme().default_font
-		var y := 196.0 if compact else 236.0
+		var y := 188.0 if compact else 236.0
 		if maxed:
 			var w := font.get_string_size(max_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 			draw_string(font, Vector2(c.x - w / 2.0, y), max_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, WatchUi.GOLD)
@@ -365,9 +450,9 @@ class PerkMedal extends Button:
 			var text := str(cost)
 			var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 			var x := c.x - (w + 36.0) / 2.0
-			draw_texture_rect(WatchUi.SHELL, Rect2(x, y - 26.0, 30, 30), false, Color(1, 1, 1, 1.0 if can else 0.45))
-			draw_string(font, Vector2(x + 36.0, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26,
+			draw_string(font, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26,
 					Color.WHITE if can else Color(0.44, 0.51, 0.66))
+			draw_texture_rect(WatchUi.SHELL, Rect2(x + w + 6.0, y - 26.0, 30, 30), false, Color(1, 1, 1, 1.0 if can else 0.45))
 		if best:
 			var bw := font.get_string_size(best_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 22.0
 			var st := StyleBoxFlat.new()
@@ -565,7 +650,8 @@ func _play_chest(result: Dictionary) -> void:
 	add_child(show)
 	show.play(result, func() -> void:
 		_rebuild_keep_scroll(-1)
-		_nav.set_dot("shop", Ads.chest_ready() and SaveData.tutorial_done), true)
+		_nav.set_dot("shop", Ads.chest_ready() and SaveData.tutorial_done)
+		_paint_seg(), true)
 
 
 ## Пересобрать вкладку, не сбивая прокрутку, и подсветить изменившуюся плитку.
