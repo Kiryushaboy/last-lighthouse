@@ -119,7 +119,7 @@ func set_boss_health(hp: int, max_hp: int) -> void:
 
 
 func set_shells(count: int) -> void:
-	var l: Label = _info.get_child(0).get_child(1)
+	var l: Label = _info.get_child(0).get_child(0)
 	l.text = str(count)
 	UiFx.bump(l, 1.3)
 
