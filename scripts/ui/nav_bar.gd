@@ -13,6 +13,7 @@ const HEIGHT := 124.0
 
 var _tabs := {}
 var _active := ""
+var _pill: TabPill
 
 
 func _init() -> void:
@@ -34,6 +35,9 @@ func _init() -> void:
 	st.shadow_offset = Vector2(0, -6)
 	st.anti_aliasing_size = 1.5
 	add_theme_stylebox_override("panel", st)
+	# Активная вкладка — та же светящаяся плашка, что у вкладок Магазина; она переезжает между вкладками.
+	_pill = TabPill.make(44)
+	add_child(TabPill.layer(_pill))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 0)
 	add_child(row)
@@ -46,15 +50,20 @@ func set_home_text(text: String) -> void:
 	(_tabs["home"].get_meta("label") as Label).text = text
 
 
-func set_active(id: String) -> void:
+## animate=false — плашка встаёт сразу, без переезда (первый показ экрана).
+func set_active(id: String, animate := true) -> void:
+	if id == _active and animate:
+		return
+	animate = animate and _active != "" and is_visible_in_tree()
 	_active = id
 	for key in _tabs:
 		var b: Button = _tabs[key]
 		var on: bool = key == id
-		(b.get_meta("icon") as Control).modulate = Color(1, 1, 1, 1.0 if on else 0.72)
-		var l := b.get_meta("label") as Label
-		l.add_theme_color_override("font_color", Color(1, 1, 1) if on else Color(0.44, 0.51, 0.66))
-		(b.get_meta("line") as Control).modulate.a = 1.0 if on else 0.0
+		TabPill.tint(b.get_meta("label"), b.get_meta("icon"), on, 0.72, animate)
+		if on:
+			_pill.go(b, animate)
+			if animate:
+				UiFx.bump(b.get_meta("icon"), 1.14)
 
 
 ## Красная точка на вкладке: что-то ждёт игрока (например, сундук дня).
@@ -92,18 +101,6 @@ func _make_tab(id: String, text: String, tex: Texture2D) -> Button:
 	l.add_theme_font_size_override("font_size", 22)
 	l.add_theme_constant_override("outline_size", 0)
 	box.add_child(l)
-	# Светящаяся чёрточка под активной вкладкой.
-	var line := Panel.new()
-	var ls := StyleBoxFlat.new()
-	ls.bg_color = Color("4dd9ff")
-	ls.set_corner_radius_all(4)
-	ls.shadow_color = Color(0.3, 0.85, 1, 0.6)
-	ls.shadow_size = 8
-	line.add_theme_stylebox_override("panel", ls)
-	line.custom_minimum_size = Vector2(60, 7)
-	line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(line)
 	var dot := Panel.new()
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(1, 0.23, 0.36)
@@ -121,7 +118,6 @@ func _make_tab(id: String, text: String, tex: Texture2D) -> Button:
 	b.add_child(dot)
 	b.set_meta("icon", icon)
 	b.set_meta("label", l)
-	b.set_meta("line", line)
 	b.set_meta("dot", dot)
 	_tabs[id] = b
 	return b

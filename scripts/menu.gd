@@ -795,7 +795,8 @@ func _on_test_closed() -> void:
 
 func _show_menu() -> void:
 	_refresh()
-	_nav.set_active("home")
+	# Плашка уже переехала на «Маяк» в панели Магазина: здесь она просто стоит на месте.
+	_nav.set_active("home", false)
 	_ui.show()
 
 
