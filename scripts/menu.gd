@@ -1,11 +1,12 @@
 extends Node2D
-## Главное меню «Вахта»: живая сцена с маяком и боссом на горизонте, крупно — ночь, которая ждёт
-## игрока, по воде — дорожка ночей главы (она же карта: нажал на пройденную ночь и переигрываешь),
-## над кнопкой три круга «на сегодня», внизу вкладки. Главы листаются пальцем влево-вправо.
-## Всё собирается кодом; картинки сцены и значки лежат в art/menu.
+## Главное меню «Бездна под маяком»: маяк на скале и вода главы в разрезе. Ночи идут вглубь: каждая
+## пройденная опускает свет маяка ниже, на дне ждёт босс. Отметки ночей на столбе света — они же карта
+## (нажал на пройденную и переигрываешь). Буй на воде — задания дня, затонувший сундук на уступе —
+## сундук за рекламу, у маяка стоит выбранный герой. Главы листаются пальцем влево-вправо.
+## Всё собирается кодом; картинки сцены лежат в art/menu/abyss, значки в art/menu.
 
 const GAME_SCENE := "res://scenes/main.tscn"
-const U := MenuScene.U
+const U := AbyssScene.U
 const TITLE_FONT := preload("res://ui/fonts/RussoOne-Regular.ttf")
 const SHELL := preload("res://art/menu/icon_shell.png")
 const FLAME := preload("res://art/menu/icon_flame.png")
@@ -13,7 +14,9 @@ const GEAR := preload("res://art/menu/icon_gear.png")
 const EYE := preload("res://art/menu/icon_eye.png")
 const STAR_ON := preload("res://art/menu/icon_star_on.png")
 const STAR_OFF := preload("res://art/menu/icon_star_off.png")
-const CHEST := preload("res://art/menu/icon_chest_violet.png")
+const CHEST := preload("res://art/chest/epic_icon.svg")
+const BUOY := preload("res://art/menu/abyss/buoy.png")
+const BUOY_GOLD := preload("res://art/menu/abyss/buoy_gold.png")
 const PLAY := preload("res://art/menu/play.png")
 const PLAY_OFF := preload("res://art/menu/play_off.png")
 const CYAN := Color("7fe3ff")
@@ -35,37 +38,31 @@ var _selected := 0
 var _swipe_from := Vector2.INF
 var _clock := 0.0
 
-var _scene: MenuScene
-var _path: NightPath
+var _scene: AbyssScene
+var _path: DepthPath
 var _shells: Label
 var _streak_chip: Button
 var _streak_num: Label
 var _settings_btn: Button
 var _caption_l: Label
 var _title: Label
-var _name_l: Label
-var _stars_row: HBoxContainer
-var _stars: Array[TextureRect] = []
-var _stars_text: Label
 var _task: Label
 var _story_btn: Button
-var _boss_box: VBoxContainer
-var _boss_name: Label
-var _boss_when: Label
-var _here: Label
 var _home_btn: Button
 var _pager: Pager
-var _w_streak: RingWidget
-var _w_quests: RingWidget
-var _w_chest: RingWidget
-var _widgets: HBoxContainer
+var _buoy: Button
+var _buoy_pic: TextureRect
+var _buoy_label: Label
+var _buoy_dot: Panel
+var _chest: Button
+var _chest_dot: Panel
+var _surface := 484.0
 var _play: Button
 var _play_pic: TextureRect
 var _play_text: Label
 var _play_sub: Label
 var _nav: NavBar
 var _animated: Array[Control] = []
-var _roomy := true  ## экран достаточно высокий, чтобы подписать босса на горизонте
 
 @onready var _ui: Control = $UI/Root
 @onready var _workshop: Workshop = $Workshop
@@ -80,7 +77,7 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = -1
 	add_child(layer)
-	_scene = MenuScene.new()
+	_scene = AbyssScene.new()
 	layer.add_child(_scene)
 	SafeArea.apply(_ui)
 	_build()
@@ -115,17 +112,18 @@ func _build() -> void:
 	var inset := SafeArea.insets(get_viewport())
 	var full := get_viewport().get_visible_rect().size
 	var h := full.y - inset.x - inset.y  # высота между вырезом камеры и нижней полоской
-	var s := clampf(h / 1480.0, 0.8, 1.0)  # на коротких экранах сцена и заголовок мельче
+	var s := clampf(h / 1480.0, 0.8, 1.0)  # на коротких экранах маяк и заголовок мельче
 	var play_top := h - 24.0 - NavBar.HEIGHT - 26.0 - 137.0
-	var widgets_top := play_top - 201.0
-	var hz := widgets_top - 226.0 * s  # горизонт: над ним небо и босс, под ним дорожка ночей
-	_scene.layout(inset.x + hz, s)
-	_roomy = h >= 1340.0
+	_surface = (94.0 + 168.0 * s) * U  # поверхность воды: над ней небо и маяк, под ней ночи главы
+	# На коротком экране глубина сжимается, чтобы все шесть ночей встали над кнопкой.
+	var kd := clampf((play_top - 64.0 - _surface) / (344.0 * U + 24.0), 0.55, 1.0)
+	_scene.layout(inset.x + _surface, s, kd)
 
-	_path = NightPath.new()
-	_path.k = U * s
-	_path.position = Vector2(0, hz)
-	_path.size = Vector2(720, 200.0 * s)
+	_path = DepthPath.new()
+	_path.kd = kd
+	_path.position = Vector2(0, _surface)
+	_path.size = Vector2(720, play_top - 50.0 - _surface)
+	_path.metre_text = tr("%d м")
 	_path.night_selected.connect(_select)
 	_path.locked_pressed.connect(func(n: int) -> void: Settings.vibrate(20, 0.3); _select(n))
 	_ui.add_child(_path)
@@ -169,101 +167,95 @@ func _build() -> void:
 	_settings_btn.button_up.connect(func(): _holding = false)
 	top.add_child(_settings_btn)
 
-	# Заголовок: глава, крупно номер ночи, её имя, звёзды и задание.
+	# Заголовок: глава и крупно номер ночи.
 	var head := VBoxContainer.new()
-	head.position = Vector2(48, 138)
-	head.size = Vector2(470, 0)
-	head.add_theme_constant_override("separation", 0)
+	head.position = Vector2(44, 124)
+	head.size = Vector2(400, 0)
+	head.add_theme_constant_override("separation", -6)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(head)
-	_caption_l = _caption("", 21, CYAN)
+	_caption_l = _caption("", 19, Color(1, 1, 1, 0.88))
+	_caption_l.add_theme_constant_override("outline_size", 6)
+	_caption_l.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.1, 0.5))
 	head.add_child(_caption_l)
 	_title = Label.new()
 	_title.theme_type_variation = &"TitleLabel"
-	_title.add_theme_font_size_override("font_size", int(108 * s))
+	_title.add_theme_font_size_override("font_size", int(86 * s))
 	_title.add_theme_constant_override("line_spacing", -10)
 	_title.add_theme_constant_override("outline_size", 0)
-	_title.add_theme_color_override("font_shadow_color", Color(0.3, 0.85, 1.0, 0.22))
-	_title.add_theme_constant_override("shadow_outline_size", 30)
+	_title.add_theme_color_override("font_shadow_color", Color(0.0, 0.02, 0.08, 0.55))
+	_title.add_theme_constant_override("shadow_outline_size", 24)
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_child(_title)
-	_name_l = _text("", int(maxf(30, 35 * s)), Color(0.86, 0.9, 1.0))
-	_name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_name_l.custom_minimum_size.x = 390
-	head.add_child(_name_l)
-	head.add_child(_spacer(int(20 * s)))
-	_stars_row = HBoxContainer.new()
-	_stars_row.add_theme_constant_override("separation", 8)
-	_stars_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(_stars_row)
-	for i in 3:
-		var star := _picture(STAR_OFF, 48)
-		_stars.append(star)
-		_stars_row.add_child(star)
-	_stars_text = _text("", 24, Color(0.71, 0.77, 0.89))
-	_stars_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_stars_row.add_child(_spacer(0, 4))
-	_stars_row.add_child(_stars_text)
-	head.add_child(_spacer(8))
-	_task = _text("", 23, GOLD)
-	_task.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_task.custom_minimum_size.x = 400
-	head.add_child(_task)
-	# Пересмотреть сюжетную сцену главы (появляется, когда её уже показывали).
+
+	# Буй на воде: задания дня.
+	_buoy = _clear_button()
+	_buoy.size = Vector2(90, 160) * U * s
+	_buoy.position = Vector2(19.0 * U, _surface - 89.0 * U * s)
+	_buoy.pivot_offset = Vector2(45, 89) * U * s
+	_buoy.pressed.connect(_open_daily)
+	_ui.add_child(_buoy)
+	_buoy_pic = _picture(BUOY, 0)
+	_buoy_pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_buoy.add_child(_buoy_pic)
+	_buoy_dot = _dot()
+	_buoy_dot.position = Vector2(56, 8) * U * s
+	_buoy.add_child(_buoy_dot)
+	_buoy_label = _caption("", 18, Color.WHITE)
+	_buoy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var tag := StyleBoxFlat.new()
+	tag.bg_color = Color(0.008, 0.03, 0.07, 0.72)
+	tag.set_corner_radius_all(17)
+	tag.content_margin_left = 14
+	tag.content_margin_right = 14
+	tag.content_margin_top = 4
+	tag.content_margin_bottom = 4
+	_buoy_label.add_theme_stylebox_override("normal", tag)
+	_buoy_label.position = Vector2(12, _surface + 5.0 * U)
+	_ui.add_child(_buoy_label)
+
+	# Затонувший сундук на уступе скалы: сундук за рекламу.
+	_chest = _clear_button()
+	_chest.size = Vector2(74, 74) * U
+	_chest.position = Vector2(50.0 * U, _surface + _scene.depth_of(4) - 46.0 * U)
+	_chest.pivot_offset = _chest.size / 2.0
+	_chest.pressed.connect(_on_tab.bind("chest"))
+	_ui.add_child(_chest)
+	var chest_pic := _picture(CHEST, 0)
+	chest_pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	chest_pic.offset_left = 8.0 * U
+	chest_pic.offset_top = 8.0 * U
+	chest_pic.offset_right = -8.0 * U
+	chest_pic.offset_bottom = -8.0 * U
+	_chest.add_child(chest_pic)
+	_chest_dot = _dot()
+	_chest_dot.position = Vector2(52, 2) * U
+	_chest.add_child(_chest_dot)
+	_scene.set_ledge(inset.x + _chest.position.y + _chest.size.y - 10.0 * U)
+
+	# Справа под шапкой: история главы и возврат к своей ночи.
 	_story_btn = _pill(tr("▶ История главы"), CYAN)
 	_story_btn.pressed.connect(_replay_story)
-	head.add_child(_spacer(10))
-	head.add_child(_story_btn)
-
-	# Подпись у босса на горизонте.
-	_boss_box = VBoxContainer.new()
-	_boss_box.position = Vector2(150 * U * s, hz - 86 * U * s)
-	_boss_box.size = Vector2(230, 0)
-	_boss_box.add_theme_constant_override("separation", 0)
-	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui.add_child(_boss_box)
-	var boss_row := HBoxContainer.new()
-	boss_row.add_theme_constant_override("separation", 8)
-	boss_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_boss_box.add_child(boss_row)
-	var eye := _picture(EYE, 34)
-	eye.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	boss_row.add_child(eye)
-	_boss_name = _caption("", 20, Color("ff8fb0"))
-	_boss_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_boss_name.custom_minimum_size.x = 180
-	_boss_name.add_theme_constant_override("line_spacing", -2)
-	boss_row.add_child(_boss_name)
-	_boss_when = _text("", 22, Color(0.91, 0.71, 0.79))
-	_boss_box.add_child(_boss_when)
-
-	_here = _caption(tr("Вы здесь"), 19, GOLD)
-	_here.add_theme_constant_override("outline_size", 8)
-	_here.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.1, 0.7))
-	_ui.add_child(_here)
+	_ui.add_child(_story_btn)
 	_home_btn = _pill("", GOLD)
 	_home_btn.pressed.connect(func() -> void: _go_home(); _refresh())
 	_ui.add_child(_home_btn)
+
+	# Задание ночи: строка над кнопкой.
+	_task = _text("", 23, GOLD)
+	_task.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_task.add_theme_constant_override("outline_size", 8)
+	_task.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.06, 0.75))
+	_task.position = Vector2(30, play_top - 42)
+	_task.size = Vector2(660, 32)
+	_task.clip_text = true
+	_ui.add_child(_task)
 
 	# Точки глав: сколько их всего и где мы сейчас.
 	_pager = Pager.new()
 	_pager.position = Vector2(0, play_top + 141)
 	_pager.size = Vector2(720, 16)
 	_ui.add_child(_pager)
-
-	# Три круга «на сегодня».
-	_widgets = HBoxContainer.new()
-	_widgets.position = Vector2(24, widgets_top)
-	_widgets.size = Vector2(672, 190)
-	_widgets.add_theme_constant_override("separation", 0)
-	_ui.add_child(_widgets)
-	_w_streak = _widget(_open_daily)
-	_w_streak.ring_color = Color("ffb52e")
-	_w_streak.icon_tex = FLAME
-	_w_quests = _widget(_open_daily)
-	_w_chest = _widget(_on_tab.bind("chest"))
-	_w_chest.ring_color = Color("c07bff")
-	_w_chest.icon_tex = CHEST
 
 	# Одна главная кнопка.
 	_play = Button.new()
@@ -305,15 +297,35 @@ func _build() -> void:
 	_nav.set_active("home")
 	_nav.selected.connect(_on_tab)
 	_ui.add_child(_nav)
-	_animated = [top, head, _widgets, _play, _nav]
+	_animated = [top, head, _play, _nav]
 
 
-func _widget(action: Callable) -> RingWidget:
-	var w := RingWidget.new()
-	w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	w.pressed.connect(action)
-	_widgets.add_child(w)
-	return w
+## Прозрачная кнопка поверх картинки (буй, сундук).
+func _clear_button() -> Button:
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	UiFx.add_press_feedback(b)
+	return b
+
+
+## Красная точка «есть что забрать».
+func _dot() -> Panel:
+	var p := Panel.new()
+	p.size = Vector2(30, 30)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color("ff3b5c")
+	st.set_corner_radius_all(15)
+	st.border_color = Color("07122b")
+	st.set_border_width_all(3)
+	st.shadow_color = Color(1.0, 0.23, 0.36, 0.6)
+	st.shadow_size = 8
+	st.anti_aliasing_size = 1.5
+	p.add_theme_stylebox_override("panel", st)
+	return p
 
 
 ## Стеклянная плашка-кнопка в верхней строке. Содержимое кладётся в ряд из меты "row".
@@ -524,30 +536,43 @@ func _refresh() -> void:
 	var boss_alive := SaveData.stars_of(boss_night) == 0
 	UiTheme.apply(ch)
 	_scene.set_chapter(ch, boss_alive and not endless)
-	_path.visible = not endless
+	_scene.set_hero(SaveData.hero)
+	_path.visible = not endless and not tutorial
 	_path.set_chapter(ch)
 	_path.selected = _selected
 	_path.here = progress
+	_path.boss_color = AbyssScene.BOSS_COLOR[ch]
 	_pager.page = _page
 	_pager.visible = not tutorial
 	_pager.queue_redraw()
 	_shells.text = _group(SaveData.shells)
 
+	# Свет маяка: до ночи, на которой игрок остановился. В бесконечной ночи он достаёт до дна,
+	# в главе, куда ещё не дошли, остаётся у поверхности.
+	var reach := _path.reach()
+	var light := 0.0
+	if endless:
+		light = _scene.depth_of(5)
+	elif tutorial:
+		light = _scene.depth_of(0) * 0.5
+	elif reach >= 0:
+		light = _scene.depth_of(reach)
+	_scene.set_light(light, _ui.visible)
+	var local := _selected - ch * Nights.NIGHTS_PER_CHAPTER
+	_scene.keep_clear(_scene.depth_of(local) if not endless and not tutorial else -9999.0)
+
 	# Заголовок.
 	var unlocked := Nights.is_unlocked(_selected)
 	var got := SaveData.stars_of(_selected) if not endless else 0
-	_stars_row.visible = unlocked and not endless and not tutorial
 	_task.visible = true
 	_task.add_theme_color_override("font_color", GOLD)
 	if tutorial:
 		_caption_l.text = tr("Обучение")
 		_title.text = tr("Первая\nвахта")
-		_name_l.text = tr("Старый смотритель покажет, что к чему")
-		_task.visible = false
+		_task.text = tr("Старый смотритель покажет, что к чему")
 	elif endless:
-		_caption_l.text = tr("Испытание на выносливость")
+		_caption_l.text = tr("Бесконечная ночь")
 		_title.text = "∞"
-		_name_l.text = tr("Бесконечная ночь")
 		var best := int(SaveData.best_time)
 		if not unlocked:
 			_task.text = tr("Откроется после ночи %d") % (Nights.ENDLESS_AFTER + 1)
@@ -560,49 +585,42 @@ func _refresh() -> void:
 		var night := Nights.get_night(_selected)
 		_caption_l.text = tr("Глава %d · %s") % [ch + 1, tr(chapter.title)]
 		_title.text = tr("Ночь %d") % (_selected + 1)
-		_name_l.text = tr(night.title)
-		for i in 3:
-			_stars[i].texture = STAR_ON if i < got else STAR_OFF
-		_stars_text.text = [tr("3 звезды ждут"), tr("не хватает двух"), tr("не хватает одной"), tr("все звёзды собраны")][got]
+		_path.name_text = tr(night.title)
+		_path.here_text = tr("Вы здесь") if _selected == progress else (tr("Пройдена") if got > 0 else tr("Закрыта") if not unlocked else tr("Выбрана"))
 		if not unlocked:
 			_task.text = tr("Откроется после ночи %d") % _selected
 			_task.add_theme_color_override("font_color", MUTED)
 		elif got < 3:
 			_task.text = "☆ " + Nights.task_text(night.task)
 		else:
-			_task.visible = false
-	_story_btn.visible = not endless and not tutorial and Settings.story_seen(Story.chapter_id(ch))
+			_task.text = tr("все звёзды собраны")
+			_task.add_theme_color_override("font_color", MINT)
 
-	# Босс на горизонте: кто и когда.
-	_boss_box.visible = not endless and not tutorial and _roomy
+	# Босс на дне: кто и когда.
 	var boss: Dictionary = Boss.KINDS[chapter.boss]
-	_boss_name.text = tr(boss.title)
+	_path.boss_title = tr(boss.title)
 	var left := boss_night - progress
 	if not boss_alive:
-		_boss_when.text = tr("повержен")
-		_boss_when.add_theme_color_override("font_color", MINT)
+		_path.boss_when = tr("повержен")
+	elif left <= 0:
+		_path.boss_when = tr("этой ночью")
+	elif left >= Nights.NIGHTS_PER_CHAPTER:
+		_path.boss_when = tr("ждёт на дне")
 	else:
-		_boss_when.add_theme_color_override("font_color", Color(0.91, 0.71, 0.79))
-		if left <= 0:
-			_boss_when.text = tr("этой ночью")
-		elif left >= Nights.NIGHTS_PER_CHAPTER:
-			_boss_when.text = tr("ждёт в конце главы")
-		else:
-			_boss_when.text = tr("через %d %s") % [left, _plural(left, tr("ночь"), tr("ночи"), tr("ночей"))]
+		_path.boss_when = tr("через %d %s") % [left, _plural(left, tr("ночь"), tr("ночи"), tr("ночей"))]
 
-	# «Вы здесь» у текущей ночи и метка возврата, если смотрим другую.
+	# Справа под шапкой: история главы и метка возврата, если смотрим не свою ночь.
 	var at_home := _selected == progress
-	var here_visible := at_home and not endless and not tutorial
-	_here.visible = here_visible
-	if here_visible:
-		var i := progress % Nights.NIGHTS_PER_CHAPTER
-		var spot: Vector2 = _path.position + Vector2(NightPath.SPOTS[i][0], NightPath.SPOTS[i][1]) * _path.k
-		var r: float = NightPath.SPOTS[i][2] * _path.k
-		_here.position = spot + Vector2(r + 12, -12) if i < 3 else spot + Vector2(r + 10, -14)
+	var y := 118.0
+	_story_btn.visible = not endless and not tutorial and Settings.story_seen(Story.chapter_id(ch))
+	if _story_btn.visible:
+		_story_btn.reset_size()
+		_story_btn.position = Vector2(720 - 40 - _story_btn.get_combined_minimum_size().x, y)
+		y += 54.0
 	_home_btn.visible = not at_home and not tutorial
 	_home_btn.text = tr("к ночи %d ›") % (progress + 1)
 	_home_btn.reset_size()
-	_home_btn.position = Vector2(720 - 40 - _home_btn.get_combined_minimum_size().x, _path.position.y + 150 * _path.k / U)
+	_home_btn.position = Vector2(720 - 40 - _home_btn.get_combined_minimum_size().x, y)
 
 	# Кнопка.
 	var can_play := unlocked or tutorial
@@ -618,30 +636,24 @@ func _refresh() -> void:
 		_play_text.text = tr("Играть").to_upper()
 		_play_sub.text = tr("Сколько продержитесь?")
 	elif got == 0:
-		_play_text.text = tr("Играть").to_upper()
-		_play_sub.text = tr("Ночь %d · %d мин до рассвета") % [_selected + 1, int(Nights.get_night(_selected).time) / 60]
+		_play_text.text = (tr("В бой") if _selected == boss_night else tr("Играть")).to_upper()
+		_play_sub.text = tr("Ночь %d · свет дойдёт до %d м") % [_selected + 1, (local + 1) * 10]
 	else:
 		_play_text.text = tr("Переиграть").to_upper()
 		_play_sub.text = (tr("Ночь %d · забрать все звёзды") if got < 3 else tr("Ночь %d · все звёзды собраны")) % (_selected + 1)
 	_refresh_today()
 
 
-## Круги «на сегодня» и серия в шапке. Таймеры в них тикают раз в секунду.
+## Буй с заданиями дня, сундук на уступе и серия в шапке.
 func _refresh_today() -> void:
 	var on := SaveData.tutorial_done
-	_widgets.visible = on
+	_buoy.visible = on
+	_buoy_label.visible = on
+	_chest.visible = on
 	_streak_chip.visible = on
 	if not on:
 		return
-	var streak := Daily.streak()
-	_streak_num.text = str(streak)
-	_w_streak.fraction = Daily.streak_filled() / float(Daily.STREAK.size())
-	if Daily.streak_ready():
-		_w_streak.badge = 1
-		_w_streak.set_texts(_streak_text(streak), tr("забрать +%d") % Daily.streak_reward(streak), MINT)
-	else:
-		_w_streak.badge = 0
-		_w_streak.set_texts(_streak_text(streak), tr("завтра +%d") % Daily.streak_reward(streak), GOLD)
+	_streak_num.text = str(Daily.streak())
 	var quests := Daily.quests()
 	var done := 0
 	var to_claim := 1 if Daily.bonus_ready() else 0
@@ -650,24 +662,16 @@ func _refresh_today() -> void:
 			done += 1
 			if not q.claimed:
 				to_claim += 1
-	_w_quests.center_text = "%d/%d" % [done, quests.size()]
-	_w_quests.fraction = done / float(maxi(quests.size(), 1))
-	_w_quests.badge = to_claim
-	if to_claim > 0:
-		_w_quests.set_texts(tr("Задания дня"), tr("забрать награду"), MINT)
-	else:
-		_w_quests.set_texts(tr("Задания дня"), tr("ещё %s") % _timer(Daily.seconds_to_reset()))
-	if Ads.chest_ready():
-		_w_chest.fraction = 1.0
-		_w_chest.icon_dim = false
-		_w_chest.badge = 1
-		_w_chest.set_texts(tr("Сундук готов"), tr("бесплатно"), MINT)
-	else:
-		_w_chest.fraction = 0.0
-		_w_chest.icon_dim = true
-		_w_chest.badge = 0
-		_w_chest.set_texts(tr("Сундук"), tr("ещё %s") % _timer(Daily.seconds_to_reset()))
-	_nav.set_dot("shop", Ads.chest_ready())
+	if Daily.streak_ready():
+		to_claim += 1
+	_buoy_label.text = tr("Задания %d/%d") % [done, quests.size()]
+	_buoy_label.reset_size()
+	_buoy_dot.visible = to_claim > 0
+	_buoy_pic.texture = BUOY_GOLD if to_claim > 0 else BUOY
+	var ready := Ads.chest_ready()
+	_chest_dot.visible = ready
+	_chest.modulate = Color.WHITE if ready else Color(0.55, 0.6, 0.75, 0.8)
+	_nav.set_dot("shop", ready)
 
 
 func _streak_text(days: int) -> String:
@@ -831,7 +835,7 @@ func _input(event: InputEvent) -> void:
 	if not (event is InputEventScreenTouch) or not _ui.visible:
 		return
 	if event.pressed:
-		_swipe_from = event.position if event.position.y < _widgets.global_position.y else Vector2.INF
+		_swipe_from = event.position if event.position.y < _play.global_position.y else Vector2.INF
 	elif _swipe_from != Vector2.INF:
 		var d: Vector2 = event.position - _swipe_from
 		_swipe_from = Vector2.INF
@@ -857,6 +861,10 @@ func _process(delta: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	if not _play.disabled and not _play.button_pressed:
 		_play_pic.modulate = Color.WHITE.lerp(Color(1.12, 1.1, 1.0), 0.5 + 0.5 * sin(t * 2.2))
+	# Буй покачивается на волне, сундук с наградой едва заметно светится.
+	_buoy.rotation = deg_to_rad(-5.0) + sin(t * 1.1) * 0.05
+	if _chest_dot.visible:
+		_chest.scale = Vector2.ONE * (1.0 + 0.04 * sin(t * 2.4))
 	_clock += delta
 	if _clock >= 1.0 and _ui.visible:
 		_clock = 0.0

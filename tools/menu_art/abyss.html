@@ -1,0 +1,184 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}body{background:transparent;width:390px}
+.L{position:absolute}.star{position:absolute;border-radius:50%;background:#dff1ff}
+.box{position:relative;overflow:hidden}
+.glow{position:absolute;border-radius:50%;filter:blur(22px)}
+</style></head><body><div id="root"></div>
+<script>
+// Картинки главного экрана «Бездна под маяком». Что рисовать, задаёт часть адреса после #:
+// bg0..bg9 (небо и вода главы), lh0..lh9 (маяк), buoy0/buoy1, cr_<враг>/crd_<враг> (тварь в свете / в темноте),
+// boss0..boss9 (силуэт босса с неоновой кромкой). Снимает их tools/menu_art/make_abyss.js.
+let _s=7;const R=()=>{_s=(_s*16807)%2147483647;return _s/2147483647};const rnd=(a,b)=>a+R()*(b-a);const seed=n=>{_s=n};
+let UID=0;const G=(c,b=6)=>`filter:drop-shadow(0 0 ${b}px ${c})`;
+function stars(n,maxTop,sd){seed(sd);let s='';for(let i=0;i<n;i++){const big=R()<.08,z=big?rnd(2.2,3):rnd(.7,1.7);s+=`<i class="star" style="left:${rnd(0,100).toFixed(2)}%;top:${rnd(-50,maxTop).toFixed(1)}px;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;opacity:${rnd(.25,.95).toFixed(2)};${big?'box-shadow:0 0 7px #bfe6ff':''}"></i>`}return s}
+const W=390,SKY=320,H=1010,SF=262;  // небо над водой 320, на макете поверхность была на 262
+// Темы глав: небо (4 цвета сверху вниз), вода (6 цветов), свет в воде, кромка, скалы и их кромка, светляки, волна, босс.
+const TH=[
+ {sky:['#02040c','#06122e','#0f2a5c','#1f4a8a'],sea:['#1a5aa8','#0e3a78','#082454','#05153a','#030a1e','#010208'],lite:'#9fd8ff',rim:'#4dd9ff',wall:'#050a18',wallRim:'#3aa0d8',glow:['#7ff5c8','#4dd9ff','#ffd56b'],wave:'#bfeaff',boss:'#ff5a3a',kelp:['#7ff5c8','#4dd9ff'],x:'pier'},
+ {sky:['#02040c','#081433','#1d1c55','#3a2a78'],sea:['#1a4f9a','#0e3270','#082050','#051338','#030a1e','#010208'],lite:'#9fd8ff',rim:'#4dd9ff',wall:'#050a18',wallRim:'#3aa0d8',glow:['#7ff5c8','#ff7ad9','#4dd9ff'],wave:'#bfeaff',boss:'#ff3b6b',kelp:['#7ff5c8','#ff7ad9'],x:'fog'},
+ {sky:['#020507','#06151c','#0d2d38','#174652'],sea:['#12606c','#0a4450','#062c38','#03181f','#020c12','#010407'],lite:'#9fffe6',rim:'#5fe8d0',wall:'#030c0e','wallRim':'#3ab8a8',glow:['#9fffe6','#7ff5c8','#ffffff'],wave:'#d0fff4',boss:'#3fe0a0',kelp:['#5fe8d0','#9fffe6'],x:'storm'},
+ {sky:['#030812','#0a2038','#1c4a66','#6fb7c9'],sea:['#5fd0e6','#2596b8','#126a92','#0a3f66','#051e3a','#01060f'],lite:'#d8fbff',rim:'#9ff0ff',wall:'#0b2536',wallRim:'#bff6ff',glow:['#bff6ff','#9fd8ff','#ffffff'],wave:'#ffffff',boss:'#7fd0ff',kelp:null,x:'ice',snow:1},
+ {sky:['#010104','#05041a','#0e0830','#1c0f4a'],sea:['#2a1670','#1a0c50','#100736','#090422','#040212','#010006'],lite:'#c9a8ff',rim:'#9a5cff',wall:'#040210',wallRim:'#7a4cd8',glow:['#c07bff','#ff7ad9','#4dd9ff'],wave:'#d8c0ff',boss:'#b06cff',kelp:['#c07bff','#4dd9ff'],x:'abyss'},
+ {sky:['#1a0a2a','#4a1a48','#a03a50','#ff9a4a'],sea:['#1fb0b8','#147a98','#0e4a78','#0a2a55','#060f2c','#02040c'],lite:'#bffff0',rim:'#ff9a7a',wall:'#0a0618',wallRim:'#ff7a9c',glow:['#ff7ad9','#ffd56b','#7ff5c8'],wave:'#ffe0c8',boss:'#ff7ad9',kelp:null,x:'reef'},
+ {sky:['#010606','#041614','#082a26','#0f4a40'],sea:['#0f6a58','#094a40','#05302c','#031c1c','#020e10','#010405'],lite:'#8fffd8',rim:'#5cffc0',wall:'#020a0a',wallRim:'#2fb890',glow:['#5cffc0','#bfffe6','#8fffd8'],wave:'#c8ffe8',boss:'#5cffc0',kelp:['#5cffc0','#2fb890'],x:'ships'},
+ {sky:['#080203','#2a0a0c','#6b1c10','#c2541a'],sea:['#8a2f1a','#5a1c18','#3a1016','#200a12','#10050a','#030104'],lite:'#ffc27a',rim:'#ff8a3a',wall:'#0c0405',wallRim:'#ff6a2a',glow:['#ff8a3a','#ffd56b','#ff4d2a'],wave:'#ffd9a8',boss:'#ff6a2a',kelp:['#ff8a3a','#ffb52e'],x:'fire',hot:1},
+ {sky:['#050a04','#14240c','#3a4a14','#8a9a2a'],sea:['#5a8a1f','#3a6418','#224412','#12280c','#081406','#020602'],lite:'#e0ff9a',rim:'#c8f04a',wall:'#060c04',wallRim:'#8fc83a',glow:['#c8f04a','#8fd03a','#ffd56b'],wave:'#f0ffc0',boss:'#c8f04a',kelp:['#8fd03a','#c8f04a'],x:'sargasso'},
+ {sky:['#03040f','#0a1038','#1c2468','#4a58b8'],sea:['#3a4cc0','#24309a','#161e70','#0c1248','#060824','#01020a'],lite:'#c8d0ff',rim:'#a8b4ff',wall:'#04061a',wallRim:'#7a8cff',glow:['#a8b4ff','#ffffff','#7fe3ff'],wave:'#e0e6ff',boss:'#a8b4ff',kelp:['#a8b4ff','#7fe3ff'],x:'eye'}];
+const BOSS=['boss_crab','boss','boss_serpent','boss_whale','boss_kraken','boss_jelly','boss_ship','boss_turtle','boss_hydra','boss_leviathan'];
+const BOSS_FADE=[8,30,6,12,18,8,6,6,6,6];
+const CR={crab:'#ff8a5a',jellyfish:'#ff7ad9',squid:'#c07bff',puffer:'#ffb52e',shell:'#ffd56b',eel:'#7ff5c8',narwhal:'#bff6ff',angler:'#ffb52e',seahorse:'#ff9a7a',ghost:'#bfffe6',ember:'#ff8a3a',weed:'#8fd03a',wisp:'#a8b4ff',bat:'#c07bff',leech:'#ff5a8a'};
+const bolt=(x,y,k,c)=>`<svg class="L" style="left:${x}px;top:${y}px;transform:scale(${k});transform-origin:0 0" width="120" height="110"><path d="M60 0L44 44H62L40 104L84 36H64L80 0Z" fill="#fff" opacity=".9" style="${G(c,10)}"/></svg><div class="L glow" style="left:${x-30}px;top:${y-10}px;width:150px;height:110px;background:${c};opacity:.16"></div>`;
+const rain=(n,c)=>`<svg class="L" style="left:0;top:-60px" width="390" height="330">${Array.from({length:n},()=>{const x=rnd(0,390),y=rnd(0,310);return `<path d="M${x} ${y}l-5 16" stroke="${c}" stroke-width="1" opacity=".35"/>`}).join('')}</svg>`;
+const moon=(x,y,r,c)=>`<div class="L glow" style="left:${x-r*2.4}px;top:${y-r*2.4}px;width:${r*4.8}px;height:${r*4.8}px;background:${c};opacity:.3"></div><div class="L" style="left:${x-r}px;top:${y-r}px;width:${r*2}px;height:${r*2}px;border-radius:50%;background:#f4f8ff;box-shadow:0 0 20px ${c}"></div>`;
+const mist=(c1,c2)=>`<div class="L" style="left:-30px;top:216px;width:260px;height:34px;border-radius:50%;background:${c1};opacity:.22;filter:blur(12px)"></div><div class="L" style="left:200px;top:232px;width:240px;height:30px;border-radius:50%;background:${c2};opacity:.2;filter:blur(12px)"></div>`;
+// Небо главы. Координаты как на макете: поверхность воды на y=262.
+function sky(k){const T=TH[k],u=++UID;seed(300+k*13);
+ switch(T.x){
+ case 'pier':return stars(70,222,12)+moon(60,60,17,'#bfd8ff')+`<svg class="L" style="left:0;top:214px" width="130" height="50"><g stroke="#4dd9ff" stroke-width="1.2" fill="#04070f" style="${G('#4dd9ff',3)}"><path d="M-4 36H104V40H-4Z"/><path d="M8 40V48M34 40V48M60 40V48M86 40V48M100 36V20"/><path d="M14 36V24H40V36"/><path d="M12 24L27 14L42 24Z"/></g><circle cx="100" cy="18" r="2.500" fill="#ffd56b" style="${G('#ffb52e',6)}"/><rect x="23" y="27" width="6" height="6" fill="#ffe9a8" style="${G('#ffb52e',5)}"/></svg>`;
+ case 'fog':return stars(60,222,12)+moon(336,160,14,'#bfd8ff')+mist('#b9a8ff','#cfe0ff');
+ case 'storm':return stars(10,150,15)+`<div class="L" style="left:-40px;top:-70px;width:300px;height:150px;border-radius:50%;background:#020608;opacity:.85;filter:blur(22px)"></div><div class="L" style="left:160px;top:-50px;width:300px;height:130px;border-radius:50%;background:#04100f;opacity:.85;filter:blur(22px)"></div>`+bolt(318,176,.75,'#9fffe6')+bolt(20,20,.5,'#9fffe6')+rain(46,'#bfeee6');
+ case 'ice':return stars(40,202,15)+`<svg class="L" style="left:0;top:40px;filter:blur(7px)" width="390" height="220"><defs><linearGradient id="au${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ff5c8" stop-opacity="0"/><stop offset=".5" stop-color="#7ff5c8" stop-opacity=".75"/><stop offset="1" stop-color="#c07bff" stop-opacity="0"/></linearGradient></defs>
+   <path d="M-10 110Q60 50 130 100T260 80T400 110V170Q330 130 260 150T130 160T-10 180Z" fill="url(#au${u})"/><path d="M-10 160Q80 120 170 150T400 140V190Q300 170 170 190T-10 200Z" fill="url(#au${u})" opacity=".6"/><path d="M-10 30Q100 0 200 40T400 20V70Q300 50 200 80T-10 80Z" fill="url(#au${u})" opacity=".45"/></svg>
+  <svg class="L" style="left:306px;top:${SF-74}px;overflow:visible" width="90" height="80" viewBox="0 0 90 80"><defs><linearGradient id="ib${u}" x1="0" x2="1"><stop offset="0" stop-color="#eafcff"/><stop offset="1" stop-color="#7fc6dc"/></linearGradient></defs>
+   <path d="M20 76L34 36L50 44L60 14L78 52L92 76Z" fill="url(#ib${u})" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" style="${G('#bff6ff',6)}"/><path d="M50 44L46 74M60 14L64 74" stroke="#5aa9c4" stroke-width="1" opacity=".7"/></svg>
+  ${Array.from({length:40},()=>`<i class="L" style="left:${rnd(0,390)}px;top:${rnd(40,258)}px;width:${rnd(1.5,3)}px;height:${rnd(1.5,3)}px;border-radius:50%;background:#fff;opacity:${rnd(.4,.9)}"></i>`).join('')}`;
+ case 'abyss':return stars(26,222,31)+`<div class="L glow" style="left:60px;top:20px;width:260px;height:160px;background:#7a3cff;opacity:.22;filter:blur(40px)"></div><svg class="L" style="left:316px;top:120px" width="40" height="40"><path d="M26 4A16 16 0 1 0 26 36A12.500 12.500 0 1 1 26 4Z" fill="#e8dcff" style="${G('#b79cff',8)}"/></svg>`+mist('#7a3cff','#3a1f6e');
+ case 'reef':return `<div class="L glow" style="left:10px;top:170px;width:200px;height:150px;background:#ffb05c;opacity:.6;filter:blur(30px)"></div><div class="L" style="left:60px;top:206px;width:96px;height:96px;border-radius:50%;background:radial-gradient(#fff3c4,#ffb05c 60%,#ff7a4a);box-shadow:0 0 40px #ff9a4a"></div>
+  ${[[150,120,200,'#ff7a9c'],[-20,150,170,'#ffb05c'],[220,170,190,'#ff9a7a'],[40,70,160,'#c05a8a']].map(([x,y,w,c])=>`<div class="L" style="left:${x}px;top:${y}px;width:${w}px;height:10px;border-radius:5px;background:${c};opacity:.5;filter:blur(3px)"></div>`).join('')}`+stars(14,100,5);
+ case 'ships':return stars(30,212,44)+moon(330,90,15,'#8fffd8')+mist('#5cffc0','#2fb890')+`<svg class="L" style="left:4px;top:${SF-120}px;overflow:visible" width="130" height="124" viewBox="0 0 130 124"><g fill="#020a0a" stroke="#5cffc0" stroke-width="1.3" stroke-linejoin="round" style="${G('#5cffc0',4)}" transform="rotate(-9 60 120)"><path d="M10 122L22 96H104L114 122Z"/><path d="M48 96V14M84 96V40"/><path d="M30 34H66M34 58H62M72 56H96"/><path d="M36 36Q48 44 44 58L60 58Q62 46 62 36Z" opacity=".85"/><path d="M48 14l14 6-14 5"/></g></svg>`;
+ case 'fire':return `<svg class="L" style="left:-20px;top:${SF-150}px;overflow:visible" width="200" height="154" viewBox="0 0 200 154"><defs><linearGradient id="vo${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0d0a"/><stop offset="1" stop-color="#090304"/></linearGradient></defs>
+   <path d="M-10 154L50 60L72 22H104L124 58L200 154Z" fill="url(#vo${u})" stroke="#ff6a2a" stroke-width="1.5" stroke-linejoin="round" style="${G('#ff4d2a',6)}"/>
+   <path d="M72 22Q88 30 104 22" stroke="#ffd56b" stroke-width="3" fill="none" style="${G('#ff8a3a',10)}"/>
+   <path d="M80 26q-4 22 6 40q8 16-2 34q-6 14 4 30M96 26q8 20 2 36q-4 14 10 30" stroke="#ffb52e" stroke-width="2.4" fill="none" stroke-linecap="round" style="${G('#ff4d2a',7)}"/>
+   <path d="M50 60L62 90L40 110M124 58L118 92L146 118" stroke="#ff6a2a" stroke-width=".8" fill="none" opacity=".45"/></svg>
+  <div class="L glow" style="left:20px;top:70px;width:140px;height:90px;background:#ff6a2a;opacity:.45"></div>
+  <div class="L" style="left:52px;top:40px;width:70px;height:90px;border-radius:50%;background:#3a2422;opacity:.7;filter:blur(12px)"></div>
+  ${Array.from({length:46},(_,i)=>{const r=rnd(1,2.4);return `<i class="L" style="left:${rnd(0,390)}px;top:${rnd(10,258)}px;width:${r*2}px;height:${r*2}px;border-radius:50%;background:${i%3?'#ffb52e':'#ff5a2a'};box-shadow:0 0 6px #ff6a2a;opacity:${rnd(.4,1)}"></i>`}).join('')}`;
+ case 'sargasso':return stars(16,120,8)+`<div class="L glow" style="left:230px;top:150px;width:180px;height:130px;background:#e0e86a;opacity:.5;filter:blur(30px)"></div><div class="L" style="left:290px;top:196px;width:60px;height:60px;border-radius:50%;background:radial-gradient(#fffbd0,#e0e86a 70%);opacity:.9;filter:blur(1px)"></div>`+mist('#c8f04a','#8fd03a')+
+  `<svg class="L" style="left:0;top:${SF-12}px" width="390" height="24">${Array.from({length:9},(_,i)=>{const x=i*46+rnd(-10,10),w=rnd(22,40);return `<path d="M${x} 12q${w/4}-9 ${w/2}-2t${w/2} 2q-${w/4} 7-${w/2} 4t-${w/2}-4Z" fill="#2c4a10" stroke="#c8f04a" stroke-width="1" style="${G('#8fd03a',3)}"/>`}).join('')}</svg>`;
+ case 'eye':return `<div class="L" style="left:-60px;top:-80px;width:510px;height:260px;border-radius:50%;background:radial-gradient(closest-side,#c8d0ff 0,#6a78d8 18%,#1c2468 34%,#04061a 58%,#02030c 100%);filter:blur(6px)"></div>
+  <div class="L" style="left:120px;top:14px;width:150px;height:70px;border-radius:50%;border:2px solid #e0e6ff;opacity:.5;filter:blur(2px)"></div>`+stars(12,70,3)+bolt(300,120,.7,'#a8b4ff')+bolt(40,110,.55,'#a8b4ff')+rain(40,'#c8d0ff');
+ }return ''}
+// Скалы по краям, блики, лучи, светляки: всё, что под водой и не двигается.
+function bg(k){const T=TH[k],u=++UID;const S=SKY-SF;  // сдвиг макета вниз
+ seed(200+k*7);let cp='';const pts=[];for(let r=0;r<6;r++)for(let c=0;c<9;c++)pts.push([c*50-20+rnd(-16,16)+(r%2)*25,r*30+4+rnd(-9,9)]);
+ const P=(r,c)=>pts[r*9+c];for(let r=0;r<5;r++)for(let c=0;c<8;c++){const p=P(r,c),q1=P(r,c+1),q2=P(r+1,c),q3=P(r+1,c+1);const o=(1-r/5)*.5;
+  cp+=`<path d="M${p[0]} ${p[1]}Q${(p[0]+q1[0])/2} ${(p[1]+q1[1])/2+rnd(-9,9)} ${q1[0]} ${q1[1]}" opacity="${o}"/><path d="M${p[0]} ${p[1]}Q${(p[0]+q2[0])/2+rnd(-9,9)} ${(p[1]+q2[1])/2} ${q2[0]} ${q2[1]}" opacity="${o*.9}"/>`+(R()<.5?`<path d="M${p[0]} ${p[1]}Q${(p[0]+q3[0])/2+rnd(-8,8)} ${(p[1]+q3[1])/2} ${q3[0]} ${q3[1]}" opacity="${o*.6}"/>`:'')}
+ const caust=`<svg class="L" style="left:0;top:${SKY+2}px;mix-blend-mode:screen;filter:blur(.6px)" width="390" height="190"><g fill="none" stroke="${T.lite}" stroke-width="1.5" stroke-linecap="round" style="${G(T.lite,3)}">${cp}</g></svg>`;
+ let shafts='';seed(3+k);for(let i=0;i<9;i++){const x=rnd(-20,380),w=rnd(14,60);shafts+=`<div class="L" style="left:${x}px;top:${SKY}px;width:${w}px;height:${rnd(180,380)}px;background:linear-gradient(${T.lite}${R()<.4?'55':'30'},transparent);transform:skewX(${rnd(-16,-7)}deg);filter:blur(${rnd(3,7)}px);mix-blend-mode:screen"></div>`}
+ let pl='';seed(21+k);const np=T.x=='abyss'?130:70;for(let i=0;i<np;i++){const r=rnd(.6,1.8),c=T.glow[i%3];pl+=`<i class="L" style="left:${rnd(0,390)}px;top:${rnd(SKY+10,H-20)}px;width:${r*2}px;height:${r*2}px;border-radius:50%;background:${c};box-shadow:0 0 ${r*4}px ${c};opacity:${rnd(.25,.9)}"></i>`}
+ seed(60+k);const wallL=()=>{let d=`M-2 ${SKY+70}`;let x=10;for(let y=SKY+70;y<=H;y+=26){x=Math.max(6,Math.min(64,x+rnd(-14,18)+(y>SKY+260?2:0)));d+=`L${x} ${y}`}return d+`L-2 ${H}Z`};
+ const wallR=()=>{let d=`M392 ${SKY+40}`;let x=382;for(let y=SKY+40;y<=H;y+=26){x=Math.min(386,Math.max(338,x+rnd(-16,14)-(y>SKY+300?2:0)));d+=`L${x} ${y}`}return d+`L392 ${H}Z`};
+ const kelp=(x,y,h,c,fl)=>{let d='';for(let j=0;j<3;j++){const xx=x+j*7*fl,hh=h*(1-j*.22);d+=`<path d="M${xx} ${y}q${10*fl} ${-hh*.25} 0 ${-hh*.5}t0 ${-hh*.5}" />`}return `<g fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" style="${G(c,5)}" opacity=".85">${d}</g>`};
+ const coral=(x,y,c,fl)=>`<g fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" style="${G(c,5)}"><path d="M${x} ${y}q${6*fl}-14 ${2*fl}-26M${x+2*fl} ${y-12}q${12*fl}-4 ${14*fl}-16M${x+3*fl} ${y-20}q${-8*fl}-6 ${-6*fl}-16M${x+12*fl} ${y-22}q${6*fl}-2 ${8*fl}-10"/></g><circle cx="${x+16*fl}" cy="${y-30}" r="2" fill="${c}"/><circle cx="${x-3*fl}" cy="${y-38}" r="2" fill="${c}"/>`;
+ let extra='';const Y0=SKY;
+ if(T.hot)extra+=`<path d="M0 ${Y0+158}l14 18-6 26 16 22M392 ${Y0+118}l-16 22 8 30-14 26M0 ${Y0+348}l20 14M392 ${Y0+298}l-22 18 6 22M0 ${Y0+520}l18 20-6 24M392 ${Y0+470}l-20 26" stroke="#ff7a2a" stroke-width="2" fill="none" style="${G('#ff4d2a',6)}"/>`;
+ else if(T.snow)extra+=`<path d="M0 ${Y0+138}l18 30-8 34M392 ${Y0+98}l-20 36 10 30M0 ${Y0+298}l22 20M392 ${Y0+330}l-18 26" stroke="#eafcff" stroke-width="1.200" fill="none" opacity=".7"/>
+   <defs><linearGradient id="ic${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe6f5" stop-opacity=".7"/><stop offset="1" stop-color="#1f6f96" stop-opacity=".25"/></linearGradient></defs>
+   <g transform="translate(306 ${Y0-74})"><path d="M10 76L96 76L92 130L76 190L58 236L40 200L22 150Z" fill="url(#ic${u})" stroke="#bff6ff" stroke-width="1.200" stroke-linejoin="round" opacity=".95"/><path d="M40 76L48 150L40 200M70 76L64 140L76 190M48 150L64 140" stroke="#eafcff" stroke-width=".8" fill="none" opacity=".5"/></g>`;
+ else extra+=`<g fill="${T.glow[0]}" style="${G(T.glow[0],4)}"><circle cx="14" cy="${Y0+168}" r="1.600"/><circle cx="22" cy="${Y0+208}" r="1.200"/><circle cx="376" cy="${Y0+148}" r="1.600"/><circle cx="370" cy="${Y0+193}" r="1.200"/><circle cx="30" cy="${Y0+378}" r="1.500"/></g>`;
+ if(T.x=='reef')extra+=coral(10,Y0+210,'#ff7ad9',1)+coral(380,Y0+180,'#ffd56b',-1)+coral(16,Y0+330,'#7ff5c8',1)+coral(376,Y0+320,'#ff9a7a',-1)+coral(372,Y0+430,'#ff7ad9',-1)+coral(22,Y0+470,'#ffd56b',1);
+ if(T.x=='ships')extra+=`<g fill="#020a0a" stroke="#5cffc0" stroke-width="1.300" stroke-linejoin="round" opacity=".8" style="${G('#5cffc0',4)}" transform="translate(300 ${Y0+250}) rotate(24)"><path d="M0 60L14 30H96L110 60Q56 78 0 60Z"/><path d="M40 30V-30M74 30V-6M26 -10H56M30 10H52"/><circle cx="30" cy="46" r="3"/><circle cx="56" cy="50" r="3"/><circle cx="82" cy="46" r="3"/></g>`;
+ if(T.kelp){extra+=kelp(14,Y0+238,60,T.kelp[0],1)+kelp(376,Y0+208,54,T.kelp[1],-1)+kelp(372,Y0+378,70,T.kelp[0],-1);
+  if(T.x=='sargasso')extra+=kelp(30,Y0+330,120,T.kelp[1],1)+kelp(360,Y0+300,110,T.kelp[0],-1)+kelp(20,Y0+450,90,T.kelp[0],1)+kelp(368,Y0+520,120,T.kelp[1],-1)+kelp(40,Y0+140,70,T.kelp[1],1);}
+ const walls=`<svg class="L" style="inset:0" width="390" height="${H}"><path d="${wallL()}" fill="${T.wall}" stroke="${T.wallRim}" stroke-width="1.400" stroke-linejoin="round" opacity=".96" style="${G(T.wallRim,4)}"/><path d="${wallR()}" fill="${T.wall}" stroke="${T.wallRim}" stroke-width="1.400" stroke-linejoin="round" opacity=".96" style="${G(T.wallRim,4)}"/>${extra}</svg>`;
+ const floes=T.snow?[[112,20,5],[150,14,4],[282,16,4],[0,18,5]].map(([x,w,h])=>`<svg class="L" style="left:${x}px;top:${SKY-h-3}px;overflow:visible" width="${w+8}" height="14"><path d="M0 ${h+4}L3 4L${w*.5} 2L${w} 5L${w+6} ${h+4}Q${w/2} ${h+8} 0 ${h+4}Z" fill="#eafcff" stroke="#fff" stroke-width="1" style="${G('#bff6ff',4)}"/></svg>`).join(''):'';
+ const vent=T.hot?`<div class="L glow" style="left:120px;top:${SKY+378}px;width:120px;height:80px;background:#ff5a2a;opacity:.3"></div>`:'';
+ const s=T.sky,w=T.sea;
+ return `<div class="box" style="width:${W}px;height:${H}px;background:${w[5]}">
+ <div class="L" style="left:0;top:0;width:${W}px;height:${SKY}px;background:linear-gradient(${s[0]} 0,${s[1]} 45%,${s[2]} 88%,${s[3]} 100%)"></div>
+ <div class="L" style="left:0;top:${S}px;width:${W}px;height:${SF}px">${sky(k)}</div>
+ <div class="L" style="left:0;top:${SKY}px;width:${W}px;height:${H-SKY}px;background:linear-gradient(${w[0]} 0,${w[1]} 46px,${w[2]} 130px,${w[3]} 240px,${w[4]} 360px,${w[5]} 540px)"></div>
+ ${caust}<div class="L" style="left:0;right:0;top:${SKY}px;height:26px;background:linear-gradient(${T.wave}aa,transparent)"></div>
+ ${shafts}${pl}${vent}${walls}
+ <svg class="L" style="left:0;top:${SKY-12}px;overflow:visible" width="390" height="30">
+  <path d="M-10 12q12-7 24 0t24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0V30H-10Z" fill="${T.wave}" opacity=".16"/>
+  <path d="M-4 14q10-6 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0" stroke="${T.wave}" stroke-width="2.200" fill="none" style="${G(T.rim,6)}"/>
+  <path d="M6 19q8-4 16 0t16 0M70 20q8-4 16 0M130 19q8-4 16 0t16 0M300 20q8-4 16 0t16 0M350 19q8-4 16 0" stroke="#fff" stroke-width="1.200" fill="none" opacity=".55"/>
+  <path d="M200 13h14M222 16h30M226 21h20M232 26h10" stroke="#ffe9a8" stroke-width="1.600" stroke-linecap="round" opacity=".9" style="${G('#ffb52e',4)}"/></svg>${floes}
+ </div>`}
+// ── маяк: тёмное тело, неоновые линии, объём ──
+function LH(T){const c=T.rim,id='lh'+(++UID);
+ const snow=T.snow,hot=T.hot;
+ let courses='';for(let y=70;y<150;y+=8){const t=(y-62)/88,w=14+t*8;courses+=`<path d="M${100-w} ${y}H${100+w}" stroke="${c}" stroke-width=".5" opacity=".22"/>`}
+ let bal='';for(let x=76;x<=124;x+=6)bal+=`<path d="M${x} 62V52"/>`;
+ return `<svg class="L" style="left:36px;top:3px;overflow:visible" width="200" height="170" viewBox="0 0 200 170">
+ <defs><linearGradient id="${id}t" x1="0" x2="1"><stop offset="0" stop-color="${snow?'#17425c':hot?'#3a1410':'#123062'}"/><stop offset=".45" stop-color="${snow?'#0c2536':hot?'#1c0907':'#0a1a3a'}"/><stop offset="1" stop-color="#03060d"/></linearGradient>
+ <linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${snow?'#14384e':hot?'#2a0e0a':'#0c1f40'}"/><stop offset="1" stop-color="#020409"/></linearGradient>
+ <radialGradient id="${id}l"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#ffe08a"/><stop offset="1" stop-color="#ffb52e" stop-opacity=".2"/></radialGradient></defs>
+ <!-- скала с гранями -->
+ <path d="M-34 166L-18 150L2 146L14 136L40 132L58 138L78 150H126L150 140L176 144L196 154L218 166Z" fill="url(#${id}r)" stroke="${c}" stroke-width="1.6" stroke-linejoin="round" style="${G(c,5)}"/>
+ <path d="M14 136L22 152L2 146M40 132L46 150L22 152M58 138L46 150M150 140L158 156L176 144M158 156L126 150M196 154L180 160" stroke="${c}" stroke-width=".8" fill="none" opacity=".4"/>
+ ${snow?`<path d="M-18 150L2 146L14 136L40 132L58 138L66 143Q40 140 20 146Q4 152 -18 150ZM150 140L176 144L196 154Q176 148 150 146Z" fill="#eafcff" opacity=".9" style="${G('#bff6ff',4)}"/>`:''}
+ ${hot?`<path d="M22 152L30 160L26 166M158 156L166 162" stroke="#ff8a3a" stroke-width="1.6" fill="none" style="${G('#ff4d2a',5)}"/>`:''}
+ <!-- причал -->
+ <path d="M-30 150H14M-26 150V164M-12 150V164M2 150V158" stroke="${c}" stroke-width="1.4" opacity=".75"/>
+ <!-- домик смотрителя -->
+ <path d="M124 150V128H156V150Z" fill="url(#${id}t)" stroke="${c}" stroke-width="1.5" style="${G(c,4)}"/>
+ <path d="M120 129L140 114L160 129Z" fill="#12061a" stroke="#ff5a8a" stroke-width="1.6" stroke-linejoin="round" style="${G('#ff5a8a',4)}"/>
+ ${snow?'<path d="M124 126L140 114L156 126Q140 120 124 126Z" fill="#eafcff" opacity=".9"/>':''}
+ <rect x="150" y="112" width="5" height="10" fill="#071124" stroke="${c}" stroke-width="1"/>
+ <path d="M152 108q3-5 0-9q-3-4 1-8" stroke="#8fa6d0" stroke-width="1.2" fill="none" opacity=".5"/>
+ <rect x="133" y="134" width="9" height="9" rx="1" fill="#ffe9a8" stroke="#ffd56b" stroke-width="1.2" style="${G('#ffb52e',7)}"/><path d="M137.500 134v9M133 138.500h9" stroke="#b0700c" stroke-width=".8"/>
+ <path d="M146 150v-10h6v10" fill="#071124" stroke="#ffd56b" stroke-width="1"/>
+ <!-- башня -->
+ <path d="M86 62H114L122 150H78Z" fill="url(#${id}t)" stroke="${c}" stroke-width="2" stroke-linejoin="round" style="${G(c,6)}"/>
+ <path d="M84.500 78H115.500L117 96H83ZM81 116H119L120.500 134H79.500Z" fill="#ff5a8a" opacity=".16"/>
+ <path d="M84.500 78H115.500M83 96H117M81 116H119M79.500 134H120.500" stroke="#ff5a8a" stroke-width="1.5" style="${G('#ff5a8a',4)}"/>
+ ${courses}
+ <path d="M88.500 64L81 148" stroke="#fff" stroke-width="1" opacity=".28"/>
+ <path d="M108 62H114L122 150H112Z" fill="#000" opacity=".28"/>
+ <!-- окна -->
+ ${[[96,84],[104,104],[95,124]].map(([x,y])=>`<path d="M${x-2.500} ${y+5}v-6a2.500 2.500 0 0 1 5 0v6Z" fill="#ffe9a8" stroke="#ffd56b" stroke-width=".9" style="${G('#ffb52e',5)}"/>`).join('')}
+ <!-- дверь и ступени -->
+ <path d="M94 150v-11a6 6 0 0 1 12 0v11Z" fill="#071124" stroke="#ffd56b" stroke-width="1.4" style="${G('#ffb52e',4)}"/><circle cx="103" cy="143" r=".9" fill="#ffd56b"/>
+ <path d="M90 150h20M88 153h24" stroke="${c}" stroke-width="1.2" opacity=".8"/>
+ <!-- галерея -->
+ <path d="M80 62L86 70M120 62L114 70" stroke="${c}" stroke-width="1.3"/>
+ <path d="M74 62H126" stroke="${c}" stroke-width="2.4" style="${G(c,5)}"/>
+ <g stroke="${c}" stroke-width=".9" opacity=".9">${bal}</g><path d="M75 52H125" stroke="${c}" stroke-width="1.3"/>
+ ${snow?`<path d="M78 62v5M84 62v8M92 62v4M108 62v7M116 62v5M122 62v8" stroke="#eafcff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>`:''}
+ <!-- фонарь -->
+ <rect x="88" y="38" width="24" height="24" fill="#0b1226" stroke="#ffd56b" stroke-width="1.6" style="${G('#ffb52e',9)}"/>
+ <circle cx="100" cy="50" r="9" fill="url(#${id}l)" style="${G('#ffd56b',8)}"/><circle cx="100" cy="50" r="5.500" fill="none" stroke="#fff" stroke-width=".8" opacity=".8"/>
+ <path d="M94 38v24M106 38v24M88 50h24" stroke="#ffd56b" stroke-width=".9" opacity=".75"/>
+ <!-- купол -->
+ <path d="M84 38H116" stroke="${c}" stroke-width="1.6"/>
+ <path d="M85 38Q88 22 100 20Q112 22 115 38Z" fill="#12061a" stroke="#ff5a8a" stroke-width="1.8" stroke-linejoin="round" style="${G('#ff5a8a',5)}"/>
+ <path d="M93 37Q94 25 100 20M107 37Q106 25 100 20" stroke="#ff5a8a" stroke-width=".8" fill="none" opacity=".6"/>
+ ${snow?'<path d="M87 32Q90 22 100 20Q110 22 113 32Q100 24 87 32Z" fill="#eafcff" opacity=".92"/>':''}
+ <path d="M100 20V8" stroke="${c}" stroke-width="1.4"/><circle cx="100" cy="17" r="2" fill="#12061a" stroke="${c}" stroke-width="1"/>
+ <path d="M100 10h9l-3-3M100 10h-5" stroke="${c}" stroke-width="1.1" fill="none"/><circle cx="100" cy="7" r="1.600" fill="#bff"/>
+ </svg>`}
+// ── буй с колоколом ──
+function BUOY(c){
+ return `<svg class="L" style="left:7px;top:5px;overflow:visible" width="76" height="150" viewBox="0 0 76 150">
+ <defs><linearGradient id="bu${++UID}" x1="0" x2="1"><stop offset="0" stop-color="#14365f"/><stop offset="1" stop-color="#040910"/></linearGradient></defs>
+ <path d="M38 6V16" stroke="${c}" stroke-width="1.4"/>
+ <path d="M33 16h10l2 9H31Z" fill="#fff3c4" stroke="#ffd56b" stroke-width="1.3" style="${G('#ffb52e',9)}"/><path d="M30 16h16M38 6l-4 3h8z" stroke="${c}" stroke-width="1.2" fill="#071124"/>
+ <!-- каркас -->
+ <path d="M31 25L20 70M45 25L56 70M38 25V44" stroke="${c}" stroke-width="1.8" stroke-linecap="round" style="${G(c,5)}"/>
+ <path d="M28.500 36H47.500M25.500 50H50.500M22.500 62H53.500" stroke="${c}" stroke-width="1.2" opacity=".85"/>
+ <path d="M28.500 36L50.500 50M47.500 36L25.500 50M25.500 50L53.500 62M50.500 50L22.500 62" stroke="${c}" stroke-width=".8" opacity=".5"/>
+ <!-- колокол -->
+ <path d="M32 58q0-13 6-14q6 1 6 14Z" fill="#3b2606" stroke="#ffd56b" stroke-width="1.3" style="${G('#ffb52e',4)}"/><circle cx="38" cy="60" r="1.800" fill="#ffd56b"/>
+ <!-- поплавок -->
+ <path d="M8 70H68L62 88Q38 96 14 88Z" fill="url(#bu${UID})" stroke="${c}" stroke-width="2" stroke-linejoin="round" style="${G(c,6)}"/>
+ <path d="M10.500 77H65.500" stroke="#ff5a8a" stroke-width="2.4" style="${G('#ff5a8a',4)}"/><path d="M14 73h8M26 73h4" stroke="#fff" stroke-width="1" opacity=".4"/>
+ <circle cx="22" cy="83" r="1.200" fill="${c}"/><circle cx="38" cy="85.500" r="1.200" fill="${c}"/><circle cx="54" cy="83" r="1.200" fill="${c}"/>
+ <!-- цепь -->
+ ${Array.from({length:7},(_,i)=>`<ellipse cx="${38+Math.sin(i*.9)*3}" cy="${98+i*8}" rx="2.400" ry="4" fill="none" stroke="${c}" stroke-width="1.100" opacity="${.7-i*.08}"/>`).join('')}
+ </svg>`}
+
+
+const sprite=(n,c,lit,sz=60,pad=10)=>`<div class="box" style="width:${sz+pad*2}px;height:${sz+pad*2}px"><img src="../../art/sprites/${n}.svg" style="position:absolute;left:${pad}px;top:${pad}px;width:${sz}px;height:${sz}px;object-fit:contain;filter:brightness(${lit?.36:0}) saturate(1.3) drop-shadow(0 0 1.2px ${c}) drop-shadow(0 0 1.2px ${c}) drop-shadow(0 0 ${lit?9:5}px ${c})"></div>`;
+const bossPic=k=>{const c=TH[k].boss,f=BOSS_FADE[k];return `<div class="box" style="width:340px;height:340px"><img src="../../art/sprites/${BOSS[k]}.svg" style="position:absolute;left:20px;top:20px;width:300px;height:300px;object-fit:contain;filter:brightness(0) drop-shadow(0 0 1.5px ${c}) drop-shadow(0 0 1.5px ${c}) drop-shadow(0 0 16px ${c});-webkit-mask-image:linear-gradient(transparent 0,#000 ${f}%);mask-image:linear-gradient(transparent 0,#000 ${f}%)"></div>`};
+const what=location.hash.slice(1);let html='';
+if(/^bg\d$/.test(what))html=bg(+what[2]);
+else if(/^lh\d$/.test(what))html=`<div class="box" style="width:290px;height:176px">${LH(TH[+what[2]])}</div>`;
+else if(/^buoy\d$/.test(what))html=`<div class="box" style="width:90px;height:160px">${BUOY(what[4]=='1'?'#ffd56b':'#7ff5c8')}</div>`;
+else if(what.startsWith('crd_'))html=sprite(what.slice(4),CR[what.slice(4)],0);
+else if(what.startsWith('cr_'))html=sprite(what.slice(3),CR[what.slice(3)],1);
+else if(/^boss\d$/.test(what))html=bossPic(+what[4]);
+document.getElementById('root').innerHTML=html;
+</script></body></html>

@@ -48,6 +48,9 @@ func _run() -> void:
 	await _shot("01f_menu_endless", 0.8)
 	menu._go_home()
 	menu._refresh()
+	if OS.get_environment("MENU_ONLY") == "1":
+		get_tree().quit()
+		return
 	menu._on_settings_pressed()
 	await _shot("01g_settings", 0.8)
 	menu._settings_back.pressed.emit()
