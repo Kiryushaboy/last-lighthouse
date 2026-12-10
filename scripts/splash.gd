@@ -8,7 +8,7 @@ const TITLE_RU := preload("res://art/splash/neon_title.png")
 const TITLE_EN := preload("res://art/splash/neon_title_en.png")
 const BEAM := preload("res://art/menu/beam.png")
 const SIGN := preload("res://shaders/splash_sign.gdshader")
-const MIN_SHOW := 2.05  ## раньше не уходим: заставка кончается вместе со звуком
+const MIN_SHOW := 3.05  ## раньше не уходим: заставка кончается вместе со звуком
 const FADE_OUT := 0.4  ## уход в свет маяка; в конце звука финальный удар, под него открывается меню
 const SFX := preload("res://audio/sfx/splash_1.ogg")  ## рисует tools/make_splash_sfx.py
 const WARM := Color(1.0, 0.95, 0.77)
@@ -74,7 +74,7 @@ func _ready() -> void:
 	_title = _pic(tex, Vector2(740.0, 740.0 * tex.get_height() / tex.get_width()), Vector2(360.0, water + 160.0), null)
 	_sign = ShaderMaterial.new()
 	_sign.shader = SIGN
-	_sign.set_shader_parameter("splits", Vector2(0.33, 0.75) if ru else Vector2(0.41, 0.74))
+	_sign.set_shader_parameter("splits", Vector2(0.37, 1.0) if ru else Vector2(0.445, 1.0))
 	_title.material = _sign
 	_flash = _pic(MenuScene._radial(Color(1.0, 0.92, 0.7, 0.85)), Vector2(400, 400), _lamp, _add)
 	_show(0.0)
@@ -150,9 +150,12 @@ func _show(t: float) -> void:
 	for i in 2:
 		var b := _beams[i]
 		b.scale = Vector2((1.0 if i == 0 else -1.0) * lerpf(0.2, 1.0, ease(lit, 0.4)), 1.0)
-		b.rotation = -0.1 if i == 0 else 0.1
+		b.rotation = (-0.1 if i == 0 else 0.1) + sin(maxf(t - FLASH, 0.0) * 1.1) * 0.12  # луч медленно ходит
 		b.modulate = Color(WARM, 0.55 * lit * breath)
 	var settle := ease(clampf((t - FLASH) / 0.5, 0.0, 1.0), 0.3)
+	# Пока держим название, камера медленно наезжает: картинка не стоит на месте.
+	_stage.pivot_offset = _lamp
+	_stage.scale = Vector2.ONE * (1.0 + 0.05 * smoothstep(FLASH, MIN_SHOW, t))
 	_title.scale = Vector2.ONE * lerpf(1.08, 1.0, settle)
 	_sign.set_shader_parameter("lines", Vector3(lit, lit * (1.0 + 0.4 * (1.0 - settle)), smoothstep(FLASH + 0.2, FLASH + 0.5, t)))
 

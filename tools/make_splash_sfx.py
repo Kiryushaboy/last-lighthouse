@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Звук заставки «Трейлер» (audio/sfx/splash_1.ogg): сердце и скрежет в темноте, на вспышке (1.0 с) брам,
-туманный горн маяка и хор с ударом, на уходе в свет нарастание и финальный удар на 2.45 с — под него
+туманный горн маяка и хор с ударом, на уходе в свет нарастание и финальный удар на 3.45 с — под него
 открывается меню. Всё синтезировано, без чужих сэмплов. Запуск из корня проекта: python3 tools/make_splash_sfx.py
-(нужны numpy и ffmpeg). Тайминг совпадает с scripts/splash.gd: вспышка 1.0, MIN_SHOW 2.05, FADE_OUT 0.4.
+(нужны numpy и ffmpeg). Тайминг совпадает с scripts/splash.gd: вспышка 1.0, MIN_SHOW 3.05, FADE_OUT 0.4.
 """
 import numpy as np, wave
 
@@ -164,10 +164,10 @@ def master(buf, name, size=3.5, mix=0.35):
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
     print(name)
 
-# Звук заставки v3: длина ровно под анимацию. 0–1.0 нарастание, 1.0 удар, 2.05–2.45 уход в свет, 2.45 финальный удар.
-DUR = 3.1
+# Звук заставки v3: длина ровно под анимацию. 0–1.0 нарастание, 1.0 удар, 3.05–3.45 уход в свет, 3.45 финальный удар.
+DUR = 4.1
 N = int(SR * DUR); T = np.arange(N) / SR
-END = 2.45
+END = 3.45
 D = 38
 def master(buf, name, size=2.0, mix=0.28):
     buf = reverb(buf, size, mix)
@@ -199,11 +199,11 @@ put(b, 0.15, stereo(scrape(0.85) * 0.05, 17))
 heartbeat([0.02, 0.24, 0.55, 0.75], b, 0.22)
 ticks(b, 0.05)
 put(b, FLASH - 0.6, stereo(swell(0.62, 120, 7000, 3.2) * 0.22, 7))
-put(b, FLASH, cut_after(braam([D - 12, D, D + 7, D + 12], 1.4) * 0.6, END - FLASH))
-put(b, FLASH - 0.02, cut_after(stereo(foghorn(1.25) * 0.55, 6), END - FLASH + 0.02))
-put(b, FLASH, cut_after(choir([D + 12, D + 16, D + 19, D + 24], 1.45, "a", 0.05, 6) * 0.35, END - FLASH, 0.4))
-put(b, FLASH, stereo(impact(1.5) * 0.9, 1))
-put(b, 2.05, stereo(swell(0.4, 200, 9000, 2.2) * 0.3, 9))
+put(b, FLASH, cut_after(braam([D - 12, D, D + 7, D + 12], 2.4) * 0.6, END - FLASH))
+put(b, FLASH - 0.02, cut_after(stereo(foghorn(2.25) * 0.55, 6), END - FLASH + 0.02))
+put(b, FLASH, cut_after(choir([D + 12, D + 16, D + 19, D + 24], 2.45, "a", 0.05, 6) * 0.35, END - FLASH, 0.4))
+put(b, FLASH, stereo(impact(2.5) * 0.9, 1))
+put(b, 3.05, stereo(swell(0.4, 200, 9000, 2.2) * 0.3, 9))
 put(b, END, stereo(impact(0.7) * 0.55, 1))
 put(b, END, cut_after(choir([D + 24, D + 28, D + 31], 0.65, "a", 0.01, 5), 0.6, 0.45) * 0.18)
 import os, subprocess, tempfile
