@@ -312,7 +312,7 @@ func _reward(amount: int, done: bool, claimed: bool) -> Control:
 	num.custom_minimum_size.x = 76
 	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(num)
-	row.add_child(WatchUi.picture(WatchUi.SHELL, 40))
+	row.add_child(ShellMark.after(num))
 	return row
 
 

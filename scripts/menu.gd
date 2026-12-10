@@ -144,7 +144,7 @@ func _build() -> void:
 	var purse_row := purse.get_meta("row") as HBoxContainer
 	_shells = _chip_label()
 	purse_row.add_child(_shells)
-	purse_row.add_child(_picture(SHELL, 54))
+	purse_row.add_child(ShellMark.after(_shells))
 	purse_row.add_child(_plus())
 	top.add_child(purse)
 	var gap := Control.new()

@@ -450,11 +450,10 @@ class PerkMedal extends Button:
 			var text := str(cost)
 			var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 			# Ракушка ростом с цифру и вплотную к числу, пара стоит по центру медальона.
-			var side := 40.0
-			var x := c.x - (w + 8.0 + side * (1.0 - 2.0 * WatchUi.SHELL_PAD)) / 2.0
+			var x := c.x - (w + 6.0 + ShellMark.width_for(font, 26)) / 2.0
 			draw_string(font, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26,
 					Color.WHITE if can else Color(0.44, 0.51, 0.66))
-			draw_texture_rect(WatchUi.SHELL, WatchUi.shell_rect(Vector2(x + w, y - 9.0), side, 8.0), false,
+			draw_texture_rect(WatchUi.SHELL, ShellMark.rect_at(x + w + 6.0, y, font, 26), false,
 					Color(1, 1, 1, 1.0 if can else 0.45))
 		if best:
 			var bw := font.get_string_size(best_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 22.0

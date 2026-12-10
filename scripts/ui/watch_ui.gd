@@ -94,26 +94,16 @@ static func set_cta(b: Button, title: String, sub := "", on := true, shell := fa
 	if shell:
 		var w := TITLE_FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		# Число и ракушка читаются одним словом: ракушка ростом с цифру, вплотную к ней.
-		var side := 64.0 * fs / 44.0
-		var place := shell_rect(Vector2(305.0 + w / 2.0, t.position.y + t.size.y / 2.0 + 1.0), side, 12.0)
-		var shift := (place.position.x + side * (1.0 - SHELL_PAD) - (305.0 + w / 2.0)) / 2.0
+		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var gap := fs * 0.2
+		var shift := (gap + ShellMark.width_for(TITLE_FONT, fs)) / 2.0
+		var place := ShellMark.rect_at(305.0 + w / 2.0 + gap - shift, t.position.y + ShellMark.baseline_in(t), TITLE_FONT, fs)
 		t.position.x = -shift
 		icon.size = place.size
-		icon.position = place.position - Vector2(shift, 0)
+		icon.position = place.position
 		icon.modulate.a = 1.0 if on else 0.6
 	(b.get_meta("pic") as TextureRect).texture = PLAY if on else PLAY_OFF
 	b.disabled = not on
-
-
-## У картинки ракушки прозрачные поля: видимая часть занимает середину. Чтобы ракушка стояла
-## вплотную к числу и на одной высоте с цифрами, место считаем по видимой части.
-const SHELL_PAD := 0.18      ## доля поля слева и справа
-const SHELL_CENTER := 0.52   ## где по высоте середина видимой ракушки
-
-## Прямоугольник ракушки со стороной side: видимый край в gap пикселях правее точки at,
-## середина по высоте на at.y.
-static func shell_rect(at: Vector2, side: float, gap: float) -> Rect2:
-	return Rect2(at.x + gap - side * SHELL_PAD, at.y - side * SHELL_CENTER, side, side)
 
 
 ## Заголовок экрана шрифтом названия.
@@ -281,7 +271,7 @@ static func shell_chip() -> PanelContainer:
 	st.set_border_width_all(3)
 	st.set_corner_radius_all(37)
 	st.content_margin_left = 24
-	st.content_margin_right = 14
+	st.content_margin_right = 22
 	st.shadow_color = Color(CYAN, 0.16)
 	st.shadow_size = 12
 	st.anti_aliasing_size = 1.5
@@ -289,14 +279,14 @@ static func shell_chip() -> PanelContainer:
 	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	chip.custom_minimum_size.y = 74
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 8)
 	chip.add_child(row)
 	# Везде в игре: сначала сумма, затем ракушка.
 	var l := Label.new()
 	l.add_theme_font_size_override("font_size", 32)
 	l.add_theme_constant_override("outline_size", 0)
 	row.add_child(l)
-	row.add_child(picture(SHELL, 48))
+	row.add_child(ShellMark.after(l))
 	chip.set_meta("label", l)
 	return chip
 
