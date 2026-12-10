@@ -1885,8 +1885,5 @@ msgstr "reward for an ad"
 msgid "Выйти из игры?"
 msgstr "Quit the game?"
 
-msgid "Маяк будет ждать вашей вахты."
-msgstr "The lighthouse will wait for your watch."
-
 msgid "Остаться"
 msgstr "Stay"
