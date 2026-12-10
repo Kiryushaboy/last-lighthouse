@@ -169,66 +169,27 @@ func _place_props() -> void:
 	obstacles.append({"p": _wreck, "r": 36.0})
 	# Лодка у причала стоит в воде: герою туда не попасть, но мобы её обплывают.
 	obstacles.append({"p": _boat_pos(), "r": 34.0})
-	# Камни — природные гряды и глыбы с россыпью мелких, а не одиночки по всему острову.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
-	var kinds := ["ridge", "ridge", "cluster", "cluster", "cluster", "pair", "cluster"]
 	var tries := 0
-	var made := 0
-	while made < kinds.size() and tries < 4000:
+	while _rocks.size() < 11 and tries < 3000:
 		tries += 1
-		var group := _formation(kinds[made], rng)
-		var ok := true
-		for g in group:
-			if not _free_spot(g.p, g.r):
-				ok = false
-				break
-		if not ok:
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(20.0, 40.0)
+		var dist := rng.randf_range(LIGHTHOUSE_R + 90.0, coast(a) - 50.0 - r)
+		var p := Vector2(cos(a), sin(a)) * dist
+		if not _free_spot(p, r):
 			continue
-		for g in group:
-			g["v"] = rng.randi() % 6
-			_rocks.append(g)
-		for g in group:
-			obstacles.append({"p": g.p, "r": (g.r as float) * 0.88})
-		made += 1
+		var pts := PackedVector2Array()
+		for k in 9:
+			pts.append(Vector2.RIGHT.rotated(TAU * k / 9.0 + rng.randf() * 0.3) * r * rng.randf_range(0.82, 1.15))
+		_rocks.append({"p": p, "r": r, "pts": pts})
+		obstacles.append({"p": p, "r": r})
 	rng.seed = 5
 	for i in 330:
 		var a := rng.randf() * TAU
 		var dist := sqrt(rng.randf()) * (coast(a) - 30.0)
 		_bits.append([Vector2(cos(a), sin(a)) * dist, rng.randf(), rng.randf(), rng.randf() * TAU])
-
-
-## Гряда: 4–5 глыб внахлёст по дуге (сплошная стена); глыба: большая и 2–3 мелких у подножия; пара — две средних.
-func _formation(kind: String, rng: RandomNumberGenerator) -> Array:
-	var a := rng.randf() * TAU
-	var dist := rng.randf_range(LIGHTHOUSE_R + 130.0, coast(a) - 110.0)
-	var c := Vector2.RIGHT.rotated(a) * dist
-	var out := []
-	match kind:
-		"ridge":
-			var ang := rng.randf() * TAU
-			var bend := rng.randf_range(-0.35, 0.35)
-			var p := c
-			for i in rng.randi_range(4, 5):
-				var r := rng.randf_range(24.0, 38.0)
-				out.append({"p": p, "r": r})
-				ang += bend
-				p += Vector2.RIGHT.rotated(ang) * r * 1.35
-		"cluster":
-			var big := rng.randf_range(36.0, 46.0)
-			out.append({"p": c, "r": big})
-			var side := rng.randf() * TAU
-			for i in rng.randi_range(2, 3):
-				var r := rng.randf_range(11.0, 19.0)
-				var d := side + (i - 1) * 0.75
-				out.append({"p": c + Vector2.RIGHT.rotated(d) * (big + r * 0.6), "r": r})
-		_:
-			var r1 := rng.randf_range(26.0, 32.0)
-			var r2 := rng.randf_range(20.0, 28.0)
-			var d := Vector2.RIGHT.rotated(rng.randf() * TAU)
-			out.append({"p": c, "r": r1})
-			out.append({"p": c + d * (r1 + r2) * 0.8, "r": r2})
-	return out
 
 
 func _boat_pos() -> Vector2:
@@ -237,8 +198,6 @@ func _boat_pos() -> Vector2:
 
 ## Место для камня свободно: не на тропе к причалу, не у старта героя, проход до соседей не меньше 80.
 func _free_spot(p: Vector2, r: float) -> bool:
-	if p.length() > coast(p.angle()) - r - 45.0:
-		return false
 	if p.distance_to(START) < r + 80.0:
 		return false
 	var dir := pier_dir()
@@ -370,7 +329,6 @@ func _draw_ground() -> void:
 			c.draw_arc(Vector2.ZERO, 13.0, 0, TAU, 24, Color(rim, 0.5), 1.5, true)
 			c.draw_arc(Vector2(-2, -2), 7.0, 3.6, 4.8, 8, Color(1, 1, 1, 0.5), 1.5, true)
 			c.draw_set_transform(Vector2.ZERO)
-	_draw_bases(c)
 	# Тропинка из плит к причалу: объёмные плиты (art/props/tile).
 	var dir := pier_dir()
 	for i in int((pier_start() - 78.0) / 23.0):
@@ -495,56 +453,5 @@ func _draw_props() -> void:
 	_prop(c, "wreck", _wreck, _wreck.angle() + 0.25, 1.0, rim.lerp(GOLD, 0.4))
 	for i in _rocks.size():
 		var rk: Dictionary = _rocks[i]
-		_prop(c, "rock%d" % rk.v, rk.p, (rk.p as Vector2).angle() + (rk.v - 2.5) * 0.15, rk.r / 40.0, rim)
-	c.draw_set_transform(Vector2.ZERO)
-
-
-## Предметы врастают в землю: тёмная тень у основания, осыпь мелких камней и трава у камней,
-## песчаный нанос и доски у разбитой лодки, моток верёвки у ящиков, каменный цоколь у домика.
-func _draw_bases(c: CanvasItem) -> void:
-	var rim: Color = theme.rim
-	var top: Color = theme.island_top
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
-	for rk in _rocks:
-		var p: Vector2 = rk.p
-		var r: float = rk.r
-		c.draw_texture_rect(GLOW, Rect2(p - Vector2(r, r) * 1.7, Vector2(r, r) * 3.4), false, Color(0, 0, 0, 0.55))
-		for k in int(3 + r / 8.0):
-			var q := p + Vector2.RIGHT.rotated(rng.randf() * TAU) * r * rng.randf_range(1.0, 1.6)
-			var pr := rng.randf_range(1.8, 4.5)
-			c.draw_circle(q + Vector2(1, 1.5), pr, Color(0, 0, 0, 0.35))
-			c.draw_circle(q, pr, (theme.rock as Color).lerp(top, 0.3))
-			c.draw_circle(q - Vector2(pr, pr) * 0.3, pr * 0.45, Color((theme.rock as Color).lightened(0.25), 0.7))
-		for k in 3:
-			var q := p + Vector2.RIGHT.rotated(rng.randf() * TAU) * r * rng.randf_range(0.95, 1.15)
-			for j in 3:
-				c.draw_line(q, q + Vector2.UP.rotated((j - 1) * 0.55) * rng.randf_range(6.0, 10.0), Color(rim, 0.55), 1.6, true)
-	# Разбитая лодка: светлый песчаный нанос и раскиданные доски.
-	var sand := top.lerp(Color(0.75, 0.65, 0.5), 0.25)
-	c.draw_set_transform(_wreck, _wreck.angle(), Vector2(1.5, 1.0))
-	c.draw_circle(Vector2.ZERO, 44.0, Color(sand, 0.5))
-	c.draw_circle(Vector2(-8, 0), 32.0, Color(sand.lightened(0.08), 0.4))
-	c.draw_set_transform(Vector2.ZERO)
-	for k in 4:
-		var q := _wreck + Vector2.RIGHT.rotated(_wreck.angle() + PI + rng.randf_range(-1.3, 1.3)) * rng.randf_range(50.0, 80.0)
-		c.draw_set_transform(q, rng.randf() * TAU)
-		c.draw_rect(Rect2(-12, -2.5, 24, 5), Color(0, 0, 0, 0.35))
-		c.draw_rect(Rect2(-13, -3.5, 24, 5), _body.lightened(0.12))
-		c.draw_line(Vector2(-13, -3.5), Vector2(11, -3.5), Color(GOLD, 0.35), 1.0)
-	c.draw_set_transform(Vector2.ZERO)
-	# Ящики: тень, моток верёвки и сеть.
-	c.draw_texture_rect(GLOW, Rect2(_crates - Vector2(60, 60), Vector2(120, 120)), false, Color(0, 0, 0, 0.5))
-	var coil := _crates + Vector2(-46, 26).rotated(_crates.angle())
-	for k in 4:
-		c.draw_arc(coil, 5.0 + k * 2.2, 0, TAU, 20, Color(GOLD.darkened(0.3), 0.75), 1.6, true)
-	c.draw_polyline(PackedVector2Array([coil + Vector2(13, 0), coil + Vector2(24, 8), coil + Vector2(30, 4)]), Color(GOLD.darkened(0.3), 0.75), 1.6, true)
-	# Домик: тень и каменный цоколь по периметру.
-	c.draw_texture_rect(GLOW, Rect2(HUT - Vector2(75, 75), Vector2(150, 150)), false, Color(0, 0, 0, 0.55))
-	c.draw_set_transform(HUT, HUT.angle())
-	for i in 14:
-		var t := i / 14.0
-		var q := Rect2(-42, -32, 84, 64)
-		var pt := Vector2(lerpf(q.position.x, q.end.x, t), q.position.y) if i % 2 == 0 else Vector2(lerpf(q.position.x, q.end.x, t), q.end.y)
-		c.draw_circle(pt, 4.0, (theme.rock as Color).lerp(top, 0.2))
+		_prop(c, "rock%d" % (i % 4), rk.p, (rk.p as Vector2).angle(), rk.r / 40.0, rim)
 	c.draw_set_transform(Vector2.ZERO)
