@@ -1852,3 +1852,25 @@ msgstr "Upgrade for %d"
 
 msgid "Сундуки"
 msgstr "Chests"
+
+# Главный экран «Бездна под маяком» (scripts/menu.gd, scripts/ui/depth_path.gd)
+msgid "%d м"
+msgstr "%d m"
+
+msgid "Пройдена"
+msgstr "Cleared"
+
+msgid "Закрыта"
+msgstr "Locked"
+
+msgid "Выбрана"
+msgstr "Selected"
+
+msgid "ждёт на дне"
+msgstr "waits at the bottom"
+
+msgid "Ночь %d · свет дойдёт до %d м"
+msgstr "Night %d · light will reach %d m"
+
+msgid "Задания %d/%d"
+msgstr "Quests %d/%d"
