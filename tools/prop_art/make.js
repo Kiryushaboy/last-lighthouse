@@ -12,28 +12,46 @@ const grey=v=>{const c=Math.round(Math.max(0,Math.min(1,v))*255);return `rgb(${c
 const pts=a=>a.map(p=>f(p[0])+','+f(p[1])).join(' ');
 const DEFS=`<defs>
 <filter id="bl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
+<filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter><filter id="relief" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+ <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="h0"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".9 .08" numOctaves="2" seed="4" result="n"/>
+ <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .08 0" result="na"/>
+ <feComposite in="h0" in2="na" operator="arithmetic" k2="1" k3="1" result="h"/>
+ <feDiffuseLighting in="h" surfaceScale="9" diffuseConstant="1.15" lighting-color="#fff" result="dl"><feDistantLight azimuth="200" elevation="40"/></feDiffuseLighting>
+ <feSpecularLighting in="h" surfaceScale="9" specularConstant=".35" specularExponent="16" lighting-color="#fff" result="sl"><feDistantLight azimuth="200" elevation="45"/></feSpecularLighting>
+ <feComposite in="SourceGraphic" in2="dl" operator="arithmetic" k1="1.25" result="m"/>
+ <feComposite in="m" in2="sl" operator="arithmetic" k2="1" k3=".7" result="m2"/>
+ <feComposite in="m2" in2="SourceAlpha" operator="in"/></filter>
+<filter id="edge" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
 <radialGradient id="cyl" cx=".3" cy=".4" r=".8"><stop offset="0" stop-color="#d8d8d8"/><stop offset=".55" stop-color="#7a7a7a"/><stop offset="1" stop-color="#262626"/></radialGradient>
 <radialGradient id="hole" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#2a2a2a"/></radialGradient>
 <linearGradient id="slopeL" x1="0" x2="1"><stop offset="0" stop-color="#e0e0e0"/><stop offset="1" stop-color="#9a9a9a"/></linearGradient>
 <linearGradient id="slopeR" x1="0" x2="1"><stop offset="0" stop-color="#4a4a4a"/><stop offset="1" stop-color="#262626"/></linearGradient>
 </defs>`;
-// Камень: контур, плато сдвинуто к свету, грани светлее или темнее по своей нормали.
-function rock(seed){const r=rng(seed),R=40,N=9,o=[],t=[];
- for(let i=0;i<N;i++){const a=Math.PI*2*i/N+r()*0.35,k=R*(0.82+r()*0.3);o.push([Math.cos(a)*k,Math.sin(a)*k]);}
- const cx=-R*0.24,cy=-R*0.1,s=0.46+r()*0.08;
- for(const p of o)t.push([cx+p[0]*s+(r()-.5)*4,cy+p[1]*s+(r()-.5)*4]);
- let b=`<polygon points="${pts(o)}" fill="#141414" transform="translate(2,3)" filter="url(#soft)" opacity=".8"/>`,n='';
- for(let i=0;i<N;i++){const j=(i+1)%N,mx=(o[i][0]+o[j][0])/2,my=(o[i][1]+o[j][1])/2,l=Math.hypot(mx,my);
-  const v=0.16+0.84*Math.pow(lit(mx/l,my/l),0.8);
-  b+=`<polygon points="${pts([o[i],o[j],t[j],t[i]])}" fill="${grey(v)}" stroke="${grey(v*0.8)}" stroke-width=".4"/>`;}
- b+=`<polygon points="${pts(t)}" fill="${grey(0.78)}"/>`;
- // трещины и блики на плато, светлые рёбра со стороны света
- b+=`<polyline points="${pts([t[1],[cx+(r()-.5)*8,cy+(r()-.5)*8],t[5]])}" fill="none" stroke="${grey(.42)}" stroke-width="1"/>`;
- for(let i=0;i<N;i++){const lx=lit(o[i][0]/R,o[i][1]/R);if(lx>0.35)b+=`<line x1="${f(o[i][0])}" y1="${f(o[i][1])}" x2="${f(t[i][0])}" y2="${f(t[i][1])}" stroke="${grey(.95)}" stroke-width="1" opacity=".7"/>`;}
- n+=`<polygon points="${pts(o)}" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>`;
- n+=`<polygon points="${pts(t)}" fill="none" stroke="#fff" stroke-width="1" opacity=".6"/>`;
- for(const i of [0,3,6])n+=`<line x1="${f(o[i][0])}" y1="${f(o[i][1])}" x2="${f(t[i][0])}" y2="${f(t[i][1])}" stroke="#fff" stroke-width=".9" opacity=".55"/>`;
+// Камень — природная глыба: гладкий неровный контур, объём от настоящего освещения карты высот
+// (купол из размытой формы + шум), блик, тёмная кромка у земли, трещины. Неон — светящиеся жилы в трещинах.
+function blob(r,R,n,irr){const p=[];for(let i=0;i<n;i++){const a=Math.PI*2*i/n+(r()-.5)*.4,k=R*(1-irr/2+r()*irr);p.push([Math.cos(a)*k,Math.sin(a)*k*0.9]);}
+ let d=`M${f(p[0][0])},${f(p[0][1])}`;for(let i=0;i<n;i++){const p0=p[(i-1+n)%n],p1=p[i],p2=p[(i+1)%n],p3=p[(i+2)%n];
+  d+=` C${f(p1[0]+(p2[0]-p0[0])/6)},${f(p1[1]+(p2[1]-p0[1])/6)} ${f(p2[0]-(p3[0]-p1[0])/6)},${f(p2[1]-(p3[1]-p1[1])/6)} ${f(p2[0])},${f(p2[1])}`;}return d+'Z';}
+function rock(seed){const r=rng(seed),R=40,d=blob(r,R,9,0.35);
+ const filt=`<filter id="L${seed}" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+ <feGaussianBlur in="SourceAlpha" stdDeviation="${f(R*0.55)}" result="dome"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="4" seed="${seed}" result="n"/>
+ <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .13 0" result="na0"/><feGaussianBlur in="na0" stdDeviation=".9" result="na"/>
+ <feComposite in="dome" in2="na" operator="arithmetic" k2="1" k3="1" result="h"/>
+ <feDiffuseLighting in="h" surfaceScale="${f(R*1.4)}" diffuseConstant="1.05" lighting-color="#fff" result="dl"><feDistantLight azimuth="200" elevation="38"/></feDiffuseLighting>
+ <feSpecularLighting in="h" surfaceScale="${f(R*1.4)}" specularConstant=".5" specularExponent="18" lighting-color="#fff" result="sl"><feDistantLight azimuth="200" elevation="45"/></feSpecularLighting>
+ <feComposite in="dl" in2="sl" operator="arithmetic" k2=".8" k3=".8" k4=".1" result="lit"/>
+ <feComposite in="lit" in2="SourceAlpha" operator="in"/></filter>`;
+ const cr=[];for(let k=0;k<2;k++){let x=(r()-.5)*R*.6,y=(r()-.5)*R*.6,a=r()*6.28,c=`M${f(x)},${f(y)}`;for(let i=0;i<4;i++){a+=(r()-.5)*1.2;x+=Math.cos(a)*R*.2;y+=Math.sin(a)*R*.2;c+=` L${f(x)},${f(y)}`;}cr.push(c);}
+ let b=`<defs>${filt}<clipPath id="c${seed}"><path d="${d}"/></clipPath></defs>`;
+ b+=`<path d="${d}" fill="#000" opacity=".7" transform="translate(3,4) scale(1.04)" filter="url(#soft)"/>`;
+ b+=`<path d="${d}" fill="#fff" filter="url(#L${seed})"/>`;
+ b+=`<g clip-path="url(#c${seed})"><path d="${d}" fill="none" stroke="#000" stroke-width="${f(R*0.22)}" opacity=".5" filter="url(#edge)"/>`;
+ for(const c of cr)b+=`<path d="${c}" stroke="#000" stroke-width="2" fill="none" opacity=".55" stroke-linecap="round"/>`;
+ b+='</g>';
+ let n=`<g clip-path="url(#c${seed})">`;for(const c of cr)n+=`<path d="${c}" stroke="#fff" stroke-width="1" fill="none" stroke-linecap="round"/>`;
+ n+=`<path d="${d}" fill="none" stroke="#fff" stroke-width="1.6" opacity=".45" stroke-dasharray="${f(R*0.9)} ${f(R*2.2)}" stroke-dashoffset="${f(R*(1+r()))}"/></g>`;
  return {w:110,h:110,b,n};}
 // Ящик сверху: крышка и четыре скоса (фаска), доски, железные уголки.
 function crate(x,y,s,rot){const h=s/2,e=s*0.16;
@@ -97,11 +115,13 @@ function tile(){const q=[[-9,-12],[9,-12],[9,12],[-9,12]],i=[[-6,-9],[6,-9],[6,9
  for(let k=0;k<4;k++){const j=(k+1)%4;b+=`<polygon points="${pts([q[k],q[j],i[j],i[k]])}" fill="${grey(0.25+0.6*lit(...nn[k]))}"/>`;}
  b+=`<polygon points="${pts(i)}" fill="${grey(.6)}"/><polyline points="-6,2 -1,4 2,9" fill="none" stroke="${grey(.35)}" stroke-width=".7"/>`;
  return {w:26,h:32,b,n:`<polygon points="${pts(q)}" fill="none" stroke="#fff" stroke-width="1.1"/>`};}
-const PROPS={rock0:rock(11),rock1:rock(23),rock2:rock(37),rock3:rock(58),crates:crates(),boat:boat(false),wreck:boat(true),hut:hut(),pier:pier(),tile:tile()};
+const PROPS={rock0:rock(11),rock1:rock(23),rock2:rock(37),rock3:rock(58),rock4:rock(71),rock5:rock(94),crates:crates(),boat:boat(false),wreck:boat(true),hut:hut(),pier:pier(),tile:tile()};
 (async()=>{const br=await chromium.launch();const out=path.join(__dirname,'..','..','art','props');fs.mkdirSync(out,{recursive:true});
  const p=await br.newPage({deviceScaleFactor:PX});
  for(const [id,o] of Object.entries(PROPS)){const ox=o.ox!=null?o.ox:o.w/2;
-  for(const [k,body] of [['b',o.b],['n',`<g filter="url(#bl)">${o.n}</g>`]]){
+  const rel=!id.startsWith('rock');
+  const bb=rel?`<g filter="url(#relief)">${o.b}</g>`:o.b, nn=rel?`<g opacity=".7">${o.n}</g>`:o.n;
+  for(const [k,body] of [['b',bb],['n',`<g filter="url(#bl)">${nn}</g>`]]){
    await p.setViewportSize({width:o.w,height:o.h});
    await p.setContent(`<html><body style="margin:0;background:transparent"><svg xmlns="http://www.w3.org/2000/svg" width="${o.w}" height="${o.h}" viewBox="${-ox} ${-o.h/2} ${o.w} ${o.h}">${DEFS}${body}</svg></body></html>`);
    await (await p.$('svg')).screenshot({path:path.join(out,`${id}_${k}.png`),omitBackground:true});}
