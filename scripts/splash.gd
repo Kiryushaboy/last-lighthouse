@@ -8,8 +8,9 @@ const TITLE_RU := preload("res://art/splash/neon_title.png")
 const TITLE_EN := preload("res://art/splash/neon_title_en.png")
 const BEAM := preload("res://art/menu/beam.png")
 const SIGN := preload("res://shaders/splash_sign.gdshader")
-const MIN_SHOW := 1.7  ## раньше не уходим, даже если меню уже загрузилось
-const FADE_OUT := 0.35
+const MIN_SHOW := 2.05  ## раньше не уходим: заставка кончается вместе со звуком
+const FADE_OUT := 0.4  ## уход в свет маяка; в конце звука финальный удар, под него открывается меню
+const SFX := preload("res://audio/sfx/splash_1.ogg")  ## рисует tools/make_splash_sfx.py
 const WARM := Color(1.0, 0.95, 0.77)
 
 var _stage: Control  ## всё, что на экране: при переходе остаётся поверх меню и гаснет
@@ -75,6 +76,18 @@ func _ready() -> void:
 	_title.material = _sign
 	_flash = _pic(MenuScene._radial(Color(1.0, 0.92, 0.7, 0.85)), Vector2(400, 400), _lamp, _add)
 	_show(0.0)
+	_play_sound()
+
+
+## Звук заставки живёт в корне дерева: доигрывает хвост уже над меню.
+func _play_sound() -> void:
+	if not Settings.sound_on:
+		return
+	var p := AudioStreamPlayer.new()
+	p.stream = SFX
+	p.finished.connect(p.queue_free)
+	get_tree().root.add_child.call_deferred(p)
+	p.play.call_deferred()
 
 
 func _pic(tex: Texture2D, box: Vector2, centre: Vector2, mat: Material) -> TextureRect:
@@ -163,8 +176,15 @@ func _go() -> void:
 	tree.root.add_child(layer)
 	_stage.reparent(layer)
 	var tw := layer.create_tween()
-	tw.tween_property(_stage, "modulate:a", 0.0, FADE_OUT).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(layer.queue_free)
+	# Камера влетает в свет лампы, и сквозь него открывается меню.
+	_stage.pivot_offset = _lamp
+	_flash.visible = true
+	tw.set_parallel()
+	tw.tween_property(_stage, "scale", Vector2.ONE * 1.6, FADE_OUT).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(_flash, "scale", Vector2.ONE * 6.0, FADE_OUT).from(Vector2.ONE * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(_flash, "modulate:a", 1.0, FADE_OUT * 0.7).from(0.0)
+	tw.tween_property(_stage, "modulate:a", 0.0, FADE_OUT * 0.45).set_delay(FADE_OUT * 0.55).set_trans(Tween.TRANS_SINE)
+	tw.chain().tween_callback(layer.queue_free)
 	tree.change_scene_to_packed(ResourceLoader.load_threaded_get(NEXT_SCENE) as PackedScene)
 
 
