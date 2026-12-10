@@ -838,7 +838,7 @@ func _fill_page(scene: AbyssScene, path: DepthPath, page: int, selected: int, an
 		light = scene.depth_of(reach)
 	scene.set_light(light, animate)
 	var local := selected - ch * Nights.NIGHTS_PER_CHAPTER
-	scene.keep_clear(scene.depth_of(local) if not endless and not tutorial else -9999.0)
+	scene.keep_clear(-9999.0)
 
 	if not endless and not tutorial:
 		var got := SaveData.stars_of(selected)
@@ -934,7 +934,7 @@ func _refresh(snap := false) -> void:
 		_play_sub.text = tr("Сколько продержитесь?")
 	elif got == 0:
 		_play_text.text = (tr("В бой") if _selected == boss_night else tr("Играть")).to_upper()
-		_play_sub.text = tr("Ночь %d · свет дойдёт до %d м") % [_selected + 1, (local + 1) * 10]
+		_play_sub.text = tr(Nights.get_night(_selected).title)
 	else:
 		_play_text.text = tr("Переиграть").to_upper()
 		_play_sub.text = (tr("Ночь %d · забрать все звёзды") if got < 3 else tr("Ночь %d · все звёзды собраны")) % (_selected + 1)
@@ -945,7 +945,7 @@ func _refresh(snap := false) -> void:
 func _refresh_today() -> void:
 	var on := SaveData.tutorial_done
 	_buoy.visible = on
-	_buoy_label.visible = on
+	_buoy_label.visible = false  # буй говорит сам за себя: красная точка зовёт, когда есть что забрать
 	_chest.visible = on
 	_streak_chip.visible = on
 	if not on:

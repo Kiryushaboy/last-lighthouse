@@ -51,6 +51,14 @@ func _run() -> void:
 	Daily.claim_streak()
 	_menu = load("res://scenes/menu.tscn").instantiate()
 	add_child(_menu)
+	# SHOT=<файл.png>: только снимок главного экрана, без листания. PAGE=<номер> — на какой главе.
+	if OS.get_environment("SHOT") != "":
+		if OS.get_environment("PAGE") != "":
+			_menu._turn(int(OS.get_environment("PAGE")), false)
+		await _wait(2.0)
+		get_viewport().get_texture().get_image().save_png(OS.get_environment("SHOT"))
+		get_tree().quit()
+		return
 	await _wait(1.8)
 	# Вниз по главам: короткий взмах пальцем вверх. Сцена сама притормаживает на пласте с названием главы.
 	await _swipe(Vector2(520, 1000), Vector2(505, 620), 0.25)

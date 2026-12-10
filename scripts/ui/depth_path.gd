@@ -119,13 +119,6 @@ func _draw() -> void:
 	while y < _spot(5).y:
 		draw_line(Vector2(x, y), Vector2(x, minf(y + 9.0, _spot(5).y)), Color(DIM, 0.9), 3.0)
 		y += 20.0
-	# Шкала глубины слева.
-	for i in DEPTHS.size():
-		var on := i <= r
-		var c := Color(0.9, 0.95, 1.0, 1.0) if on else Color(0.5, 0.58, 0.74, 0.7)
-		var at := Vector2(15, _spot(i).y)
-		draw_string(_cap_font, at + Vector2(0, 7), metre_text % ((i + 1) * 10), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, c)
-		draw_line(at + Vector2(54, 0), at + Vector2(54 + (26 if on else 14), 0), c, 2.5)
 	for i in DEPTHS.size():
 		_draw_spot(i, t)
 
@@ -166,11 +159,8 @@ func _draw_spot(i: int, t: float) -> void:
 		var ink := Color("2b1600") if done or now else Color(color, 0.95)
 		draw_string(FONT, c + Vector2(-w / 2.0, fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 	var right := c.x + r + 14.0
-	if now and i < DEPTHS.size() - 1:
-		# Подпись выбранной ночи: «вы здесь» и её имя.
-		_shadowed(_cap_font, Vector2(right + 6, c.y - 6), here_text.to_upper(), 19, Color("ffe08a"))
-		_shadowed(_text_font, Vector2(right + 6, c.y + 22), name_text, 23, Color.WHITE)
-	elif done and i < DEPTHS.size() - 1:
+	# Имя ночи написано на кнопке «Играть»: у отметок остаются только звёзды пройденных ночей.
+	if done and i < DEPTHS.size() - 1:
 		var got := SaveData.stars_of(night)
 		var s := 24.0
 		for j in 3:
