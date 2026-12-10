@@ -5,7 +5,7 @@ render_mode blend_add;
 
 uniform vec4 tint : source_color = vec4(0.62, 0.85, 1.0, 1.0);
 uniform vec2 rect_size = vec2(720.0, 2000.0);
-uniform float strength = 0.34;
+uniform float strength = 0.62;
 
 vec2 h2(vec2 p) {
 	return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
@@ -35,12 +35,12 @@ void fragment() {
 	vec2 p = px / vec2(74.0, 40.0);
 	float c1 = 1.0 - smoothstep(0.0, 0.08, web(p, t * 0.8));
 	float c2 = 1.0 - smoothstep(0.0, 0.11, web(p * 0.62 + vec2(3.1, 1.7), t * 0.55 + 2.0));
-	float caust = (c1 * 0.75 + c2 * 0.45) * exp(-px.y / 260.0);
+	float caust = (c1 * 0.75 + c2 * 0.45) * exp(-px.y / 340.0);
 	float sx = px.x + px.y * 0.3;
 	float sh = smoothstep(0.55, 1.0, sin(sx * 0.017 + t * 0.33)) * 0.6
 		+ smoothstep(0.62, 1.0, sin(sx * 0.029 - t * 0.21 + 1.3)) * 0.45
 		+ smoothstep(0.7, 1.0, sin(sx * 0.047 + t * 0.15 + 4.0)) * 0.3;
 	sh *= exp(-px.y / 560.0) * smoothstep(0.0, 30.0, px.y);
-	float a = caust * strength + sh * 0.13;
+	float a = caust * strength + sh * 0.24;
 	COLOR = vec4(tint.rgb * a, a);
 }

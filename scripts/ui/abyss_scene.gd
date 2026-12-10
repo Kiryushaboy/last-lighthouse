@@ -219,7 +219,7 @@ func set_chapter(ch: int, boss_alive: bool) -> void:
 	if _sea:
 		var th: Dictionary = Nights.CHAPTERS[ch].theme
 		var foam: Color = th.foam
-		_sea.set_theme(foam.lerp(Color.WHITE, 0.35), [foam, (th.rim as Color).lerp(Color.WHITE, 0.3), Color("ffd56b")] as Array[Color])
+		_sea.set_colors(foam.lerp(Color.WHITE, 0.35), [foam, (th.rim as Color).lerp(Color.WHITE, 0.3), Color("ffd56b")] as Array[Color])
 	if _bg_tween:
 		_bg_tween.kill()
 	_bg.modulate.a = 1.0

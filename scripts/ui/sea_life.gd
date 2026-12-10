@@ -35,13 +35,13 @@ func _init() -> void:
 		_motes.append([rng.randf_range(0, 720), rng.randf_range(20, 1150), rng.randf_range(1.0, 2.6), rng.randf_range(0, TAU), i % 3])
 	for i in 14:
 		_bubbles.append([rng.randf_range(20, 700), rng.randf_range(0, 1200), rng.randf_range(2.0, 5.0), rng.randf_range(30, 70), rng.randf_range(0, TAU)])
-	for i in 46:
-		_sparks.append([rng.randf(), rng.randf_range(-1.0, 1.0), rng.randf_range(0.18, 0.34), rng.randf_range(1.4, 3.2)])
-	_schools = [[250.0, 1.0, 34.0, 0.0, 0, 1.0, 7], [520.0, -1.0, 26.0, 380.0, 1, 0.85, 5], [820.0, 1.0, 20.0, 160.0, 2, 1.15, 4]]
+	for i in 64:
+		_sparks.append([rng.randf(), rng.randf_range(-1.0, 1.0), rng.randf_range(0.18, 0.34), rng.randf_range(2.0, 4.2)])
+	_schools = [[150.0, 1.0, 42.0, 0.0, 0, 1.4, 7], [400.0, -1.0, 32.0, 520.0, 1, 1.2, 6], [640.0, 1.0, 26.0, 900.0, 2, 1.5, 4]]
 
 
 ## Цвета главы: блики и светляки.
-func set_theme(light_color: Color, colors: Array[Color]) -> void:
+func set_colors(light_color: Color, colors: Array[Color]) -> void:
 	lite = light_color
 	glow = colors
 	_mat.set_shader_parameter("tint", lite)
@@ -115,7 +115,7 @@ func _school(sc: Array, t: float) -> void:
 		var row := i % 3
 		var col := i / 3
 		var off := Vector2(-dir * (col * 34.0 + row * 12.0), (row - 1) * 18.0 + sin(t * 1.5 + i) * 4.0)
-		var p := Vector2(head, sc[0] + sin(t * 0.6 + sc[3]) * 16.0) + off * sc[5]
+		var p: Vector2 = Vector2(head, sc[0] + sin(t * 0.6 + sc[3]) * 16.0) + off * sc[5]
 		_fish(p, dir, 14.0 * sc[5], c, t * 9.0 + i * 1.3)
 
 
@@ -132,8 +132,8 @@ func _fish(p: Vector2, dir: float, s: float, c: Color, wag: float) -> void:
 	draw_colored_polygon(body, Color(0.02, 0.04, 0.1, 0.95))
 	var rim := body.duplicate()
 	rim.append(body[0])
-	draw_polyline(rim, Color(c, 0.18), 6.0, true)
-	draw_polyline(rim, c, 1.6, true)
+	draw_polyline(rim, Color(c, 0.22), 8.0, true)
+	draw_polyline(rim, c, 2.2, true)
 	var tr2 := tail.duplicate()
 	tr2.append(tail[0])
 	draw_polyline(tr2, c, 1.4, true)
