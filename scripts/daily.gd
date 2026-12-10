@@ -78,7 +78,32 @@ func quests() -> Array:
 		s["bonus"] = false
 		s["rerolled"] = false
 		SaveData.save_daily()
+	_upgrade_old(s)
 	return s["quests"]
+
+
+## Задания, выданные до 0.42.0, хранятся без задания за ролик и дожили бы так до полуночи.
+## Третье (трудное) сразу меняем на сегодняшнее задание за ролик; первые два и их ход не трогаем.
+## Если за трудное уже забрали награду, его оставляем: новое появится завтра.
+func _upgrade_old(s: Dictionary) -> void:
+	var list: Array = s["quests"]
+	if list.size() <= AD_TIER or list.any(func(q: Dictionary) -> bool: return q.has("ad")):
+		return
+	var old: Dictionary = list[AD_TIER]
+	if old.claimed:
+		for q: Dictionary in list:
+			q["ad"] = false
+	else:
+		var fresh: Dictionary = _roll(int(s["day"]))[AD_TIER]
+		var used := [list[0].kind, list[1].kind]
+		if fresh.kind in used:
+			var options: Array = POOL[AD_TIER].filter(func(q: Array) -> bool: return not q[0] in used)
+			fresh.kind = options[0][0]
+			fresh.goal = options[0][1]
+		list[AD_TIER] = fresh
+		list[0]["ad"] = false
+		list[1]["ad"] = false
+	SaveData.save_daily()
 
 
 ## Набор заданий дня: по одному из каждой группы, виды не повторяются. У всех игроков в один день одинаковый.
