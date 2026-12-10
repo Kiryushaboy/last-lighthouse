@@ -2,7 +2,7 @@ class_name Heroes
 extends RefCounted
 ## Герои: у каждого своё оружие и характеристики. Открываются за ракушки в меню «Герои».
 ## Все закрытые герои стоят одинаково, а каждая покупка поднимает цену следующего:
-## 1500, 3500, 5500 (с 0.29.0; раньше 1000, 2500, 4000). Порядок выбирает игрок.
+## 1500, 3500, 5500, 7500 (с 0.29.0; раньше 1000, 2500, 4000). Порядок выбирает игрок.
 
 const PRICE_BASE := 1500  ## цена первого купленного героя
 const PRICE_STEP := 2000  ## на столько дорожает каждый следующий
@@ -11,10 +11,12 @@ const LIST := [
 	{"id": "keeper", "sprite": "res://art/sprites/player.svg", "title": "Смотритель", "weapon": "harpoon", "free": true,
 		"desc": "Гарпуны в ближайшего врага. Надёжно и просто.",
 		"hp": 5, "speed": 260.0, "damage": 1, "interval": 0.45, "pierce": 0, "portrait": "keeper",
+		"sheet": "res://art/heroes/keeper_top.png", "orbit": "gulls",
 		"tint": Color(1, 1, 1), "neon": Color(1.0, 0.75, 0.3)},
 	{"id": "mechanic", "sprite": "res://art/sprites/mechanic.svg", "title": "Механик", "weapon": "lightning",
 		"desc": "Молния бьёт мгновенно, но недалеко, и перескакивает ещё на двух врагов рядом, а одинокую цель бьёт дважды.",
 		"hp": 5, "speed": 260.0, "damage": 1, "interval": 0.6, "pierce": 0, "range": 340.0, "portrait": "mechanic",
+		"sheet": "res://art/heroes/mechanic_top.png", "orbit": "nuts",
 		"tint": Color(1, 1, 1), "neon": Color(0.5, 0.8, 1.0)},
 	{"id": "witch", "sprite": "res://art/sprites/witch.svg", "title": "Ведьма", "weapon": "bats",
 		"desc": "Летучие мыши кружат рядом и сами бросаются на врагов поблизости.",
@@ -26,6 +28,12 @@ const LIST := [
 		"hp": 5, "speed": 260.0, "damage": 2, "interval": 1.2, "pierce": 0,
 		"sheet": "res://art/heroes/siren_top.png", "portrait": "siren",
 		"tint": Color(1, 1, 1), "neon": Color(0.4, 0.95, 0.85)},
+	# Фонарщица: бросает фонарь, он разливается пятном света, которое жжёт всех внутри (LanternShot).
+	{"id": "lamp", "sprite": "res://art/heroes/lamp_top.png", "title": "Фонарщица", "weapon": "lantern",
+		"desc": "Бросает фонарь, и он разливается пятном жгучего света: враги горят, пока стоят в нём.",
+		"hp": 5, "speed": 270.0, "damage": 1, "interval": 1.5, "pierce": 0, "range": 400.0,
+		"sheet": "res://art/heroes/lamp_top.png", "portrait": "lamp", "orbit": "flies",
+		"tint": Color(1, 1, 1), "neon": Color(0.71, 1.0, 0.35)},
 	# Близняшки: вторая сестра бежит зеркально по другую сторону маяка и тоже стреляет. Сердца общие.
 	{"id": "twins", "sprite": "res://art/heroes/twin_a_top.png", "title": "Близняшки", "weapon": "harpoon", "twin": true,
 		"weapon_text": "Сигнальные ракеты",
@@ -89,4 +97,5 @@ static func apply(hero: Dictionary, player: Player) -> void:
 	player.texture = load(hero.sprite)
 	player.neon = hero.neon
 	player.twin = hero.get("twin", false)
+	player.orbit = hero.get("orbit", "")
 	player.use_sheet(load(hero.sheet) if hero.has("sheet") else null)

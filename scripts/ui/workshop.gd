@@ -9,7 +9,7 @@ signal tab_requested(id: String)  ## нажата вкладка внизу («�
 
 const SHELL := preload("res://art/sprites/seashell.svg")
 const GLOW := preload("res://art/fx/glow.tres")
-const WEAPON_TEXT := {"harpoon": "Гарпуны", "lightning": "Цепная молния", "aura": "Огненный круг", "bats": "Летучие мыши", "wave": "Песня-волна"}
+const WEAPON_TEXT := {"harpoon": "Гарпуны", "lightning": "Цепная молния", "lantern": "Фонари с жгучим светом", "bats": "Летучие мыши", "wave": "Песня-волна"}
 
 var _tab := "perks"
 var _shells: Label

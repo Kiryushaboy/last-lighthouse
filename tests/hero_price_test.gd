@@ -12,7 +12,7 @@ func _run() -> void:
 	sd.heroes = ["keeper"]
 	var ok := true
 	ok = _check("первый герой", Heroes.price(), 1500) and ok
-	ok = _check("закрыто кроме ведьмы", Heroes.others_locked("witch"), 3) and ok
+	ok = _check("закрыто кроме ведьмы", Heroes.others_locked("witch"), 4) and ok
 	sd.heroes.append("siren")
 	ok = _check("после одной покупки", Heroes.price(), 3500) and ok
 	sd.heroes.append("bosun")  # удалённый герой не в счёт
@@ -20,9 +20,11 @@ func _run() -> void:
 	sd.heroes.erase("bosun")
 	sd.heroes.append("mechanic")
 	ok = _check("после двух покупок", Heroes.price(), 5500) and ok
-	ok = _check("остались ведьма и близняшки", Heroes.others_locked("witch"), 1) and ok
+	ok = _check("остались ведьма, близняшки и фонарщица", Heroes.others_locked("witch"), 2) and ok
 	sd.heroes.append("twins")
 	ok = _check("после трёх покупок", Heroes.price(), 7500) and ok
+	sd.heroes.append("lamp")
+	ok = _check("после четырёх покупок", Heroes.price(), 9500) and ok
 	ok = _check("ведьма последняя", Heroes.others_locked("witch"), 0) and ok
 	print("HERO PRICE ", "OK" if ok else "FAIL")
 	quit(0 if ok else 1)
