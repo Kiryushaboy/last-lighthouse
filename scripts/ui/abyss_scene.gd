@@ -25,6 +25,7 @@ var k := U  ## масштаб маяка, буя и героя
 var kd := 1.0  ## насколько сжата глубина на коротких экранах
 var lamp := Vector2.ZERO
 var light := 0.0  ## до какой глубины (в пикселях от поверхности) дошёл свет
+var snap := false  ## менять главу сразу, без проявления фона (когда страницы листаются)
 
 var _chapter := -1
 var _bg: TextureRect
@@ -41,9 +42,11 @@ var _hero_box: Control
 var _hero: Control
 var _hero_id := ""
 var _dim: TextureRect
+var _dim_tail: ColorRect
 var _boss_shown := true
 var _boss_y := 0.0
 var _light_tween: Tween
+var _bg_tween: Tween
 var _ledge: Node2D
 var _crit: Array = []  ## [картинка в свете, картинка в темноте, узел, глубина центра]
 
@@ -83,6 +86,10 @@ func _init() -> void:
 	_ledge.add_child(rim)
 	add_child(_ledge)
 	_dim = _pic(_fade())
+	_dim_tail = ColorRect.new()
+	_dim_tail.color = Color(0.004, 0.008, 0.03, 0.9)
+	_dim_tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_dim_tail)
 	_halo = _pic(MenuScene._radial(Color(1.0, 0.85, 0.54, 0.42)))
 	_halo.material = add
 	_beam = _pic(BEAM)
@@ -153,6 +160,9 @@ func layout(y: float, scale_k: float, depth_k: float) -> void:
 	_cone.position = Vector2(AXIS, y)
 	_dim.position = Vector2(0, full.y - 230.0 * U)
 	_dim.size = Vector2(720, 230.0 * U)
+	# Ниже экрана дно остаётся тёмным: его видно, когда главы листаются.
+	_dim_tail.position = Vector2(0, full.y)
+	_dim_tail.size = Vector2(720, 300)
 	_place_boss()
 	_place_creatures()
 
@@ -192,9 +202,13 @@ func set_chapter(ch: int, boss_alive: bool) -> void:
 	_chapter = ch
 	_bg_old.texture = _bg.texture
 	_bg.texture = load(DIR + "bg_ch%d.jpg" % ch)
-	if not first:
+	if _bg_tween:
+		_bg_tween.kill()
+	_bg.modulate.a = 1.0
+	if not first and not snap:
 		_bg.modulate.a = 0.0
-		create_tween().tween_property(_bg, "modulate:a", 1.0, 0.35)
+		_bg_tween = create_tween()
+		_bg_tween.tween_property(_bg, "modulate:a", 1.0, 0.35)
 	_tower.texture = load(DIR + "lighthouse_ch%d.png" % ch)
 	_boss_glow.texture = load(DIR + "boss_ch%d.png" % ch)
 	(_ledge.get_child(1) as Line2D).default_color = (BOSS_COLOR[ch] as Color).lerp(Color(0.3, 0.75, 1.0), 0.6)

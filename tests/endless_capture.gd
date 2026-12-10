@@ -28,7 +28,7 @@ func _run() -> void:
 	add_child(menu)
 	await _shot("01_menu")
 	for i in 20:
-		menu._turn(1)
+		menu._turn(1, false)
 	await _shot("02_menu_endless")
 	print("play disabled=", menu._play.disabled, " selected=", menu._selected)
 	# Сцену меняем как в игре, но снимающий узел не должен пропасть вместе со старой сценой.
