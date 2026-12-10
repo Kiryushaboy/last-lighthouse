@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clvoy6hxen7hf"
-path="res://.godot/imported/bg.png-c3f3761529c0df0834ff773d4efd54cc.ctex"
+uid="uid://4i2ecsr5dqqf"
+path="res://.godot/imported/neon_title_en.png-4eeb9166d1f5c2a02c041fcd1c19cd6b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/splash/bg.png"
-dest_files=["res://.godot/imported/bg.png-c3f3761529c0df0834ff773d4efd54cc.ctex"]
+source_file="res://art/splash/neon_title_en.png"
+dest_files=["res://.godot/imported/neon_title_en.png-4eeb9166d1f5c2a02c041fcd1c19cd6b.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -125,6 +125,18 @@ func depth_of(i: int) -> float:
 	return DepthPath.DEPTHS[clampi(i, 0, 5)] * U * kd
 
 
+## Та же расстановка, что в главном меню, для экрана такого размера: заставка показывает сцену
+## на тех же местах, и меню проявляется поверх неё без скачка.
+func layout_like_menu(viewport: Viewport) -> void:
+	var inset := SafeArea.insets(viewport)
+	var h := viewport.get_visible_rect().size.y - inset.x - inset.y
+	var s := clampf(h / 1480.0, 0.8, 1.0)
+	var play_top := h - 24.0 - NavBar.HEIGHT - 26.0 - 137.0
+	var top := (94.0 + 168.0 * s) * U
+	var depth_k := clampf((play_top - 64.0 - top) / (344.0 * U + 24.0), 0.55, 1.0)
+	layout(inset.x + top, s, depth_k)
+
+
 ## Расставить сцену: поверхность воды на высоте y, детали в масштабе scale_k, глубина сжата в depth_k раз.
 func layout(y: float, scale_k: float, depth_k: float) -> void:
 	surface = y

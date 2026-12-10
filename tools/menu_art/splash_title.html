@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- Название игры для заставки: неоновая вывеска. Рисует tools/menu_art/make_splash.js. -->
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Russo; src: url(../../ui/fonts/RussoOne-Regular.ttf); }
+@font-face { font-family: Rubik; src: url(../../ui/fonts/Rubik-VariableFont_wght.ttf); font-weight: 300 900; }
+html, body { margin: 0; background: transparent; }
+.box { width: 700px; height: 330px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: Russo; }
+.a { font-size: 58px; letter-spacing: 7px; margin-right: -7px; color: rgba(6, 12, 28, .55); -webkit-text-stroke: 1.6px #9febff;
+	filter: drop-shadow(0 0 3px #7fe3ff) drop-shadow(0 0 12px rgba(80, 200, 255, .75)) drop-shadow(0 0 30px rgba(60, 150, 255, .5)); }
+.b { font-size: 150px; line-height: 150px; letter-spacing: 6px; margin-right: -6px; margin-top: 2px;
+	background: linear-gradient(#fffdf2 20%, #ffe9a6 55%, #ffc55a 90%); -webkit-background-clip: text; color: transparent;
+	filter: drop-shadow(0 0 4px #fff3c4) drop-shadow(0 0 16px rgba(255, 196, 90, .85)) drop-shadow(0 0 44px rgba(255, 150, 50, .55)); }
+.en .a { font-size: 76px; letter-spacing: 12px; margin-right: -12px; }
+.en .b { font-size: 92px; line-height: 104px; letter-spacing: 3px; margin-right: -3px; }
+.c { font-family: Rubik; font-weight: 500; font-size: 17px; letter-spacing: 6px; margin-right: -6px; margin-top: 14px; color: #a9c4e8; text-transform: uppercase;
+	filter: drop-shadow(0 0 8px rgba(100, 170, 255, .6)); }
+</style>
+<div class="box" id="box"><div class="a" id="a"></div><div class="b" id="b"></div><div class="c" id="c"></div></div>
+<script>
+const T = {ru: ['ПОСЛЕДНИЙ', 'МАЯК', 'Продержитесь до рассвета'], en: ['THE LAST', 'LIGHTHOUSE', 'Survive until dawn']};
+const lang = location.hash.slice(1) || 'ru';
+box.classList.add(lang);
+[a.textContent, b.textContent, c.textContent] = T[lang];
+</script>
