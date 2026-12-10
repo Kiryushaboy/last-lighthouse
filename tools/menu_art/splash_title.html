@@ -16,14 +16,12 @@ html, body { margin: 0; background: transparent; }
 .solid .a { color: #dff6ff; -webkit-text-stroke: 0; letter-spacing: 16px; margin-right: -16px; font-size: 46px;
 	filter: drop-shadow(0 0 3px #bfeeff) drop-shadow(0 0 14px rgba(90, 200, 255, .8)) drop-shadow(0 0 34px rgba(60, 150, 255, .5)); }
 .solid.en .a { font-size: 56px; letter-spacing: 22px; margin-right: -22px; }
-.c { font-family: Rubik; font-weight: 500; font-size: 17px; letter-spacing: 6px; margin-right: -6px; margin-top: 14px; color: #a9c4e8; text-transform: uppercase;
-	filter: drop-shadow(0 0 8px rgba(100, 170, 255, .6)); }
 </style>
-<div class="box" id="box"><div class="a" id="a"></div><div class="b" id="b"></div><div class="c" id="c"></div></div>
+<div class="box" id="box"><div class="a" id="a"></div><div class="b" id="b"></div></div>
 <script>
-const T = {ru: ['ПОСЛЕДНИЙ', 'МАЯК', 'Продержитесь до рассвета'], en: ['THE LAST', 'LIGHTHOUSE', 'Survive until dawn']};
+const T = {ru: ['ПОСЛЕДНИЙ', 'МАЯК'], en: ['THE LAST', 'LIGHTHOUSE']};
 const [lang, style] = (location.hash.slice(1) || 'ru').split('-');
 box.classList.add(lang);
 if (style) box.classList.add(style);
-[a.textContent, b.textContent, c.textContent] = T[lang];
+[a.textContent, b.textContent] = T[lang];
 </script>
