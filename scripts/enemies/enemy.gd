@@ -68,6 +68,8 @@ func _physics_process(delta: float) -> void:
 	_age += delta
 	_move(delta, speed * (Beam.SLOW_FACTOR if in_beam() else 1.0))
 	global_position += _knock * delta
+	# Камни, маяк, домик: враг их обходит, а не проходит насквозь.
+	global_position = Arena.push_out(global_position, radius, target.global_position, speed * delta)
 	_knock = _knock.move_toward(Vector2.ZERO, 900.0 * delta)
 	_squash = maxf(_squash - delta * 6.0, 0.0)
 	if art:
@@ -118,6 +120,12 @@ func _animate(delta: float) -> void:
 ## По умолчанию идёт прямо на игрока.
 func _move(delta: float, current_speed: float) -> void:
 	global_position += global_position.direction_to(target.global_position) * current_speed * delta
+
+
+## Враг виден на экране (с отступом от края). Стрелки и тараны нападают только так:
+## при крупной камере нечестно получать удар от того, кого не видно.
+func on_screen(margin := 15.0) -> bool:
+	return GameCamera.sees(global_position, margin)
 
 
 func in_beam() -> bool:

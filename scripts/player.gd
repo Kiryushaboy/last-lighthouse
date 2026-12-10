@@ -94,7 +94,10 @@ func _physics_process(delta: float) -> void:
 	if dir == Vector2.ZERO:
 		dir = _keyboard_vector()
 	velocity = dir.limit_length(1.0) * speed
-	move_and_slide()
+	var was := position
+	move_and_slide()  # берег, причал и препятствия — стены (Arena._build_walls)
+	if not Arena.on_land(position):
+		position = was
 	position = position.clamp(arena_rect.position, arena_rect.end)
 
 	# 2. Таймеры.
@@ -194,7 +197,8 @@ func _nearest_enemy() -> Node2D:
 	var best_dist := shoot_range * shoot_range
 	for enemy: Node2D in get_tree().get_nodes_in_group("enemies"):
 		var d := global_position.distance_squared_to(enemy.global_position)
-		if d < best_dist:
+		# Бьёт только тех, кого видно (и тех, кто уже у самого края экрана).
+		if d < best_dist and (enemy as Enemy).on_screen(-20.0):
 			best_dist = d
 			best = enemy
 	return best

@@ -3,13 +3,13 @@ shader_type canvas_item;
 // Всё считается формулами, без текстур. Форма берега coast() совпадает с Arena.coast().
 
 uniform vec2 arena_half = vec2(900.0, 900.0);
-uniform float island_radius = 300.0;
+uniform float island_radius = 440.0;
 uniform vec4 deep : source_color = vec4(0.0, 0.02, 0.06, 1.0);
 uniform vec4 shallow : source_color = vec4(0.02, 0.09, 0.17, 1.0);
 uniform vec4 foam : source_color = vec4(0.3, 0.9, 1.0, 1.0);
 varying vec2 world;
 void vertex(){ world = VERTEX; }
-float coast(float a){ return island_radius + 9.0*sin(3.0*a+1.0) + 6.0*sin(7.0*a+2.0) + 4.0*sin(13.0*a); }
+float coast(float a){ return island_radius + 58.0*sin(2.0*a+0.5) + 42.0*sin(3.0*a+2.3) + 20.0*sin(5.0*a+4.0) + 8.0*sin(9.0*a+1.0) + 4.0*sin(15.0*a); }
 float ripple(vec2 p, float t){
 	float v = sin(p.x*0.018 + t*0.9 + sin(p.y*0.011 + t*0.4)*2.0);
 	v += sin(p.y*0.021 - t*0.7 + sin(p.x*0.013 - t*0.5)*2.0);

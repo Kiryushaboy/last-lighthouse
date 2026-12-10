@@ -1,21 +1,36 @@
+class_name Arena
 extends Node2D
-## Арена: ночное море (шейдер), остров с неровным берегом, маяк, домик смотрителя, причал с лодкой.
+## Арена: ночное море (шейдер), остров неправильной формы, маяк, домик смотрителя, причал с лодкой.
 ## Подача: тёмные тела и светящиеся неоновые линии, тёплый свет маяка, тени ложатся от него.
+## Герой ходит только по суше и причалу; маяк, домик, камни, ящики и разбитая лодка — препятствия.
 
-const RECT := Rect2(-900, -900, 1800, 1800)
-const ISLAND_RADIUS := 300.0
+const RECT := Rect2(-1400, -1400, 2800, 2800)
+const ISLAND_RADIUS := 440.0
+const START := Vector2(0, 140)  ## где герой начинает ночь: у подножия маяка
+const PIER_W := 64.0  ## ширина причала
+const PIER_LEN := 190.0
+const SOLID_LAYER := 4  ## слой препятствий и берега; герой с ним сталкивается
+const LIGHTHOUSE_R := 70.0
 const GLOW := preload("res://art/fx/glow.tres")
 const WATER_SHADER := preload("res://shaders/water.gdshader")
 const GOLD := Color(1.0, 0.78, 0.4)
-const HUT := Vector2(-92, 58)
+const HUT := Vector2(-170, 60)
 const PIER_ANGLE := 0.95
+
+## Препятствия для врагов и героя: {p, r} — круги. Заполняет _ready арены.
+static var obstacles: Array[Dictionary] = []
 
 var theme: Dictionary  ## цвета главы (Nights.CHAPTERS[].theme)
 var _rocks: Array[Dictionary] = []  ## p — место, r — радиус, pts — контур
+var _crates := Vector2.ZERO  ## ящики и бочки у причала
+var _wreck := Vector2.ZERO  ## разбитая лодка на берегу
+var _wreck_angle := 0.0
 var _bits: Array = []  ## мелочь на земле: [место, вид 0..1, размер 0..1, угол]
 var _ground: Node2D  ## неподвижное: рисуется один раз
 var _live: Node2D  ## кромка прибоя, маяк, буйки
 var _shadows: Node2D
+var _props: Node2D  ## камни, ящики, домик, причал, лодки — отдельные объёмные спрайты поверх острова
+var _tex := {}  ## id -> [тело, неон] из art/props
 var _lights: Node2D
 var _body: Color  ## тёмное тело камней и построек
 var _warm: Color  ## земля в свете маяка
@@ -23,8 +38,63 @@ var _light := 1.0  ## сила тёплого света: на светлом о
 
 
 ## Радиус берега в направлении a. Та же формула в shaders/water.gdshader.
+## Крупные волны дают мысы и бухты, мелкие — неровную кромку.
 static func coast(a: float) -> float:
-	return ISLAND_RADIUS + 9.0 * sin(3.0 * a + 1.0) + 6.0 * sin(7.0 * a + 2.0) + 4.0 * sin(13.0 * a)
+	return ISLAND_RADIUS + 58.0 * sin(2.0 * a + 0.5) + 42.0 * sin(3.0 * a + 2.3) + 20.0 * sin(5.0 * a + 4.0) \
+			+ 8.0 * sin(9.0 * a + 1.0) + 4.0 * sin(15.0 * a)
+
+
+static func pier_dir() -> Vector2:
+	return Vector2.RIGHT.rotated(PIER_ANGLE)
+
+
+## Где причал начинается: чуть в глубине суши, чтобы с берега на него можно было зайти.
+static func pier_start() -> float:
+	return coast(PIER_ANGLE) - 40.0
+
+
+## Точка в координатах причала: x — вдоль от начала, y — поперёк.
+static func _pier_local(p: Vector2) -> Vector2:
+	return (p - pier_dir() * pier_start()).rotated(-PIER_ANGLE)
+
+
+## Суша или причал. margin — отступ от края (радиус того, кто стоит).
+static func on_land(p: Vector2, margin := 0.0) -> bool:
+	if p.length() <= coast(p.angle()) - margin:
+		return true
+	return Rect2(0.0, -PIER_W / 2.0, PIER_LEN, PIER_W).grow(-margin).has_point(_pier_local(p))
+
+
+## Ближайшее к p место на суше (по лучу от маяка): сюда волны выносят опыт из воды.
+static func shore_point(p: Vector2, margin := 24.0) -> Vector2:
+	if p == Vector2.ZERO:
+		return p
+	return p.normalized() * minf(p.length(), coast(p.angle()) - margin)
+
+
+## Враг не заходит в препятствия: выталкивает наружу и подталкивает вбок, к цели, чтобы обходил.
+static func push_out(p: Vector2, r: float, goal: Vector2, step: float) -> Vector2:
+	var to_goal := goal - p
+	for o in obstacles:
+		var c: Vector2 = o.p
+		var orr: float = o.r
+		var d := p - c
+		var l := d.length()
+		if l < 0.01:
+			continue
+		var n := d / l
+		var t := n.orthogonal()
+		if t.dot(to_goal) < 0.0:
+			t = -t
+		# Заранее: препятствие впереди по пути к цели — уходит вбок, огибая его по дуге.
+		var near := orr + r + 45.0
+		if l < near and to_goal.dot(-n) > 0.0 and to_goal.length() > l * 0.5:
+			p += t * step * (1.0 - (l - orr - r) / 45.0) * 0.9
+		# Не залезает на препятствие: выталкивает к краю.
+		var min_d := orr + r * 0.9
+		if l < min_d:
+			p = c + n * min_d + t * step * 0.4
+	return p
 
 
 func _ready() -> void:
@@ -47,25 +117,12 @@ func _ready() -> void:
 	mat.set_shader_parameter("foam", theme.foam)
 	water.material = mat
 	add_child(water)
-	# Камни и мелочь на острове: одни и те же каждую ночь.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 42
-	for i in 14:
-		var a := rng.randf() * TAU
-		var dist := rng.randf_range(ISLAND_RADIUS * 0.45, ISLAND_RADIUS * 0.9)
-		var r := rng.randf_range(8.0, 22.0)
-		var pts := PackedVector2Array()
-		for k in 8:
-			pts.append(Vector2.RIGHT.rotated(TAU * k / 8.0 + rng.randf() * 0.3) * r * rng.randf_range(0.8, 1.2))
-		_rocks.append({"p": Vector2(cos(a), sin(a)) * dist, "r": r, "pts": pts})
-	rng.seed = 5
-	for i in 150:
-		var a := rng.randf() * TAU
-		var dist := sqrt(rng.randf()) * 270.0
-		_bits.append([Vector2(cos(a), sin(a)) * dist, rng.randf(), rng.randf(), rng.randf() * TAU])
+	_place_props()
+	_build_walls()
 	_ground = _layer(_draw_ground, 0)
 	_live = _layer(_draw_live, 0)
 	_shadows = _layer(_draw_shadows, 6)  # над лучом, под героями
+	_props = _layer(_draw_props, 7)  # предметы стоят поверх земли и луча, под героями
 	_lights = _layer(_draw_lights, 19)
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -91,6 +148,114 @@ func _layer(draw_func: Callable, z: int) -> Node2D:
 	n.draw.connect(draw_func)
 	add_child(n)
 	return n
+
+
+## Камни, ящики, лодка на берегу, мелочь на земле: одни и те же каждую ночь.
+## Между препятствиями всегда остаётся проход, шире героя.
+func _place_props() -> void:
+	obstacles.clear()
+	_rocks.clear()
+	_bits.clear()
+	obstacles.append({"p": Vector2.ZERO, "r": LIGHTHOUSE_R})
+	obstacles.append({"p": HUT, "r": 40.0})
+	var dir := pier_dir()
+	# Ящики и бочки — сбоку от тропы у начала причала.
+	_crates = dir * (pier_start() - 60.0) + dir.orthogonal() * 78.0
+	obstacles.append({"p": _crates, "r": 30.0})
+	# Разбитая лодка выброшена на берег с другой стороны острова.
+	var wa := PIER_ANGLE + 2.6
+	_wreck = Vector2.RIGHT.rotated(wa) * (coast(wa) - 40.0)
+	_wreck_angle = wa + PI / 2.0 + 0.3
+	obstacles.append({"p": _wreck, "r": 36.0})
+	# Лодка у причала стоит в воде: герою туда не попасть, но мобы её обплывают.
+	obstacles.append({"p": _boat_pos(), "r": 34.0})
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	var tries := 0
+	while _rocks.size() < 11 and tries < 3000:
+		tries += 1
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(20.0, 40.0)
+		var dist := rng.randf_range(LIGHTHOUSE_R + 90.0, coast(a) - 50.0 - r)
+		var p := Vector2(cos(a), sin(a)) * dist
+		if not _free_spot(p, r):
+			continue
+		var pts := PackedVector2Array()
+		for k in 9:
+			pts.append(Vector2.RIGHT.rotated(TAU * k / 9.0 + rng.randf() * 0.3) * r * rng.randf_range(0.82, 1.15))
+		_rocks.append({"p": p, "r": r, "pts": pts})
+		obstacles.append({"p": p, "r": r})
+	rng.seed = 5
+	for i in 330:
+		var a := rng.randf() * TAU
+		var dist := sqrt(rng.randf()) * (coast(a) - 30.0)
+		_bits.append([Vector2(cos(a), sin(a)) * dist, rng.randf(), rng.randf(), rng.randf() * TAU])
+
+
+func _boat_pos() -> Vector2:
+	return pier_dir() * (pier_start() + PIER_LEN - 40.0) + pier_dir().orthogonal() * -(PIER_W / 2.0 + 30.0)
+
+
+## Место для камня свободно: не на тропе к причалу, не у старта героя, проход до соседей не меньше 80.
+func _free_spot(p: Vector2, r: float) -> bool:
+	if p.distance_to(START) < r + 80.0:
+		return false
+	var dir := pier_dir()
+	var along := p.dot(dir)
+	if along > 0.0 and along < pier_start() + 20.0 and absf(p.dot(dir.orthogonal())) < r + 60.0:
+		return false
+	for o in obstacles:
+		if p.distance_to(o.p) < r + (o.r as float) + 80.0:
+			return false
+	return true
+
+
+## Невидимые стены для героя: кромка берега с проёмом под причал, борта причала, препятствия.
+func _build_walls() -> void:
+	var body := StaticBody2D.new()
+	body.collision_layer = SOLID_LAYER
+	body.collision_mask = 0
+	add_child(body)
+	for o in obstacles:
+		var cs := CollisionShape2D.new()
+		var circle := CircleShape2D.new()
+		circle.radius = o.r
+		cs.shape = circle
+		cs.position = o.p
+		body.add_child(cs)
+	var segs := PackedVector2Array()
+	const N := 240
+	var prev := Vector2.RIGHT * coast(0.0)
+	for i in range(1, N + 1):
+		var a := TAU * i / N
+		var q := Vector2.RIGHT.rotated(a) * coast(a)
+		if not (_in_pier_mouth(prev) or _in_pier_mouth(q)):
+			segs.append(prev)
+			segs.append(q)
+		prev = q
+	# Борта причала: от кромки воды до конца, и торец.
+	var dir := pier_dir()
+	var side := dir.orthogonal()
+	var base := dir * pier_start()
+	for s: float in [-1.0, 1.0]:
+		var x := 0.0
+		while x < PIER_LEN and (base + dir * x + side * s * PIER_W / 2.0).length() <= coast((base + dir * x + side * s * PIER_W / 2.0).angle()):
+			x += 2.0
+		segs.append(base + dir * maxf(x - 6.0, 0.0) + side * s * PIER_W / 2.0)
+		segs.append(base + dir * PIER_LEN + side * s * PIER_W / 2.0)
+	segs.append(base + dir * PIER_LEN + side * PIER_W / 2.0)
+	segs.append(base + dir * PIER_LEN - side * PIER_W / 2.0)
+	var shape := ConcavePolygonShape2D.new()
+	shape.segments = segs
+	var cs := CollisionShape2D.new()
+	cs.shape = shape
+	body.add_child(cs)
+
+
+## Точка берега попадает в проём причала.
+func _in_pier_mouth(q: Vector2) -> bool:
+	var l := _pier_local(q)
+	return absf(l.y) < PIER_W / 2.0 and l.x > -40.0 and l.x < PIER_LEN
 
 
 func _process(_delta: float) -> void:
@@ -130,10 +295,11 @@ func _draw_ground() -> void:
 	var rim: Color = theme.rim
 	var top: Color = theme.island_top
 	# Берег: мокрая кромка, плато, к маяку земля теплее и светлее.
-	_ring(c, 0.0, 300.0, (theme.island as Color).lerp(rim, 0.25), (theme.island as Color).lerp(rim, 0.25))
-	_ring(c, 0.0, 286.0, theme.island, theme.island)
-	_ring(c, 190.0, 272.0, top.lerp(_warm, 0.3), top.lightened(0.04))
-	_ring(c, 0.0, 190.0, top.lerp(_warm, 0.95), top.lerp(_warm, 0.3))
+	const R := ISLAND_RADIUS
+	_ring(c, 0.0, R, (theme.island as Color).lerp(rim, 0.25), (theme.island as Color).lerp(rim, 0.25))
+	_ring(c, 0.0, R - 14.0, theme.island, theme.island)
+	_ring(c, 240.0, R - 28.0, top.lerp(_warm, 0.3), top.lightened(0.04))
+	_ring(c, 0.0, 240.0, top.lerp(_warm, 0.95), top.lerp(_warm, 0.3))
 	# Фактура: галька, трещины, светящаяся трава, лужицы после прилива.
 	for b in _bits:
 		var p: Vector2 = b[0]
@@ -163,69 +329,12 @@ func _draw_ground() -> void:
 			c.draw_arc(Vector2.ZERO, 13.0, 0, TAU, 24, Color(rim, 0.5), 1.5, true)
 			c.draw_arc(Vector2(-2, -2), 7.0, 3.6, 4.8, 8, Color(1, 1, 1, 0.5), 1.5, true)
 			c.draw_set_transform(Vector2.ZERO)
-	# Тропинка из плит к причалу.
-	var dir := Vector2.RIGHT.rotated(PIER_ANGLE)
-	for i in 9:
+	# Тропинка из плит к причалу: объёмные плиты (art/props/tile).
+	var dir := pier_dir()
+	for i in int((pier_start() - 78.0) / 23.0):
 		var p := dir * (78.0 + i * 23.0) + dir.orthogonal() * sin(i * 1.9) * 6.0
-		c.draw_set_transform(p, dir.angle() + sin(i * 3.1) * 0.3)
-		c.draw_rect(Rect2(-8, -11, 18, 24), Color(0, 0, 0, 0.3))
-		c.draw_rect(Rect2(-9, -13, 18, 24), _body)
-		c.draw_rect(Rect2(-9, -13, 18, 24), Color(GOLD, 0.5), false, 1.2)
-	# Причал.
-	c.draw_set_transform(dir * 270.0, dir.angle())
-	c.draw_rect(Rect2(4, -12, 120, 30), Color(0, 0, 0, 0.35))
-	c.draw_rect(Rect2(0, -15, 120, 30), _body)
-	for i in 10:
-		c.draw_line(Vector2(i * 12.0, -15), Vector2(i * 12.0, 15), Color(GOLD, 0.3), 1.0)
-	_neon_rect(c, Rect2(0, -15, 120, 30), GOLD)
-	for s: float in [-1.0, 1.0]:
-		for x: float in [10.0, 114.0]:
-			c.draw_circle(Vector2(x, 15.0 * s), 4.5, _body.darkened(0.3))
-	# Лодка у причала.
-	c.draw_set_transform(dir * 345.0 + dir.orthogonal() * -40.0, dir.angle() + 0.12)
-	var hull := PackedVector2Array([Vector2(-34, 0), Vector2(-26, -13), Vector2(14, -14), Vector2(38, 0), Vector2(14, 14), Vector2(-26, 13), Vector2(-34, 0)])
-	var under := hull.duplicate()
-	var inner := hull.duplicate()
-	for i in hull.size():
-		under[i] += Vector2(4, 6)
-		inner[i] *= 0.74
-	c.draw_colored_polygon(under.slice(0, 6), Color(0, 0, 0, 0.35))
-	c.draw_colored_polygon(hull.slice(0, 6), _body)
-	c.draw_colored_polygon(inner.slice(0, 6), _body.darkened(0.4))
-	c.draw_polyline(inner, Color(GOLD, 0.45), 1.2, true)
-	c.draw_line(Vector2(-12, -10), Vector2(-12, 10), Color(GOLD, 0.7), 1.5)
-	c.draw_line(Vector2(8, -10), Vector2(8, 10), Color(GOLD, 0.7), 1.5)
-	_neon_line(c, hull, GOLD)
-	# Домик смотрителя с горящим окном.
-	c.draw_set_transform(HUT, -0.35)
-	c.draw_rect(Rect2(-30, -18, 68, 48), Color(0, 0, 0, 0.3))
-	c.draw_rect(Rect2(-34, -24, 68, 48), _body)
-	c.draw_rect(Rect2(-34, -24, 68, 24), _body.lightened(0.05))
-	c.draw_line(Vector2(-34, 0), Vector2(34, 0), Color(GOLD, 0.7), 2.0)
-	for i in 5:
-		c.draw_line(Vector2(-24 + i * 12.0, -24), Vector2(-24 + i * 12.0, 24), Color(GOLD, 0.22), 1.0)
-	_neon_rect(c, Rect2(-34, -24, 68, 48), GOLD)
-	c.draw_rect(Rect2(14, -16, 9, 9), _body.darkened(0.4))
-	c.draw_rect(Rect2(-6, 24, 12, 5), Color(1.0, 0.85, 0.5))
+		_prop(c, "tile", p, dir.angle() + sin(i * 3.1) * 0.3, 1.0, GOLD)
 	c.draw_set_transform(Vector2.ZERO)
-	# Камни: тёмное тело, неоновые грани.
-	for r in _rocks:
-		var p: Vector2 = r.p
-		var pts: PackedVector2Array = r.pts
-		var lit := -p.normalized()
-		var a := pts.duplicate()
-		var face := pts.duplicate()
-		for i in a.size():
-			a[i] += p
-			face[i] = p + pts[i] * 0.62 + lit * r.r * 0.22 + Vector2(0, -r.r * 0.15)
-		c.draw_colored_polygon(a, _body)
-		c.draw_colored_polygon(face, (theme.rock as Color).darkened(0.25))
-		for i: int in [0, 3, 5]:
-			c.draw_line(a[i], face[i], Color(rim, 0.45), 1.2, true)
-		a.append(a[0])
-		face.append(face[0])
-		c.draw_polyline(face, Color(rim, 0.45), 1.2, true)
-		_neon_line(c, a, rim)
 	# Каменное основание маяка.
 	c.draw_circle(Vector2(5, 8), 72.0, Color(0, 0, 0, 0.3))
 	c.draw_circle(Vector2.ZERO, 70.0, _body.lightened(0.04))
@@ -256,8 +365,9 @@ func _draw_live() -> void:
 		c.draw_line(Vector2.RIGHT.rotated(a) * 40.0, Vector2.RIGHT.rotated(a) * 54.0, Color(GOLD, 0.5), 2.0)
 	c.draw_circle(Vector2.ZERO, 22.0 * pulse, Color(1.0, 0.92, 0.7))
 	# Граница арены: светящиеся буйки вместо линии.
-	for i in 36:
-		var p := _perimeter_point(i / 36.0)
+	for i in 40:
+		var a := TAU * i / 40.0
+		var p := Vector2.RIGHT.rotated(a) * (coast(a) + 300.0)
 		var blink := 0.5 + 0.5 * sin(t * 3.0 + i * 1.7)
 		c.draw_texture_rect(GLOW, Rect2(p - Vector2(22, 22), Vector2(44, 44)), false, Color(1.0, 0.35, 0.3, 0.25 + 0.35 * blink))
 		c.draw_circle(p, 6.0, Color(1.0, 0.45, 0.35, 0.6 + 0.4 * blink))
@@ -278,6 +388,8 @@ func _draw_shadows() -> void:
 	for r in _rocks:
 		_shadow(r.p, r.r * 0.9, 0.45)
 	_shadow(HUT, 30.0, 0.4)
+	_shadow(_crates, 24.0, 0.4)
+	_shadow(_wreck, 26.0, 0.35)
 	var world := get_parent()
 	var enemies := world.get_node_or_null("Enemies") if world else null
 	if enemies:
@@ -295,31 +407,51 @@ func _draw_lights() -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	var pulse := 0.8 + 0.2 * sin(t * 2.0)
 	# Тёплое пятно света вокруг маяка и ореол фонаря.
-	c.draw_texture_rect(GLOW, Rect2(-330, -330, 660, 660), false, Color(1.0, 0.72, 0.38, 0.26 * _light))
+	c.draw_texture_rect(GLOW, Rect2(-420, -420, 840, 840), false, Color(1.0, 0.72, 0.38, 0.26 * _light))
 	c.draw_texture_rect(GLOW, Rect2(-150 * pulse, -150 * pulse, 300 * pulse, 300 * pulse), false, Color(1.0, 0.85, 0.45, 0.4 * pulse * maxf(_light, 0.5)))
 	# Окно домика и огни причала.
-	c.draw_texture_rect(GLOW, Rect2(HUT + Vector2(10, 26).rotated(-0.35) - Vector2(34, 34), Vector2(68, 68)), false, Color(1.0, 0.8, 0.4, 0.4))
-	var dir := Vector2.RIGHT.rotated(PIER_ANGLE)
+	c.draw_texture_rect(GLOW, Rect2(HUT + Vector2(0, 32).rotated(HUT.angle()) - Vector2(34, 34), Vector2(68, 68)), false, Color(1.0, 0.8, 0.4, 0.4))
+	var dir := pier_dir()
 	for s: float in [-1.0, 1.0]:
-		var p := dir * 384.0 + dir.orthogonal() * 15.0 * s
+		var p := dir * (pier_start() + PIER_LEN - 8.0) + dir.orthogonal() * PIER_W / 2.0 * s
 		var k := 0.8 + 0.2 * sin(t * 3.0 + s)
 		c.draw_texture_rect(GLOW, Rect2(p - Vector2(30, 30), Vector2(60, 60)), false, Color(1.0, 0.7, 0.35, 0.55 * k))
 		c.draw_circle(p, 3.0, Color(1.0, 0.9, 0.7))
 	# Светлячки над островом.
-	for i in 18:
-		var p := Vector2(sin(i * 12.9 + t * 0.21) * 250.0, cos(i * 7.3 + t * 0.17) * 250.0)
+	for i in 30:
+		var p := Vector2(sin(i * 12.9 + t * 0.21) * 400.0, cos(i * 7.3 + t * 0.17) * 400.0)
 		var a := 0.5 + 0.5 * sin(t * 2.0 + i * 1.7)
 		c.draw_texture_rect(GLOW, Rect2(p - Vector2(9, 9), Vector2(18, 18)), false, Color(theme.rim, 0.5 * a))
 
 
-func _perimeter_point(k: float) -> Vector2:
-	var per := k * 4.0
-	var side := int(per)
-	var f := per - side
-	var a := RECT.position
-	var b := RECT.end
-	match side:
-		0: return Vector2(lerpf(a.x, b.x, f), a.y)
-		1: return Vector2(b.x, lerpf(a.y, b.y, f))
-		2: return Vector2(lerpf(b.x, a.x, f), b.y)
-		_: return Vector2(a.x, lerpf(b.y, a.y, f))
+## Объёмные спрайты предметов печёт tools/prop_art/make.js: тело серое (красится под главу), неон белый.
+## Свет на них нарисован слева, поэтому предмет поворачивают так, чтобы левый бок смотрел на маяк.
+const PROP_PX := 3.0
+const PROP_OX := {"pier": 6.0}  ## у причала начало слева, у остальных центр
+
+
+func _prop(c: CanvasItem, id: String, at: Vector2, rot: float, k: float, neon: Color) -> void:
+	if not _tex.has(id):
+		_tex[id] = [load("res://art/props/%s_b.png" % id), load("res://art/props/%s_n.png" % id)]
+	var b: Texture2D = _tex[id][0]
+	var size := b.get_size() / PROP_PX
+	var ox: float = PROP_OX.get(id, size.x / 2.0)
+	var r := Rect2(Vector2(-ox, -size.y / 2.0), size)
+	c.draw_set_transform(at, rot, Vector2(k, k))
+	c.draw_texture_rect(b, r, false, (theme.rock as Color).lightened(0.22))
+	c.draw_texture_rect(_tex[id][1], r, false, Color(neon, 0.9))
+
+
+func _draw_props() -> void:
+	var c := _props
+	var rim: Color = theme.rim
+	var dir := pier_dir()
+	_prop(c, "pier", dir * pier_start(), dir.angle(), 1.0, GOLD)
+	_prop(c, "boat", _boat_pos(), dir.angle() + 0.12, 1.0, GOLD)
+	_prop(c, "hut", HUT, HUT.angle(), 1.0, GOLD)
+	_prop(c, "crates", _crates, _crates.angle(), 1.0, GOLD)
+	_prop(c, "wreck", _wreck, _wreck.angle() + 0.25, 1.0, rim.lerp(GOLD, 0.4))
+	for i in _rocks.size():
+		var rk: Dictionary = _rocks[i]
+		_prop(c, "rock%d" % (i % 4), rk.p, (rk.p as Vector2).angle(), rk.r / 40.0, rim)
+	c.draw_set_transform(Vector2.ZERO)

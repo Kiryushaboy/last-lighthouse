@@ -26,9 +26,13 @@ const BOSS_SHELLS := 20
 const BOSS_SCENE := preload("res://scenes/enemies/boss.tscn")
 const MENU_SCENE := "res://scenes/menu.tscn"
 const FOG_SHADER := preload("res://shaders/fog.gdshader")
-const ARENA := Rect2(-900, -900, 1800, 1800)
+const ARENA := Arena.RECT
 const MAX_ENEMIES := 150
-const SPAWN_DISTANCE := 800.0  ## чуть дальше края экрана
+const SPAWN_MARGIN := 70.0  ## враги появляются чуть дальше края экрана
+## С 0.47 бой крупнее (камера x2), а ходить можно только по острову: врагов на 20% меньше,
+## чтобы ночи остались такими же по трудности (проверено ботом tests/balance_test.gd).
+## Задания «победить N» и задания дня на убийства уменьшены так же.
+const SPAWN_K := 0.8
 ## Как ночь нарастает к рассвету (ramp от 0 до 1): врагов за раз ×(1 + RAMP_COUNT),
 ## здоровье ×(1 + RAMP_HP), скорость ×(1 + RAMP_SPEED). Бесконечная ночь растёт по-своему.
 const RAMP_COUNT := 1.5
@@ -116,6 +120,8 @@ func _ready() -> void:
 	_base_turn = beam.turn_speed_deg
 	_set_modifier(night.get("modifier", ""), true)
 	player.arena_rect = ARENA
+	player.global_position = Arena.START
+	camera.reset_smoothing.call_deferred()
 	player.bullet_container = $World/Bullets
 	camera.limit_left = int(ARENA.position.x)
 	camera.limit_top = int(ARENA.position.y)
@@ -387,7 +393,7 @@ func _on_spawn_timer() -> void:
 	# Чем дольше идёт ночь, тем больше врагов за раз и тем чаще они приходят.
 	# Когда пришёл босс, мелочи вдвое меньше, чтобы было видно его атаки.
 	var r := ramp()
-	var count := int((1.0 + (2.0 if endless else RAMP_COUNT) * r) * night.spawn * _spawn_mult)
+	var count := int((1.0 + (2.0 if endless else RAMP_COUNT) * r) * night.spawn * _spawn_mult * SPAWN_K)
 	if is_instance_valid(boss):
 		count = maxi(1, count / 2)
 	for i in count:
@@ -435,7 +441,7 @@ func _spawn_enemy(elapsed: float, enemy_type := "", at := Vector2.INF) -> void:
 		(enemy as Squid).projectile_container = enemy_projectiles
 		# В тумане кальмары подплывают ближе, чтобы их и их чернила было видно.
 		if _fog_on:
-			(enemy as Squid).keep_distance = 230.0
+			(enemy as Squid).keep_distance = 150.0
 	elif enemy is Puffer:
 		(enemy as Puffer).projectile_container = enemy_projectiles
 	enemy.killed.connect(_on_enemy_killed.bind(enemy.shell_chance, scene.resource_path.get_file().get_basename()))
@@ -444,9 +450,20 @@ func _spawn_enemy(elapsed: float, enemy_type := "", at := Vector2.INF) -> void:
 	if at != Vector2.INF:
 		enemy.global_position = at
 		return
-	var angle := randf() * TAU
-	var pos := player.global_position + Vector2.RIGHT.rotated(angle) * SPAWN_DISTANCE
-	enemy.global_position = pos.clamp(ARENA.position, ARENA.end)
+	enemy.global_position = spawn_point(Vector2.RIGHT.rotated(randf() * TAU))
+
+
+## Откуда выходит враг в направлении dir от героя: из-за края экрана и обязательно из воды.
+## Стоит герой посреди острова — враги выныривают у берега и бегут к нему по суше.
+func spawn_point(dir: Vector2) -> Vector2:
+	var half := (camera as GameCamera).world_view().size / 2.0
+	var to_edge := minf(half.x / maxf(absf(dir.x), 0.001), half.y / maxf(absf(dir.y), 0.001))
+	var pos := player.global_position + dir * (to_edge + SPAWN_MARGIN)
+	for i in 60:
+		if not Arena.on_land(pos, -30.0):
+			break
+		pos += dir * 20.0
+	return pos.clamp(ARENA.position, ARENA.end)
 
 
 func _spawn_boss() -> void:
@@ -467,8 +484,7 @@ func _spawn_boss() -> void:
 	boss_came_at = elapsed
 	boss.health_changed.connect(hud.set_boss_health)
 	enemies.add_child(boss)
-	var pos := player.global_position + Vector2.UP * SPAWN_DISTANCE * 0.8
-	boss.global_position = pos.clamp(ARENA.position, ARENA.end)
+	boss.global_position = spawn_point(Vector2.UP)
 	hud.show_boss(boss.hp, boss.max_hp, boss.title)
 	if not endless:
 		hud.set_time_text(tr("Босс!"))
@@ -498,12 +514,12 @@ func _boss_intro() -> void:
 	var to_boss := boss.global_position - player.global_position
 	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(camera, "offset", to_boss, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	tw.parallel().tween_property(camera, "zoom", Vector2(1.25, 1.25), 0.7).set_trans(Tween.TRANS_CUBIC)
+	tw.parallel().tween_property(camera, "zoom", Vector2.ONE * GameCamera.ZOOM * 1.25, 0.7).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_callback(Fx.ring.bind(boss.global_position, boss.color.lightened(0.3), 220.0, 0.6, 10.0))
 	tw.tween_callback(Sound.play.bind("slam"))
 	tw.tween_interval(1.3)
 	tw.tween_property(camera, "offset", Vector2.ZERO, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	tw.parallel().tween_property(camera, "zoom", Vector2.ONE, 0.5).set_trans(Tween.TRANS_CUBIC)
+	tw.parallel().tween_property(camera, "zoom", Vector2.ONE * GameCamera.ZOOM, 0.5).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_callback(_end_boss_intro)
 
 
