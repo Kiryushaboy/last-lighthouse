@@ -20,10 +20,11 @@ var texture: Texture2D = preload("res://art/sprites/player.svg")  ## рисун�
 @export var pickup_radius := 90.0  ## с какого расстояния притягивается опыт
 @export var shoot_range := 520.0
 @export var crit_chance := 0.0  ## шанс двойного урона, из мастерской
-var weapon := "harpoon"  ## harpoon | lightning | aura | bats | wave — задаёт герой
+var weapon := "harpoon"  ## harpoon | lightning | lantern | bats | wave — задаёт герой
 var tint := Color.WHITE  ## окраска героя
 var neon := Color(1.0, 0.75, 0.3)  ## цвет неонового контура
 var twin := false  ## Близняшки: вторая сестра зеркально от маяка, см. TwinSister
+var orbit := ""  ## кто кружит рядом с героем: gulls | nuts | flies
 var sheet: Texture2D  ## лист кадров героя (стоит, идёт, атакует); пусто — один рисунок texture
 
 ## Лист кадров: 5 столбцов по SHEET_CELL пикселей; 0–7 стоит, 8–19 один цикл шага, 20–24 атака стоя.
@@ -33,7 +34,7 @@ const SHEET_DRAW := 160.0
 const ATK_TIME := 0.32
 const TOP_FX := preload("res://art/heroes/top_fx.png")  ## мелочь по 64 px: ряд мышей, ряд рыбок, сердце
 
-const AURA_RADIUS := 120.0
+const POOL_RADIUS := 80.0  ## пятно жгучего света от фонаря Фонарщицы
 const CHAIN_RANGE := 150.0  ## на сколько перескакивает молния Механика
 const BAT_TEXTURE := preload("res://art/sprites/bat.svg")
 const BATS := 4  ## мышей в стае Ведьмы без улучшений
@@ -124,18 +125,16 @@ func _physics_process(delta: float) -> void:
 	elif weapon == "wave":
 		_update_waves(delta)
 	elif _fire_cooldown <= 0.0:
-		match weapon:
-			"aura":
-				_burn_around()
-				_fire_cooldown = fire_interval
-			_:
-				var target := _nearest_enemy()
-				if target:
-					if weapon == "lightning":
-						_zap(target)
-					else:
-						_shoot_at(target)
-					_fire_cooldown = fire_interval
+		var target := _nearest_enemy()
+		if target:
+			match weapon:
+				"lightning":
+					_zap(target)
+				"lantern":
+					_throw_lantern(target)
+				_:
+					_shoot_at(target)
+			_fire_cooldown = fire_interval
 
 	queue_redraw()
 
@@ -206,7 +205,12 @@ func _shoot_at(target: Node2D) -> void:
 	_atk = ATK_TIME
 	_facing = global_position.direction_to(target.global_position).angle()
 	_aim_hold = 0.5
-	fire_from(global_position, target, Color(1.0, 0.35, 0.78) if twin else Color(0, 0, 0, 0))
+	fire_from(_hand(Vector2(0, 17)), target, Color(1.0, 0.35, 0.78) if twin else Color(0, 0, 0, 0))
+
+
+## Точка на рисунке героя (ствол, перчатка, шест) в мире: у героев с листом кадров, кроме Близняшек.
+func _hand(at: Vector2) -> Vector2:
+	return global_position + (at.rotated(_facing) if sheet and not twin else Vector2.ZERO)
 
 
 ## Залп из точки from по цели: им стреляет и герой, и сестра-близнец.
@@ -227,9 +231,25 @@ func fire_from(from: Vector2, target: Node2D, flare: Color) -> void:
 		bullet.global_position = from + base_dir * 28.0  # из ствола ружья
 
 
-## Радиус огненного круга Фонарщицы: «Большой фонарь» (multishot) расширяет его.
-func aura_radius() -> float:
-	return AURA_RADIUS * (1.0 + 0.2 * (projectiles - 1))
+## Радиус пятна света Фонарщицы: «Большой фонарь» (multishot) расширяет его.
+func pool_radius() -> float:
+	return POOL_RADIUS * (1.0 + 0.2 * (projectiles - 1))
+
+
+## Фонарщица бросает фонарь в цель: он падает и разливается пятном жгучего света (LanternShot).
+func _throw_lantern(target: Node2D) -> void:
+	Sound.play("shoot", -12.0)
+	_recoil = 1.0
+	_atk = ATK_TIME
+	_facing = global_position.direction_to(target.global_position).angle()
+	_aim_hold = 0.5
+	var shot := LanternShot.new()
+	shot.from = _hand(Vector2(36, -24))
+	shot.to = target.global_position
+	shot.radius = pool_radius()
+	shot.damage = damage
+	shot.crit_chance = crit_chance
+	bullet_container.add_child(shot)
 
 
 func _hit_damage() -> int:
@@ -241,7 +261,9 @@ func _zap(first: Node2D) -> void:
 	Sound.play("shoot", -12.0)
 	_facing = global_position.direction_to(first.global_position).angle()
 	_aim_hold = 0.5
-	var points := PackedVector2Array([global_position])
+	_recoil = 1.0
+	_atk = ATK_TIME
+	var points := PackedVector2Array([_hand(Vector2(26, 17))])
 	var hit := {}
 	var current: Node2D = first
 	var jumps := 2 + (projectiles - 1)
@@ -357,26 +379,7 @@ func _update_waves(delta: float) -> void:
 	_waves = _waves.filter(func(w): return w.r < top)
 
 
-## Огненный круг Фонарщицы: жжёт всех врагов рядом.
-func _burn_around() -> void:
-	var r := aura_radius()
-	var any := false
-	for e in get_tree().get_nodes_in_group("enemies"):
-		var en := e as Enemy
-		if en and not en._dead and global_position.distance_to(en.global_position) <= r + en.radius:
-			en.hit(_hit_damage())
-			any = true
-	if any:
-		Sound.play("shoot", -16.0)
-	Fx.ring(global_position, Color(1.0, 0.5, 0.2, 0.6), r, 0.3, 5.0)
-
-
 func _draw() -> void:
-	if weapon == "aura":
-		var t := Time.get_ticks_msec() / 1000.0
-		var r := aura_radius()
-		draw_circle(Vector2.ZERO, r, Color(1.0, 0.45, 0.15, 0.08 + 0.03 * sin(t * 6.0)))
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, 64, Color(1.0, 0.55, 0.2, 0.45), 3.0)
 	for w in _waves:
 		var k: float = 1.0 - w.r / wave_radius()
 		draw_arc(Vector2.ZERO, w.r, 0.0, TAU, 72, Color(0.5, 1.0, 0.9, 0.75 * k + 0.1), 7.0, true)
@@ -415,6 +418,8 @@ func _draw() -> void:
 			_draw_fx(1, int(_clock * 8.0 + i) % 4, Vector2.RIGHT.rotated(a) * (64.0 + 8.0 * sin(_clock * 1.3 + i * 2.0)), a - PI / 2.0, 30.0)
 	if twin:
 		draw_heart(self, _clock, 0.0)
+	if sheet and orbit != "":
+		_draw_orbit()
 	var moving := velocity.length() > 10.0
 	var bob := absf(sin(_walk)) * 4.0 if moving else 0.0
 	var sq := 1.0 + _recoil * 0.08
@@ -490,3 +495,36 @@ func _draw_witch_fx() -> void:
 			draw_line(at - dir * 22.0, at, Color(1.0, 0.8, 0.95, 0.7), 2.5, true)
 		draw_texture_rect(GLOW, Rect2(at - Vector2(26, 26), Vector2(52, 52)), false, Color(1.0, 0.35, 0.78, 0.5 if hunt else 0.3))
 		_draw_fx(0, int(_clock * (22.0 if hunt else 12.0) + i) % 4, at, dir.angle(), 44.0 if hunt else 34.0)
+
+
+## Спутники героя: чайки Смотрителя, гайки Механика, светлячки Фонарщицы кружат рядом.
+func _draw_orbit() -> void:
+	match orbit:
+		"gulls":
+			for i in 2:
+				var a := -_clock * (1.1 + i * 0.15) + i * PI
+				var at := Vector2.RIGHT.rotated(a) * (66.0 + 6.0 * sin(_clock * 1.2 + i * 2.0))
+				var w := 11.0 + 4.0 * sin(_clock * 8.0 + i * 2.0)
+				draw_set_transform(at, a - PI / 2.0, Vector2.ONE)
+				draw_polyline(PackedVector2Array([Vector2(-2, -w), Vector2(2.5, -w * 0.45), Vector2(2.5, 0), Vector2(2.5, w * 0.45), Vector2(-2, w)]), Color(0.25, 0.94, 0.82), 2.4, true)
+				draw_line(Vector2(-5, 0), Vector2(6, 0), Color(1.0, 0.78, 0.29), 2.6, true)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"nuts":
+			for i in 2:
+				var a := _clock * (1.2 + i * 0.2) + i * PI
+				var at := Vector2.RIGHT.rotated(a) * (64.0 + 6.0 * sin(_clock * 1.4 + i * 2.0))
+				var hex := PackedVector2Array()
+				for k in 7:
+					hex.append(Vector2.RIGHT.rotated(TAU * k / 6.0) * 7.0)
+				draw_set_transform(at, _clock * 2.4 * (1.0 if i == 1 else -1.0), Vector2.ONE)
+				draw_colored_polygon(hex.slice(0, 6), Color(0.02, 0.07, 0.1))
+				draw_polyline(hex, Color(0.44, 0.85, 1.0), 2.2, true)
+				draw_arc(Vector2.ZERO, 2.6, 0.0, TAU, 12, Color(1.0, 0.6, 0.29), 1.6, true)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"flies":
+			for i in 3:
+				var a := _clock * (1.5 + i * 0.2) + TAU * i / 3.0
+				var at := Vector2.RIGHT.rotated(a) * (60.0 + 9.0 * sin(_clock * 2.1 + i * 2.0))
+				var b := 0.5 + 0.5 * sin(_clock * 5.0 + i * 2.0)
+				draw_texture_rect(GLOW, Rect2(at - Vector2(16, 16), Vector2(32, 32)), false, Color(0.71, 1.0, 0.35, 0.35 + 0.4 * b))
+				draw_circle(at, 2.4, Color(0.95, 1.0, 0.82))

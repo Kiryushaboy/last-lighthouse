@@ -43,10 +43,10 @@ const WEAPON_TEXT := {
 		"fire_rate": ["Быстрый напев", "Сирена поёт чаще"],
 		"multishot": ["Громкий голос", "Волна расходится дальше"],
 	},
-	"aura": {
-		"damage": ["Жаркое пламя", "Огонь жжёт сильнее"],
-		"fire_rate": ["Частое пламя", "Огонь вспыхивает чаще"],
-		"multishot": ["Большой фонарь", "Огненный круг шире"],
+	"lantern": {
+		"damage": ["Жаркое пламя", "Свет жжёт сильнее"],
+		"fire_rate": ["Запас фонарей", "Фонари летят чаще"],
+		"multishot": ["Большой фонарь", "Пятно света шире"],
 	},
 }
 
@@ -105,7 +105,9 @@ static func describe(id: String, level: int, player: Player) -> String:
 				return Lang.t("Отдых мыши после укуса: %.1f с → %.1f с") % [iv, iv * FIRE_STEP]
 			if weapon == "wave":
 				return Lang.t("Пауза между волнами: %.1f с → %.1f с") % [iv, iv * FIRE_STEP]
-			var what := Lang.t("Вспышек") if weapon == "aura" else (Lang.t("Молний") if weapon == "lightning" else Lang.t("Выстрелов"))
+			if weapon == "lantern":
+				return Lang.t("Пауза между бросками: %.1f с → %.1f с") % [iv, iv * FIRE_STEP]
+			var what := Lang.t("Молний") if weapon == "lightning" else Lang.t("Выстрелов")
 			return Lang.t("%s в секунду: %.1f → %.1f") % [what, 1.0 / iv, 1.0 / (iv * FIRE_STEP)]
 		"multishot":
 			var p := player.projectiles if player else 1
@@ -115,8 +117,8 @@ static func describe(id: String, level: int, player: Player) -> String:
 				return Lang.t("Мышей в стае: %d → %d") % [Player.BATS + p - 1, Player.BATS + p]
 			if weapon == "wave":
 				return Lang.t("Дальность песни: %d%% → %d%%") % [100 + (p - 1) * 20, 100 + p * 20]
-			if weapon == "aura":
-				return Lang.t("Радиус огня: %d%% → %d%%") % [100 + (p - 1) * 20, 100 + p * 20]
+			if weapon == "lantern":
+				return Lang.t("Пятно света: %d%% → %d%%") % [100 + (p - 1) * 20, 100 + p * 20]
 			return Lang.t("Гарпунов за выстрел: %d → %d") % [p, p + 1]
 		"pierce":
 			var pc := player.pierce if player else 0

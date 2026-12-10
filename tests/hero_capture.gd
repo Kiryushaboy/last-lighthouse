@@ -1,6 +1,6 @@
 extends Node
 ## Ролик боя с выбранным героем, чтобы посмотреть кадры ходьбы и атаки:
-## HERO=witch|siren|twins|screen xvfb-run -a godot --path . --resolution 720x1280 --fixed-fps 30 --write-movie /tmp/hero.avi res://tests/hero_capture.tscn
+## HERO=keeper|mechanic|witch|siren|lamp|twins|screen xvfb-run -a godot --path . --resolution 720x1280 --fixed-fps 30 --write-movie /tmp/hero.avi res://tests/hero_capture.tscn
 var main: Node
 
 func _ready() -> void:
@@ -22,7 +22,7 @@ func _run() -> void:
 		await get_tree().create_timer(0.5).timeout
 		menu._workshop.open("heroes")
 		await get_tree().create_timer(1.2).timeout
-		for id in ["mechanic", "witch", "siren", "twins"]:
+		for id in ["mechanic", "witch", "siren", "lamp", "twins"]:
 			menu._workshop._stage.show_hero(id)
 			await get_tree().create_timer(2.4).timeout
 		menu._workshop._choose("twins")

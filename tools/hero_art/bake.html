@@ -1,7 +1,7 @@
 <!doctype html><meta charset=utf-8><style>html,body{margin:0;background:transparent}svg{display:block}</style>
 <div id=o></div>
 <script>const BARE=1;</script>
-<script src=witch_top.js></script><script src=siren_top.js></script><script src=twins_top.js></script>
+<script src=witch_top.js></script><script src=siren_top.js></script><script src=twins_top.js></script><script src=keeper_top.js></script><script src=mechanic_top.js></script><script src=lamp_top.js></script>
 <script>
 // Лист 5x5 кадров по 256 px: 0–7 стоит, 8–19 идёт (один цикл шага), 20–24 атака стоя.
 const CELL=256,U=160,TAU=Math.PI*2;
@@ -10,9 +10,10 @@ function frames(fn){const a=[];for(let i=0;i<8;i++)a.push(fn(0,0,i*2.992/8,null)
  for(let i=0;i<12;i++)a.push(fn(i/12*TAU,1,i*.033,null));
  for(let i=0;i<5;i++)a.push(fn(0,0,0,AT[i]));return a;}
 const H={witch:(ph,a,t,k)=>witchTop(ph,a,t,k,60),siren:(ph,a,t,k)=>sirenTop(ph,a,t,k,60),
- twin_a:(ph,a,t,k)=>twinTop(ph,a,t,TW_A,k,60),twin_b:(ph,a,t,k)=>twinTop(ph,a,t,TW_B,k,60)};
+ twin_a:(ph,a,t,k)=>twinTop(ph,a,t,TW_A,k,60),twin_b:(ph,a,t,k)=>twinTop(ph,a,t,TW_B,k,60),
+ keeper:(ph,a,t,k)=>keeperTop(ph,a,t,k,60),mechanic:(ph,a,t,k)=>mechanicTop(ph,a,t,k,60),lamp:(ph,a,t,k)=>lampTop(ph,a,t,k,60)};
 function pre(s,p){return s.replace(/id="/g,'id="'+p).replace(/url\(#/g,'url(#'+p);}
-window.sheet=function(name){const D=DEFS.replace('</defs>',SIREN_DEFS+twinDefs(TW_A)+twinDefs(TW_B)+'</defs>');
+window.sheet=function(name){const D=DEFS.replace('</defs>',SIREN_DEFS+twinDefs(TW_A)+twinDefs(TW_B)+KEEPER_DEFS+MECH_DEFS+LAMP_DEFS+'</defs>');
  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${CELL*5}" height="${CELL*5}" viewBox="0 0 ${U*5} ${U*5}">`+D;
  frames(H[name]).forEach((fr,i)=>{s+=`<g transform="translate(${(i%5)*U+U/2},${Math.floor(i/5)*U+U/2})">${fr}</g>`;});
  document.getElementById('o').innerHTML=s+'</svg>';};

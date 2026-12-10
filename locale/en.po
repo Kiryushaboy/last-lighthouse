@@ -1690,3 +1690,30 @@ msgstr "Unlock · %d"
 
 msgid "остальные герои подорожают до %d"
 msgstr "other heroes will then cost %d"
+
+msgid "Фонарщица"
+msgstr "Lamplighter"
+
+msgid "Бросает фонарь, и он разливается пятном жгучего света: враги горят, пока стоят в нём."
+msgstr "Throws a lantern that spills into a patch of searing light: enemies burn while they stand in it."
+
+msgid "Фонари с жгучим светом"
+msgstr "Lanterns of searing light"
+
+msgid "Свет жжёт сильнее"
+msgstr "The light burns harder"
+
+msgid "Запас фонарей"
+msgstr "Spare Lanterns"
+
+msgid "Фонари летят чаще"
+msgstr "Lanterns fly more often"
+
+msgid "Пятно света шире"
+msgstr "Wider patch of light"
+
+msgid "Пауза между бросками: %.1f с → %.1f с"
+msgstr "Pause between throws: %.1f s → %.1f s"
+
+msgid "Пятно света: %d%% → %d%%"
+msgstr "Patch of light: %d%% → %d%%"
