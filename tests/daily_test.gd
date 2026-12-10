@@ -46,6 +46,18 @@ func _run() -> void:
 	_check(daily.bonus_ready() and daily.claim_bonus() == daily.bonus_amount(), "награда за все три: %d" % daily.bonus_amount())
 	_check(daily.claim_bonus() == 0 and not daily.bonus_ready(), "она тоже одна")
 
+	print("Задания, выданные до 0.42.0")
+	save.daily = {"day": daily.day(), "bonus": false, "rerolled": false, "quests": [
+		{"kind": "levels", "goal": 12, "reward": 20, "progress": 8, "claimed": false},
+		{"kind": "wins", "goal": 2, "reward": 30, "progress": 1, "claimed": false},
+		{"kind": "clean", "goal": 2, "reward": 40, "progress": 1, "claimed": false}]}
+	var up: Array = daily.quests()
+	_check(daily.is_ad(up[2]) and up[2].kind != "clean" and up[2].progress == 0, "третье стало заданием за ролик: %s" % up[2].kind)
+	_check(up[0].progress == 8 and up[1].progress == 1 and not daily.is_ad(up[0]), "ход первых двух сохранён")
+	_check(not daily.can_reroll(2), "задание за ролик не заменить")
+	_check(up[2].kind != up[0].kind and up[2].kind != up[1].kind, "виды не повторяются")
+	save.daily = {}
+
 	print("Серия входов")
 	var total := 0
 	for i in 7:
