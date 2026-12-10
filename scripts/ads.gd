@@ -24,7 +24,7 @@ var _admob: Node  ## узел Admob из плагина, только на те�
 var _is_real := false
 ## Блоки рекламы AdMob по местам: второй шанс, удвоение, задания дня (замена и сундук).
 const SLOTS := ["revive", "double", "daily"]
-const SLOT_OF := {"revive": "revive", "double": "double", "reroll": "daily", "chest": "daily"}
+const SLOT_OF := {"revive": "revive", "double": "double", "reroll": "daily", "quest": "daily", "chest": "daily"}
 const TEST_UNIT := "ca-app-pub-3940256099942544/5224354917"  ## тестовый блок Google «за награду»
 var _units := {}  ## место -> номер блока
 var _ready_ads := {}  ## место -> ad_id загруженного ролика
