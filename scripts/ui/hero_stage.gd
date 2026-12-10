@@ -10,6 +10,7 @@ signal shown(id: String)    ## на сцене другой герой
 const GLOW := preload("res://art/fx/glow.tres")
 const NIGHT_INCOME := 60
 const SLIDE := 0.26  ## секунд на смену героя
+const MAX_TIGHT := 7
 const FADE := 0.12   ## секунд на открытие и закрытие информации
 const STAT_NAMES := ["Урон", "Темп атаки", "Скорость", "Дальность"]
 
@@ -30,6 +31,8 @@ var _press := Vector2.ZERO
 var _dragging := false
 var _t := 0.0
 var _compact := false
+var _density := 0
+var _density_key := ""
 
 
 func _ready() -> void:
@@ -151,7 +154,6 @@ func show_hero(id: String, dir := 99) -> void:
 	(_arrows[-1] as Control).visible = i > 0
 	(_arrows[1] as Control).visible = i < ids.size() - 1
 	if _info.visible:
-		_fill_info()
 		_fit_info()
 	refresh()
 	shown.emit(id)
@@ -303,27 +305,45 @@ func _set_info(on: bool) -> void:
 	_info.visible = on
 	var panel := _info if on else _main
 	if on:
-		_fill_info()
 		_fit_info()
 	# Экран сменяется одним коротким проявлением, без поочерёдного появления строк.
 	panel.modulate.a = 0.0
 	panel.create_tween().tween_property(panel, "modulate:a", 1.0, FADE)
 
 
-## Информация обязана помещаться на экран целиком, без прокрутки: если текста больше,
-## чем места, собираем её плотнее (шрифт и отступы на ступень меньше).
+## Информация у всех героев выглядит одинаково и занимает экран целиком, без прокрутки:
+## шрифт один на всех (самый крупный, при котором помещается самый длинный текст),
+## а свободное место поровну расходится между разделами, так что блок всегда тянется до кнопки.
 func _fit_info() -> void:
 	if size.y <= 0.0:
 		return
-	var others := 0.0
-	for c: Control in get_children():
-		if c != _info and c != _main:
-			others += c.get_combined_minimum_size().y
-	var room := size.y - others
-	for tight in range(1, 5):
-		if _info_height() + 10.0 <= room:
-			return
-		_fill_info(tight)
+	var key := "%d %s" % [int(size.y), TranslationServer.get_locale()]
+	if key != _density_key:
+		_density_key = key
+		var others := 0.0
+		for c: Control in get_children():
+			if c != _info and c != _main:
+				others += c.get_combined_minimum_size().y
+		var room := size.y - others
+		_density = MAX_TIGHT
+		for tight in MAX_TIGHT + 1:
+			var fits := true
+			for h in Heroes.LIST:
+				_fill_info(tight, h.id)
+				if _info_height() + 10.0 > room:
+					fits = false
+					break
+			if fits:
+				_density = tight
+				break
+	_fill_info(_density)
+
+
+## Отступ между разделами: не меньше min_h, а свободное место экрана делится между такими отступами.
+func _gap(min_h: int) -> Control:
+	var c := WatchUi.spacer(min_h)
+	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return c
 
 
 func _info_height() -> float:
@@ -373,17 +393,17 @@ func _height(c: Control, w: float) -> float:
 
 
 ## Экран информации: героя не видно, только текст в общем стиле интерфейса.
-## tight: 0 обычный вид, дальше каждая ступень плотнее.
-func _fill_info(tight := 0) -> void:
+## tight: 0 обычный вид, дальше каждая ступень чуть плотнее (шрифт на пункт меньше).
+func _fill_info(tight := -1, id := "") -> void:
 	for c in _info.get_children():
 		_info.remove_child(c)
 		c.queue_free()
-	var h := Heroes.get_hero(hero_id)
-	if _compact:
-		tight += 1
-	var gap: int = [22, 12, 8, 6, 4, 4][tight]
-	var fs: int = [26, 24, 22, 21, 20, 19][tight]
-	_info.add_child(WatchUi.spacer(22 if tight == 0 else 6))
+	if tight < 0:
+		tight = _density
+	var h := Heroes.get_hero(hero_id if id == "" else id)
+	var gap: int = maxi(14 - tight * 2, 4)
+	var fs: int = 26 - tight
+	_info.add_child(WatchUi.spacer(maxi(22 - tight * 4, 4)))
 	var head := HBoxContainer.new()
 	var names := VBoxContainer.new()
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -399,9 +419,9 @@ func _fill_info(tight := 0) -> void:
 	close.pressed.connect(_set_info.bind(false))
 	head.add_child(close)
 	_info.add_child(_pad(head))
-	_info.add_child(WatchUi.spacer(gap))
+	_info.add_child(_gap(gap))
 	_info.add_child(_pad(WatchUi.line()))
-	_info.add_child(WatchUi.spacer(gap))
+	_info.add_child(_gap(gap))
 	for part in [[h.story, WatchUi.SOFT], [h.desc, Color(0.9, 0.93, 0.98)]]:
 		var story := WatchUi.text(tr(part[0]), fs, part[1])
 		story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -409,15 +429,15 @@ func _fill_info(tight := 0) -> void:
 		_info.add_child(_pad(story))
 		if part[0] == h.story:
 			_info.add_child(WatchUi.spacer(12))
-	_info.add_child(WatchUi.spacer(gap))
+	_info.add_child(_gap(gap))
 	_info.add_child(_pad(WatchUi.line()))
-	_info.add_child(WatchUi.spacer(gap))
+	_info.add_child(_gap(gap))
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 30)
 	for side in [["Сильные стороны", "pros", "+", WatchUi.MINT], ["Слабые стороны", "cons", "−", Color("ff6f86")]]:
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_theme_constant_override("separation", 10 if tight < 2 else 6)
+		col.add_theme_constant_override("separation", maxi(10 - tight, 4))
 		col.add_child(WatchUi.caption(tr(side[0]), 18, WatchUi.MUTED))
 		for item in h[side[1]]:
 			var row := HBoxContainer.new()
@@ -432,11 +452,11 @@ func _fill_info(tight := 0) -> void:
 			col.add_child(row)
 		cols.add_child(col)
 	_info.add_child(_pad(cols))
-	_info.add_child(WatchUi.spacer(gap))
+	_info.add_child(_gap(gap))
 	_info.add_child(_pad(WatchUi.line()))
-	_info.add_child(WatchUi.spacer(gap - 4))
+	_info.add_child(_gap(gap))
 	var stats := VBoxContainer.new()
-	stats.add_theme_constant_override("separation", [18, 12, 10, 8, 6, 6][tight])
+	stats.add_theme_constant_override("separation", maxi(16 - tight * 2, 4))
 	for i in STAT_NAMES.size():
 		var row := HBoxContainer.new()
 		var l := WatchUi.text(tr(STAT_NAMES[i]), fs, WatchUi.SOFT)
@@ -453,3 +473,4 @@ func _fill_info(tight := 0) -> void:
 		pips.custom_minimum_size = Vector2(340, 9)
 		stats.add_child(row)
 	_info.add_child(_pad(stats))
+	_info.add_child(WatchUi.spacer(maxi(18 - tight * 2, 8)))  # воздух между шкалами и кнопкой
