@@ -46,6 +46,9 @@ var _height := 1560.0
 var _ghost_dir := 0  ## где соседняя страница: 1 ниже, -1 выше, 0 её нет
 var _ghost_page := -1
 var _slide: Tween
+var _slide_id := 0  ## номер текущего доезда: по нему отложенный старт понимает, что его отменили
+var _warm := {}  ## картинки соседних глав, загруженные заранее, чтобы листание не запиналось
+var _warming: Array[String] = []
 var _page_box: Control
 var _ghost_scene: AbyssScene
 var _ghost_box: Control
@@ -123,6 +126,7 @@ func _ready() -> void:
 		_on_settings_pressed()
 		return
 	UiFx.stagger(_animated, 0.07, 0.1)
+	_warm_neighbours()
 	# Первый заход за день: сразу показываем награду за вход.
 	if SaveData.tutorial_done and Daily.streak_ready():
 		await get_tree().create_timer(0.9).timeout
@@ -570,7 +574,7 @@ func _turn(step: int, animate := true) -> void:
 	if animate and absi(page - _page) == 1 and _ui.visible and is_inside_tree():
 		_stop_slide()
 		_prepare_ghost(page, _first_night(page), signi(page - _page))
-		_commit(page, _first_night(page), 0.85, Tween.TRANS_CUBIC, Tween.EASE_IN_OUT)
+		_commit(page, _first_night(page), 1.9)
 		return
 	_drop_slide()
 	_page = page
@@ -590,7 +594,7 @@ func _return_home() -> void:
 		return
 	_stop_slide()
 	_prepare_ghost(page, night, signi(page - _page))
-	_commit(page, night, 0.85, Tween.TRANS_CUBIC, Tween.EASE_IN_OUT)
+	_commit(page, night, 1.9)
 
 
 # --- Листание глав ---------------------------------------------------------
@@ -677,6 +681,7 @@ func _hide_ghost() -> void:
 
 
 func _stop_slide() -> void:
+	_slide_id += 1
 	if _slide:
 		_slide.kill()
 		_slide = null
@@ -693,7 +698,7 @@ func _drop_slide() -> void:
 
 ## Перейти на соседнюю страницу, которая уже собрана и видна рядом. Страницы меняются ролями на месте:
 ## основная сцена показывает новую главу там, где стояла соседняя, соседняя — старую, и обе доезжают.
-func _commit(page: int, selected: int, time: float, trans: int, easing: int) -> void:
+func _commit(page: int, selected: int, time: float) -> void:
 	var dir := _ghost_dir
 	var old_page := _page
 	var old_selected := _selected
@@ -706,16 +711,69 @@ func _commit(page: int, selected: int, time: float, trans: int, easing: int) -> 
 	_set_off(_off + dir * _span())
 	UiFx.bump(_title, 1.06)
 	Settings.vibrate(12, 0.25)
-	_slide_to_rest(time, trans, easing)
+	_slide_to_rest(time, true)
 
 
-func _slide_to_rest(time: float, trans: int, easing: int) -> void:
+## Доехать до места. pause — по пути притормозить на пласте дна, чтобы прочитать главу и её название.
+func _slide_to_rest(time: float, pause := false) -> void:
 	_stop_slide()
+	var id := _slide_id
+	# Смена страниц — тяжёлый кадр. Пережидаем его, иначе движение начнётся с рывка.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if id != _slide_id:
+		return
+	var from := _off
+	var mid := signf(from) * _span() * 0.5  # здесь пласт дна стоит посередине экрана
 	_slide = create_tween()
-	_slide.tween_method(_set_off, _off, 0.0, time).set_trans(trans).set_ease(easing)
+	if pause and absf(from) > absf(mid) + 120.0:
+		_slide.tween_method(func(u: float) -> void: _set_off(_two_step(u, from, mid)), 0.0, 1.0, time)
+	else:
+		_slide.tween_method(_set_off, from, 0.0, minf(time, 0.6)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_slide.tween_callback(func() -> void:
 		_slide = null
-		_hide_ghost())
+		_hide_ghost()
+		UiTheme.apply(mini(_page, Nights.CHAPTERS.size() - 1))
+		_warm_neighbours())
+
+
+## Путь в два шага: разгон, почти остановка на середине (пласт дна в центре экрана), снова разгон и мягкая посадка.
+static func _two_step(u: float, from: float, mid: float) -> float:
+	var smooth := u * u * u * (u * (u * 6.0 - 15.0) + 10.0)
+	var f := 0.14 * smooth + 0.86 * (u - sin(4.0 * PI * u) / (4.0 * PI))
+	if f < 0.5:
+		return lerpf(from, mid, f * 2.0)
+	return lerpf(mid, 0.0, f * 2.0 - 1.0)
+
+
+## Заранее подгрузить картинки соседних глав в фоне: тогда первая же протяжка идёт без запинки.
+func _warm_neighbours() -> void:
+	var keep := {}
+	for page: int in [_page - 1, _page + 1]:
+		if page < 0 or page >= _pages:
+			continue
+		var ch := mini(page, Nights.CHAPTERS.size() - 1)
+		var boss: Dictionary = Boss.KINDS[Nights.CHAPTERS[ch].boss]
+		for path: String in [AbyssScene.DIR + "bg_ch%d.jpg" % ch, AbyssScene.DIR + "lighthouse_ch%d.png" % ch,
+				AbyssScene.DIR + "boss_ch%d.png" % ch, String(boss.texture)]:
+			keep[path] = _warm.get(path)
+			if keep[path] == null and not _warming.has(path):
+				ResourceLoader.load_threaded_request(path)
+				_warming.append(path)
+	_warm = keep
+
+
+func _poll_warm() -> void:
+	for i in range(_warming.size() - 1, -1, -1):
+		var path := _warming[i]
+		var st := ResourceLoader.load_threaded_get_status(path)
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			continue
+		_warming.remove_at(i)
+		if st == ResourceLoader.THREAD_LOAD_LOADED:
+			var res := ResourceLoader.load_threaded_get(path)
+			if _warm.has(path):
+				_warm[path] = res
 
 
 ## Сцена идёт за пальцем. Сосед появляется с той стороны, куда тянут; у края списка сцена упирается.
@@ -745,9 +803,9 @@ func _drag_end() -> void:
 		if far or fast:
 			go = _ghost_dir
 	if go != 0:
-		_commit(_page + go, _first_night(_page + go), 0.55, Tween.TRANS_CUBIC, Tween.EASE_OUT)
+		_commit(_page + go, _first_night(_page + go), 1.7)
 	else:
-		_slide_to_rest(0.35, Tween.TRANS_CUBIC, Tween.EASE_OUT)
+		_slide_to_rest(0.35)
 
 
 ## Заполнить сцену и отметки ночей страницы page с выбранной ночью selected.
@@ -808,7 +866,9 @@ func _refresh(snap := false) -> void:
 	var ch := mini(_page, Nights.CHAPTERS.size() - 1)
 	var progress := Nights.progress_night()
 	var boss_night := ch * Nights.NIGHTS_PER_CHAPTER + Nights.NIGHTS_PER_CHAPTER - 1
-	UiTheme.apply(ch)
+	# Перекраска интерфейса под главу — тяжёлая: при листании она ждёт, пока сцена доедет.
+	if not snap:
+		UiTheme.apply(ch)
 	_fill_page(_scene, _path, _page, _selected, _ui.visible and not snap)
 	_shells.text = _group(SaveData.shells)
 	var local := _selected - ch * Nights.NIGHTS_PER_CHAPTER
@@ -1099,6 +1159,8 @@ func _process(delta: float) -> void:
 	if not _play.disabled and not _play.button_pressed:
 		_play_pic.modulate = Color.WHITE.lerp(Color(1.12, 1.1, 1.0), 0.5 + 0.5 * sin(t * 2.2))
 	# Буй покачивается на волне, сундук с наградой едва заметно светится.
+	if not _warming.is_empty():
+		_poll_warm()
 	_buoy.rotation = deg_to_rad(-5.0) + sin(t * 1.1) * 0.05
 	if _ghost_buoy and _ghost_dir != 0:
 		_ghost_buoy.rotation = _buoy.rotation
