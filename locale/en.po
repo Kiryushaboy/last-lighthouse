@@ -1966,3 +1966,24 @@ msgstr "Pause between hits: %.1f s → %.1f s"
 
 msgid "Ударов в секунду: %.1f → %.1f"
 msgstr "Hits per second: %.1f → %.1f"
+
+msgid "Оружие"
+msgstr "Weapons"
+
+msgid "Амулеты"
+msgstr "Amulets"
+
+msgid "Бьёт цепью по врагам: %d цели"
+msgstr "Chains between enemies: %d targets"
+
+msgid "Кружат и бросаются на врагов: мышей %d"
+msgstr "Circle and dive at enemies: %d bats"
+
+msgid "Кольцо ранит и отбрасывает всех: урон %d"
+msgstr "A ring that hurts and knocks back all: damage %d"
+
+msgid "Пятно жгучего света: урон %d"
+msgstr "A pool of burning light: damage %d"
+
+msgid "Гарпун в ближайшего врага: урон %d"
+msgstr "A harpoon at the nearest enemy: damage %d"

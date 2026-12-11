@@ -148,8 +148,18 @@ static func describe(id: String, level: int, player: Player) -> String:
 
 
 static func _describe_weapon(id: String, level: int, player: Player) -> String:
-	if level == 0:
-		return Lang.t(WEAPONS[id].what)
+	if level == 0:  # новое оружие: что делает и одно число, как в макете
+		var d: int = WEAPONS[id].damage + (player.damage if player else 0)
+		match id:
+			"lightning":
+				return Lang.t("Бьёт цепью по врагам: %d цели") % 3
+			"bats":
+				return Lang.t("Кружат и бросаются на врагов: мышей %d") % Player.BATS
+			"wave":
+				return Lang.t("Кольцо ранит и отбрасывает всех: урон %d") % d
+			"lantern":
+				return Lang.t("Пятно жгучего света: урон %d") % d
+		return Lang.t("Гарпун в ближайшего врага: урон %d") % d
 	var w: Dictionary = player.weapon_slot(id) if player else {}
 	if w.is_empty():
 		w = {"damage": WEAPONS[id].damage, "interval": WEAPONS[id].interval, "projectiles": 1, "pierce": 0}

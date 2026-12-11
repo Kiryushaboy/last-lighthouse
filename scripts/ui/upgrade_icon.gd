@@ -2,17 +2,23 @@ class_name UpgradeIcon
 extends Control
 ## Значок улучшения или бонуса: готовый рисунок из art/icons (их делает tools/make_icons.py)
 ## с мягким свечением своего цвета. Чуть «дышит», чтобы меню было живым.
-## У оружия рисунка нет: его значок рисуется кодом (_draw_weapon).
+## Предметы вылазки (оружие и амулеты) рисуются кодом тонкими светлыми линиями, как в макете
+## экрана выбора (_draw_item); бонусы мастерской остаются рисунками из art/icons.
 
 const GLOW := preload("res://art/fx/glow.tres")
 
+## Предметы, у которых значок рисуется кодом.
+const ITEMS := ["harpoon", "lightning", "bats", "wave", "lantern",
+	"damage", "fire_rate", "multishot", "beam", "speed", "max_hp", "shield", "magnet"]
+
 const COLORS := {
-	"damage": Color(1.0, 0.45, 0.35), "fire_rate": Color(1.0, 0.75, 0.3), "multishot": Color(1.0, 0.85, 0.4),
-	"pierce": Color(0.45, 0.7, 1.0), "speed": Color(0.35, 0.95, 0.65), "max_hp": Color(1.0, 0.4, 0.5),
-	"magnet": Color(0.7, 0.55, 1.0), "beam": Color(1.0, 0.85, 0.4), "shield": Color(0.35, 0.85, 1.0),
-	# Оружие: тот же цвет, что у неона его героя.
-	"harpoon": Color(1.0, 0.75, 0.3), "lightning": Color(0.5, 0.8, 1.0), "bats": Color(0.75, 0.5, 1.0),
-	"wave": Color(0.4, 0.95, 0.85), "lantern": Color(0.71, 1.0, 0.35),
+	# Амулеты: Точило и Часы — цвета из макета.
+	"damage": Color("#ff8a65"), "fire_rate": Color("#ffd56b"), "multishot": Color("#ffb35c"),
+	"pierce": Color(0.45, 0.7, 1.0), "speed": Color("#6bffb0"), "max_hp": Color("#ff6b8a"),
+	"magnet": Color("#c58aff"), "beam": Color("#fff0a8"), "shield": Color("#6bc8ff"),
+	# Оружие: Гарпуны и Молния — цвета из макета.
+	"harpoon": Color("#4dd9ff"), "lightning": Color("#b388ff"), "bats": Color("#ff7fd1"),
+	"wave": Color("#7ff5c8"), "lantern": Color("#c6ff6b"),
 	# Бонусы мастерской.
 	"hp": Color(1.0, 0.4, 0.5), "power": Color(1.0, 0.45, 0.35), "crit": Color(1.0, 0.6, 0.3),
 	"start": Color(0.8, 0.55, 1.0), "bubble": Color(0.35, 0.85, 1.0), "regen": Color(0.4, 0.95, 0.55),
@@ -30,7 +36,7 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(icon_size, icon_size)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_tex = texture_of(id)
+	_tex = null if ITEMS.has(id) else texture_of(id)
 	_t = randf() * 6.0
 
 
@@ -41,6 +47,11 @@ func _process(delta: float) -> void:
 
 static func color_of(upgrade_id: String) -> Color:
 	return COLORS.get(upgrade_id, Color.WHITE)
+
+
+## Светлый оттенок цвета: им рисуются линии значка, полоски уровня и метки.
+static func light_of(upgrade_id: String) -> Color:
+	return color_of(upgrade_id).lerp(Color.WHITE, 0.35)
 
 
 static func texture_of(upgrade_id: String) -> Texture2D:
@@ -58,60 +69,96 @@ func _draw() -> void:
 	if _tex:
 		var k := s * (0.94 + 0.03 * pulse)
 		draw_texture_rect(_tex, Rect2(c - Vector2(k, k) / 2.0, Vector2(k, k)), false)
-	elif Upgrades.is_weapon(id):
-		_draw_weapon(c, s * (0.36 + 0.01 * pulse))
+	elif ITEMS.has(id):
+		_draw_item(c, s)
 
 
-## Значок оружия кодом: светлая фигура с тёмной обводкой в цвете оружия, r — половина размера.
-func _draw_weapon(c: Vector2, r: float) -> void:
-	var col := color_of(id)
-	var light := col.lerp(Color.WHITE, 0.35)
-	var w := maxf(2.0, r * 0.14)
+## Значок предмета в квадрате 32×32 (как viewBox макета): линии толщиной 2.2, скруглённые концы.
+func _draw_item(c: Vector2, s: float) -> void:
+	var k := s / 32.0
+	var o := c - Vector2(16, 16) * k
+	var col := light_of(id)
+	var w := maxf(1.5, 2.2 * k)
+	var P := func(x: float, y: float) -> Vector2: return o + Vector2(x, y) * k
+	var line := func(pts: Array, closed := false) -> void:
+		var pv := PackedVector2Array()
+		for p in pts:
+			pv.append(P.call(p[0], p[1]))
+		if closed:
+			pv.append(pv[0])
+		for i in pv.size() - 1:  # отрезками: у ломаной на острых углах торчат шипы
+			draw_line(pv[i], pv[i + 1], col, w, true)
+		for p in pv:  # круглые концы и стыки
+			draw_circle(p, w / 2.0, col)
+	var bez := func(a: Array, b: Array, cc: Array, d: Array) -> Array:
+		var pts := []
+		for i in 13:
+			var t := i / 12.0
+			var u := 1.0 - t
+			pts.append([u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * cc[0] + t * t * t * d[0],
+				u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * cc[1] + t * t * t * d[1]])
+		return pts
+	var ring := func(cx: float, cy: float, r: float, from := 0.0, to := TAU) -> void:
+		draw_arc(P.call(cx, cy), r * k, from, to, 32, col, w, true)
 	match id:
 		"harpoon":
-			# Наискось древко с наконечником и оперением.
-			var a := c + Vector2(-r, r) * 0.8
-			var b := c + Vector2(r, -r) * 0.8
-			var d := (b - a).normalized()
-			var n := Vector2(-d.y, d.x)
-			draw_line(a, b - d * r * 0.3, light, w * 1.3, true)
-			draw_colored_polygon(PackedVector2Array([b + d * r * 0.15, b - d * r * 0.5 + n * r * 0.32,
-				b - d * r * 0.3, b - d * r * 0.5 - n * r * 0.32]), light)
-			for k in 2:
-				var p := a + d * r * (0.15 + 0.25 * k)
-				draw_line(p, p - d * r * 0.25 + n * r * 0.3, col, w, true)
-				draw_line(p, p - d * r * 0.25 - n * r * 0.3, col, w, true)
+			line.call([[5, 27], [25, 7]])
+			line.call([[18, 8], [25, 7], [24, 14]])
+			line.call([[10, 22], [7, 19]])
+			line.call([[13, 19], [10, 16]])
 		"lightning":
-			draw_colored_polygon(PackedVector2Array([c + Vector2(0.25, -1.0) * r, c + Vector2(-0.55, 0.1) * r,
-				c + Vector2(-0.05, 0.1) * r, c + Vector2(-0.3, 1.0) * r, c + Vector2(0.55, -0.15) * r,
-				c + Vector2(0.05, -0.15) * r]), light)
+			line.call([[18, 3], [8, 18], [15, 18], [13, 29], [24, 13], [17, 13]], true)
 		"bats":
-			# Мышь: тело и два зубчатых крыла.
-			var wing := PackedVector2Array([c + Vector2(0, -0.15) * r, c + Vector2(0.45, -0.55) * r,
-				c + Vector2(1.0, -0.35) * r, c + Vector2(0.85, 0.05) * r, c + Vector2(0.62, -0.05) * r,
-				c + Vector2(0.5, 0.25) * r, c + Vector2(0.28, 0.08) * r, c + Vector2(0.1, 0.3) * r])
-			draw_colored_polygon(wing, light)
-			var mirror := PackedVector2Array()
-			for p in wing:
-				mirror.append(Vector2(2.0 * c.x - p.x, p.y))
-			draw_colored_polygon(mirror, light)
-			draw_circle(c + Vector2(0, 0.02) * r, r * 0.24, light)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-0.2, -0.15) * r, c + Vector2(-0.12, -0.42) * r,
-				c + Vector2(-0.02, -0.18) * r]), light)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(0.2, -0.15) * r, c + Vector2(0.12, -0.42) * r,
-				c + Vector2(0.02, -0.18) * r]), light)
+			line.call([[16, 11], [13, 9], [8, 10], [3, 8], [5, 13], [4, 18], [8, 16], [11, 19], [14, 17],
+				[16, 21], [18, 17], [21, 19], [24, 16], [28, 18], [27, 13], [29, 8], [24, 10], [19, 9]], true)
+			line.call([[14, 10], [13, 6]])
+			line.call([[18, 10], [19, 6]])
 		"wave":
-			# Певица в центре и два кольца песни.
-			draw_circle(c, r * 0.22, light)
-			for k in 2:
-				var rr := r * (0.5 + 0.38 * k)
-				draw_arc(c, rr, -PI * 0.8, -PI * 0.2, 16, Color(light, 1.0 - 0.3 * k), w, true)
-				draw_arc(c, rr, PI * 0.2, PI * 0.8, 16, Color(light, 1.0 - 0.3 * k), w, true)
+			ring.call(16, 16, 3)
+			for r in [8.0, 13.0]:
+				ring.call(16, 16, r, -0.75, 0.75)
+				ring.call(16, 16, r, PI - 0.75, PI + 0.75)
 		"lantern":
-			# Фонарь: ручка, крышка, светящееся стекло и донце.
-			draw_arc(c + Vector2(0, -0.72) * r, r * 0.22, PI, TAU, 12, light, w, true)
-			draw_rect(Rect2(c + Vector2(-0.42, -0.62) * r, Vector2(0.84, 0.2) * r), light)
-			draw_rect(Rect2(c + Vector2(-0.32, -0.42) * r, Vector2(0.64, 0.95) * r), Color(col, 0.55))
-			draw_circle(c + Vector2(0, 0.05) * r, r * 0.2, Color.WHITE)
-			draw_rect(Rect2(c + Vector2(-0.32, -0.42) * r, Vector2(0.64, 0.95) * r), light, false, w)
-			draw_rect(Rect2(c + Vector2(-0.42, 0.53) * r, Vector2(0.84, 0.2) * r), light)
+			ring.call(16, 9, 4, PI, TAU)
+			line.call([[10, 9], [22, 9], [22, 12], [10, 12]], true)
+			line.call([[11, 12], [21, 12], [21, 24], [11, 24]], true)
+			line.call([[16, 15], [14, 19], [16, 21], [18, 19]], true)
+			line.call([[9, 24], [23, 24], [23, 27], [9, 27]], true)
+		"damage":  # Точило
+			line.call([[6, 22], [22, 6], [26, 10], [10, 26]], true)
+			line.call([[9, 19], [13, 23]])
+		"fire_rate":  # Песочные часы
+			line.call([[9, 4], [23, 4]])
+			line.call([[9, 28], [23, 28]])
+			line.call(bez.call([10, 4], [10, 11], [16, 13], [16, 16]) + bez.call([16, 16], [16, 19], [10, 21], [10, 28]))
+			line.call(bez.call([22, 4], [22, 11], [16, 13], [16, 16]) + bez.call([16, 16], [16, 19], [22, 21], [22, 28]))
+			line.call([[13, 24], [19, 24]])
+		"multishot":  # Рог
+			line.call(bez.call([5, 21], [12, 21], [20, 16], [23, 5]) + [[28, 9]]
+				+ bez.call([28, 9], [24, 21], [14, 27], [5, 27]), true)
+			line.call([[9, 21], [9, 27]])
+		"beam":  # Линза Френеля
+			ring.call(16, 16, 12)
+			ring.call(16, 16, 7.5)
+			ring.call(16, 16, 3)
+		"speed":  # Сапоги
+			line.call([[12, 5], [20, 5], [20, 19], [27, 22], [27, 27], [10, 27], [10, 22], [12, 19]], true)
+			line.call([[3, 12], [8, 12]])
+			line.call([[2, 17], [7, 17]])
+		"max_hp":  # Сердце моря
+			var heart := []
+			for i in 33:
+				var t := TAU * i / 32.0
+				heart.append([16 + 0.78 * 16 * pow(sin(t), 3),
+					15 - 0.78 * (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t))])
+			line.call(heart)
+		"shield":  # Пузырь
+			ring.call(16, 16, 12)
+			ring.call(16, 16, 7.5, PI + 0.3, PI + 1.3)
+		"magnet":
+			ring.call(16, 15, 10, 0, PI)
+			ring.call(16, 15, 4, 0, PI)
+			line.call([[6, 15], [6, 4], [12, 4], [12, 15]])
+			line.call([[20, 15], [20, 4], [26, 4], [26, 15]])
+			line.call([[6, 9], [12, 9]])
+			line.call([[20, 9], [26, 9]])
