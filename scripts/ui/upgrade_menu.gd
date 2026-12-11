@@ -61,7 +61,7 @@ func _ready() -> void:
 	_level.text = tr("Новый уровень!")
 	_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var spaced := _bold()
-	spaced.spacing_glyph = 1  # без разрядки «ь» и «!» сливаются в «ы»
+	spaced.spacing_glyph = 1
 	_level.add_theme_font_override("font", spaced)
 	_level.add_theme_font_size_override("font_size", 25)
 	_level.add_theme_color_override("font_color", WatchUi.GOLD)
@@ -260,7 +260,10 @@ func _tag(text: String, color: Color, light: Color) -> Control:
 static func _bold() -> FontVariation:
 	var f := FontVariation.new()
 	f.base_font = ThemeDB.get_project_theme().default_font
-	f.variation_embolden = 0.5
+	# Настоящая толщина 600 из переменного Rubik: искусственное утолщение
+	# склеивало «ь» и «!» в «ы».
+	var ts := TextServerManager.get_primary_interface()
+	f.variation_opentype = {ts.name_to_tag("wght"): 600}
 	return f
 
 
