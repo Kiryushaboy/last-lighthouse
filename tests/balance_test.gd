@@ -14,7 +14,8 @@ var _near := "?"
 var hit_by := {}  ## кто ранил героя: имя сцены -> сколько раз
 
 ## Каким улучшениям бот отдаёт предпочтение (как средний игрок: урон и выживание).
-const PREFER := ["damage", "multishot", "fire_rate", "max_hp", "shield", "beam", "pierce", "speed", "magnet"]
+## Бот берёт первое из предложенного по этому списку: сначала общий урон, потом второе оружие.
+const PREFER := ["damage", "multishot", "fire_rate", "harpoon", "lightning", "lantern", "bats", "wave", "max_hp", "shield", "beam", "speed", "magnet"]
 
 
 func _initialize() -> void:

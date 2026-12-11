@@ -1887,3 +1887,103 @@ msgstr "Quit the game?"
 
 msgid "Остаться"
 msgstr "Stay"
+
+# Экран выбора предмета: 2 оружия + 3 амулета.
+msgid "Выберите предмет"
+msgstr "Choose an item"
+
+msgid "НОВОЕ ОРУЖИЕ"
+msgstr "NEW WEAPON"
+
+msgid "АМУЛЕТ"
+msgstr "AMULET"
+
+msgid "Гарпуны в ближайшего врага"
+msgstr "Harpoons at the nearest enemy"
+
+msgid "Молния"
+msgstr "Lightning"
+
+msgid "Бьёт мгновенно и перескакивает на врагов рядом"
+msgstr "Strikes instantly and jumps to nearby enemies"
+
+msgid "Кружат рядом и сами бросаются на врагов"
+msgstr "Circle around you and dive at enemies"
+
+msgid "Песня"
+msgstr "Song"
+
+msgid "Кольцо ранит и отбрасывает всех вокруг"
+msgstr "A ring that hurts and knocks back everyone nearby"
+
+msgid "Фонари"
+msgstr "Lanterns"
+
+msgid "Фонарь разливается пятном жгучего света"
+msgstr "A lantern spills a pool of burning light"
+
+msgid "Точило"
+msgstr "Whetstone"
+
+msgid "Всё оружие бьёт сильнее"
+msgstr "All weapons hit harder"
+
+msgid "Песочные часы"
+msgstr "Hourglass"
+
+msgid "Всё оружие бьёт чаще"
+msgstr "All weapons attack faster"
+
+msgid "Рог"
+msgstr "Horn"
+
+msgid "Больше снарядов у всего оружия"
+msgstr "More projectiles for all weapons"
+
+msgid "Сапоги"
+msgstr "Boots"
+
+msgid "Сердце моря"
+msgstr "Heart of the Sea"
+
+msgid "Пузырь"
+msgstr "Bubble"
+
+msgid "Неизвестный предмет: %s"
+msgstr "Unknown item: %s"
+
+msgid "Урон всего оружия: +%d → +%d"
+msgstr "Damage of all weapons: +%d → +%d"
+
+msgid "Скорость атаки: +%d%% → +%d%%"
+msgstr "Attack speed: +%d%% → +%d%%"
+
+msgid "Снарядов у всего оружия: +%d → +%d"
+msgstr "Projectiles for all weapons: +%d → +%d"
+
+msgid "Пауза между ударами: %.1f с → %.1f с"
+msgstr "Pause between hits: %.1f s → %.1f s"
+
+msgid "Ударов в секунду: %.1f → %.1f"
+msgstr "Hits per second: %.1f → %.1f"
+
+msgid "Оружие"
+msgstr "Weapons"
+
+msgid "Амулеты"
+msgstr "Amulets"
+
+msgid "Бьёт цепью по врагам: %d цели"
+msgstr "Chains between enemies: %d targets"
+
+msgid "Кружат и бросаются на врагов: мышей %d"
+msgstr "Circle and dive at enemies: %d bats"
+
+msgid "Кольцо ранит и отбрасывает всех: урон %d"
+msgstr "A ring that hurts and knocks back all: damage %d"
+
+msgid "Пятно жгучего света: урон %d"
+msgstr "A pool of burning light: damage %d"
+
+msgid "Гарпун в ближайшего врага: урон %d"
+msgstr "A harpoon at the nearest enemy: damage %d"
