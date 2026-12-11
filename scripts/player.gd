@@ -10,17 +10,18 @@ const GLOW := preload("res://art/fx/glow.tres")
 const BULLET_SCENE := preload("res://scenes/bullet.tscn")
 var texture: Texture2D = preload("res://art/sprites/player.svg")  ## рисунок героя, задаёт Heroes.apply
 
-# Характеристики. Улучшения меняют их во время забега.
+# Характеристики. Амулеты и мастерская меняют их во время забега.
 @export var speed := 260.0
 @export var max_hp := 5
-@export var fire_interval := 0.45 ## секунд между выстрелами
-@export var damage := 1
-@export var projectiles := 1  ## сколько снарядов за выстрел
-@export var pierce := 0  ## сколько врагов снаряд пробивает насквозь
+@export var damage := 0  ## прибавка к урону всего оружия (мастерская, Точило)
+@export var projectiles := 0  ## лишние снаряды у всего оружия (Рог)
+@export var rate_mult := 1.0  ## множитель пауз всего оружия (Песочные часы)
 @export var pickup_radius := 90.0  ## с какого расстояния притягивается опыт
-@export var shoot_range := 520.0
 @export var crit_chance := 0.0  ## шанс двойного урона, из мастерской
-var weapon := "harpoon"  ## harpoon | lightning | lantern | bats | wave — задаёт герой
+var weapon := "harpoon"  ## оружие героя: harpoon | lightning | lantern | bats | wave — задаёт герой
+## Взятое оружие, не больше Upgrades.WEAPON_SLOTS. Первое — оружие героя.
+## {id, level, damage, interval, projectiles, pierce, range, cooldown, hero}
+var weapons: Array[Dictionary] = []
 var tint := Color.WHITE  ## окраска героя
 var neon := Color(1.0, 0.75, 0.3)  ## цвет неонового контура
 var twin := false  ## Близняшки: вторая сестра зеркально от маяка, см. TwinSister
@@ -55,7 +56,6 @@ var _body: Node2D
 var _facing := 0.0  ## куда смотрит: на цель при выстреле, иначе по ходу движения
 var _aim_hold := 0.0
 var _walk := 0.0
-var _fire_cooldown := 0.0
 var _invulnerable := 0.0  ## после удара пару мгновений неуязвим
 var _shield_recharge := 0.0  ## 0 — щита нет; иначе секунд до восстановления
 var _shield_timer := 0.0
@@ -119,27 +119,87 @@ func _physics_process(delta: float) -> void:
 	_aim_hold -= delta
 	if _aim_hold <= 0.0 and velocity.length() > 10.0:
 		_facing = lerp_angle(_facing, velocity.angle(), minf(1.0, delta * 10.0))
-	_fire_cooldown -= delta
 
-	# 3. Автострельба: у каждого героя своё оружие.
+	# 3. Автострельба: каждое взятое оружие бьёт само.
 	_clock += delta
-	if weapon == "bats":
-		_update_bats(delta)
-	elif weapon == "wave":
-		_update_waves(delta)
-	elif _fire_cooldown <= 0.0:
-		var target := _nearest_enemy()
-		if target:
-			match weapon:
-				"lightning":
-					_zap(target)
-				"lantern":
-					_throw_lantern(target)
-				_:
-					_shoot_at(target)
-			_fire_cooldown = fire_interval
+	for w in weapons:
+		match w.id:
+			"bats":
+				_update_bats(delta, w)
+			"wave":
+				_update_waves(delta, w)
+			_:
+				w.cooldown -= delta
+				if w.cooldown <= 0.0:
+					var target := _nearest_enemy(w.range)
+					if target:
+						match w.id:
+							"lightning":
+								_zap(target, w)
+							"lantern":
+								_throw_lantern(target, w)
+							_:
+								_shoot_at(target, w)
+						w.cooldown = weapon_interval(w)
 
 	queue_redraw()
+
+
+# --- Оружие ------------------------------------------------------------
+
+## Взять оружие id на 1 уровне. stats — числа героя для его собственного оружия.
+func add_weapon(id: String, stats := {}) -> void:
+	if has_weapon(id):
+		return
+	var base: Dictionary = Upgrades.WEAPONS.get(id, Upgrades.WEAPONS["harpoon"])
+	weapons.append({"id": id, "level": 1,
+		"damage": int(stats.get("damage", base.damage)),
+		"interval": float(stats.get("interval", base.interval)),
+		"projectiles": 1,
+		"pierce": int(stats.get("pierce", 0)),
+		"range": float(stats.get("range", base.range)),
+		"cooldown": 0.0,
+		"hero": bool(stats.get("hero", false))})
+
+
+## Следующий уровень оружия id: step из Upgrades.WEAPON_STEPS.
+func level_weapon(id: String, step: String) -> void:
+	var w := weapon_slot(id)
+	if w.is_empty():
+		return
+	w.level += 1
+	match step:
+		"damage":
+			w.damage += 1
+		"multi":
+			w.projectiles += 1
+		"rate":
+			w.interval *= Upgrades.WEAPON_RATE
+		"pierce":
+			w.pierce += 1
+
+
+func weapon_slot(id: String) -> Dictionary:
+	for w in weapons:
+		if w.id == id:
+			return w
+	return {}
+
+
+func has_weapon(id: String) -> bool:
+	return not weapon_slot(id).is_empty()
+
+
+func weapon_damage(w: Dictionary) -> int:
+	return int(w.get("damage", 1)) + damage
+
+
+func weapon_interval(w: Dictionary) -> float:
+	return float(w.get("interval", 0.45)) * rate_mult
+
+
+func weapon_shots(w: Dictionary) -> int:
+	return int(w.get("projectiles", 1)) + projectiles
 
 
 ## Щит из улучшения: гасит один удар, потом восстанавливается за recharge секунд.
@@ -192,9 +252,9 @@ func _keyboard_vector() -> Vector2:
 	return v.limit_length(1.0)
 
 
-func _nearest_enemy() -> Node2D:
+func _nearest_enemy(reach: float) -> Node2D:
 	var best: Node2D = null
-	var best_dist := shoot_range * shoot_range
+	var best_dist := reach * reach
 	for enemy: Node2D in get_tree().get_nodes_in_group("enemies"):
 		var d := global_position.distance_squared_to(enemy.global_position)
 		# Бьёт только тех, кого видно (и тех, кто уже у самого края экрана).
@@ -204,84 +264,89 @@ func _nearest_enemy() -> Node2D:
 	return best
 
 
-func _shoot_at(target: Node2D) -> void:
+func _shoot_at(target: Node2D, w: Dictionary) -> void:
 	_recoil = 1.0
 	_atk = ATK_TIME
 	_facing = global_position.direction_to(target.global_position).angle()
 	_aim_hold = 0.5
-	fire_from(_hand(Vector2(0, 17)), target, Color(1.0, 0.35, 0.78) if twin else Color(0, 0, 0, 0))
+	fire_from(_hand(Vector2(0, 17), w), target, Color(1.0, 0.35, 0.78) if twin else Color(0, 0, 0, 0), w)
 
 
-## Точка на рисунке героя (ствол, перчатка, шест) в мире: у героев с листом кадров, кроме Близняшек.
-func _hand(at: Vector2) -> Vector2:
-	return global_position + (at.rotated(_facing) if sheet and not twin else Vector2.ZERO)
+## Точка на рисунке героя (ствол, перчатка, шест) в мире: у его собственного оружия,
+## если у героя лист кадров (кроме Близняшек). Второе оружие бьёт из центра.
+func _hand(at: Vector2, w: Dictionary) -> Vector2:
+	return global_position + (at.rotated(_facing) if sheet and not twin and w.get("hero", false) else Vector2.ZERO)
 
 
-## Залп из точки from по цели: им стреляет и герой, и сестра-близнец.
-func fire_from(from: Vector2, target: Node2D, flare: Color) -> void:
+## Залп гарпунов из точки from по цели: им стреляет и герой, и сестра-близнец.
+func fire_from(from: Vector2, target: Node2D, flare: Color, w := {}) -> void:
+	if w.is_empty():
+		w = weapon_slot("harpoon")
 	Sound.play("shoot", -10.0)
 	var base_dir := from.direction_to(target.global_position)
 	var spread := deg_to_rad(12.0)
-	for i in projectiles:
+	for i in weapon_shots(w):
 		# Первый гарпун всегда точно в цель, остальные по очереди слева и справа от него.
 		var side := 1.0 if i % 2 == 1 else -1.0
 		var offset := side * ((i + 1) / 2) * spread
 		var bullet := BULLET_SCENE.instantiate() as Bullet
 		bullet.direction = base_dir.rotated(offset)
-		bullet.damage = damage * (2 if randf() < crit_chance else 1)
-		bullet.pierce = pierce
+		bullet.damage = _hit_damage(w)
+		bullet.pierce = int(w.get("pierce", 0))
 		bullet.flare = flare
 		bullet_container.add_child(bullet)
 		bullet.global_position = from + base_dir * 28.0  # из ствола ружья
 
 
-## Радиус пятна света Фонарщицы: «Большой фонарь» (multishot) расширяет его.
-func pool_radius() -> float:
-	return POOL_RADIUS * (1.0 + 0.2 * (projectiles - 1))
+## Радиус пятна света фонаря: уровни и Рог расширяют его.
+func pool_radius(w := {}) -> float:
+	if w.is_empty():
+		w = weapon_slot("lantern")
+	return POOL_RADIUS * (1.0 + 0.2 * (weapon_shots(w) - 1))
 
 
 ## Фонарщица бросает фонарь в цель: он падает и разливается пятном жгучего света (LanternShot).
-func _throw_lantern(target: Node2D) -> void:
+func _throw_lantern(target: Node2D, w: Dictionary) -> void:
 	Sound.play("shoot", -12.0)
 	_recoil = 1.0
 	_atk = ATK_TIME
 	_facing = global_position.direction_to(target.global_position).angle()
 	_aim_hold = 0.5
 	var shot := LanternShot.new()
-	shot.from = _hand(Vector2(36, -24))
+	shot.from = _hand(Vector2(36, -24), w)
 	shot.to = target.global_position
-	shot.radius = pool_radius()
-	shot.damage = damage
+	shot.radius = pool_radius(w)
+	shot.damage = weapon_damage(w)
 	shot.crit_chance = crit_chance
 	bullet_container.add_child(shot)
 
 
-func _hit_damage() -> int:
-	return damage * (2 if randf() < crit_chance else 1)
+func _hit_damage(w: Dictionary) -> int:
+	return weapon_damage(w) * (2 if randf() < crit_chance else 1)
 
 
 ## Молния Механика: бьёт цель мгновенно и перескакивает на ближайших врагов рядом.
-func _zap(first: Node2D) -> void:
+func _zap(first: Node2D, w: Dictionary) -> void:
 	Sound.play("shoot", -12.0)
 	_facing = global_position.direction_to(first.global_position).angle()
 	_aim_hold = 0.5
 	_recoil = 1.0
 	_atk = ATK_TIME
-	var points := PackedVector2Array([_hand(Vector2(26, 17))])
+	var points := PackedVector2Array([_hand(Vector2(26, 17), w)])
 	var hit := {}
 	var current: Node2D = first
-	var jumps := 2 + (projectiles - 1)
+	var jumps := 2 + (weapon_shots(w) - 1)
 	var last: Node2D = null
 	for i in jumps + 1:
 		if current == null:
 			# Перескочить не на кого (одиночная цель, босс): разряд бьёт по ней ещё раз.
 			if is_instance_valid(last) and not (last as Enemy)._dead and i > 0:
 				points.append(last.global_position + Vector2(randf_range(-14, 14), randf_range(-14, 14)))
-				(last as Enemy).hit(_hit_damage())
+				(last as Enemy).hit(_hit_damage(w))
 			break
 		hit[current] = true
 		points.append(current.global_position)
-		(current as Enemy).hit(_hit_damage())
+		(current as Enemy).hit(_hit_damage(w))
 		last = current
 		current = _nearest_from(current.global_position, CHAIN_RANGE, hit)
 	Fx.bolt(points, Color(0.6, 0.85, 1.0))
@@ -301,7 +366,7 @@ func _nearest_from(from: Vector2, max_dist: float, skip: Dictionary) -> Node2D:
 
 
 func bat_count() -> int:
-	return BATS + projectiles - 1
+	return BATS + weapon_shots(weapon_slot("bats")) - 1
 
 
 ## Место мыши номер i в хороводе вокруг героя, когда ей некого кусать.
@@ -310,8 +375,8 @@ func _bat_home(i: int) -> Vector2:
 
 
 ## Летучие мыши Ведьмы: кружат вокруг, а заметив врага рядом, бросаются на него, кусают и летят к следующему.
-## fire_interval — сколько мышь отдыхает после укуса.
-func _update_bats(delta: float) -> void:
+## Пауза оружия — сколько мышь отдыхает после укуса.
+func _update_bats(delta: float, w: Dictionary) -> void:
 	_orbit += delta * 2.2
 	while _bats.size() < bat_count():
 		_bats.append({"pos": global_position, "rest": 0.0, "target": null})
@@ -346,41 +411,42 @@ func _update_bats(delta: float) -> void:
 			b["dir"] = pos.direction_to(b.pos)
 		b["hunt"] = en != null and b.target != null
 		if en and b.target and (b.pos as Vector2).distance_to(en.global_position) <= en.radius + 8.0:
-			en.hit(_hit_damage())
+			en.hit(_hit_damage(w))
 			Sound.play("shoot", -18.0)
 			if sheet:
 				Fx.ring(en.global_position, Color(1.0, 0.55, 0.85), 30.0, 0.2, 3.0)
 				Fx.burst(en.global_position, Color(1.0, 0.45, 0.8), 5, 220.0, 3.0)
-			b.rest = fire_interval
+			b.rest = weapon_interval(w)
 			b.target = null
 
 
 func wave_radius() -> float:
-	return WAVE_RADIUS * (1.0 + 0.2 * (projectiles - 1))
+	return WAVE_RADIUS * (1.0 + 0.2 * (weapon_shots(weapon_slot("wave")) - 1))
 
 
 ## Песня Сирены: кольцо расходится от героя, ранит и отбрасывает каждого врага один раз.
-func _update_waves(delta: float) -> void:
-	if _fire_cooldown <= 0.0 and _nearest_from(global_position, wave_radius() + 80.0, {}) != null:
-		_fire_cooldown = fire_interval
+func _update_waves(delta: float, w: Dictionary) -> void:
+	w.cooldown -= delta
+	if w.cooldown <= 0.0 and _nearest_from(global_position, wave_radius() + 80.0, {}) != null:
+		w.cooldown = weapon_interval(w)
 		_waves.append({"r": 20.0, "hit": {}})
 		Sound.play("shoot", -8.0)
 		_recoil = 1.0
 		_atk = ATK_TIME
 	var top := wave_radius()
-	for w in _waves:
-		w.r += top / WAVE_TIME * delta
+	for ring in _waves:
+		ring.r += top / WAVE_TIME * delta
 		for e in get_tree().get_nodes_in_group("enemies"):
 			var en := e as Enemy
-			if en == null or en._dead or w.hit.has(en):
+			if en == null or en._dead or ring.hit.has(en):
 				continue
 			var d := global_position.distance_to(en.global_position)
-			if d <= w.r + en.radius:
-				w.hit[en] = true
-				en.hit(_hit_damage())
+			if d <= ring.r + en.radius:
+				ring.hit[en] = true
+				en.hit(_hit_damage(w))
 				if not en._dead and not en is Boss:
 					en._knock = global_position.direction_to(en.global_position) * WAVE_PUSH
-	_waves = _waves.filter(func(w): return w.r < top)
+	_waves = _waves.filter(func(ring): return ring.r < top)
 
 
 func _draw() -> void:
@@ -393,9 +459,9 @@ func _draw() -> void:
 			for i in 12:
 				var dir := Vector2.RIGHT.rotated(TAU * i / 12.0 + 0.3)
 				draw_line(dir * (w.r + 6.0), dir * (w.r + 6.0 + 14.0 * k), Color(0.9, 1.0, 0.98, 0.8 * k), 2.5, true)
-	if weapon == "bats" and sheet:
+	if has_weapon("bats") and sheet and weapon == "bats":
 		_draw_witch_fx()
-	elif weapon == "bats":
+	elif has_weapon("bats"):
 		for i in _bats.size():
 			var at: Vector2 = _bats[i].pos - global_position
 			var flap := 0.75 + 0.25 * sin(_clock * 24.0 + i)

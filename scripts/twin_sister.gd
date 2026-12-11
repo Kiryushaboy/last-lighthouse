@@ -31,7 +31,7 @@ func _physics_process(delta: float) -> void:
 		if _cooldown <= 0.0:
 			var target := _nearest_enemy()
 			if target:
-				_cooldown = player.fire_interval
+				_cooldown = player.weapon_interval(player.weapon_slot("harpoon"))
 				_atk = Player.ATK_TIME
 				_facing = global_position.direction_to(target.global_position).angle()
 				_aim_hold = 0.5
@@ -46,7 +46,8 @@ func _physics_process(delta: float) -> void:
 
 func _nearest_enemy() -> Node2D:
 	var best: Node2D = null
-	var best_dist := player.shoot_range * player.shoot_range
+	var reach: float = player.weapon_slot("harpoon").get("range", 520.0)
+	var best_dist := reach * reach
 	for enemy: Node2D in get_tree().get_nodes_in_group("enemies"):
 		var d := global_position.distance_squared_to(enemy.global_position)
 		if d < best_dist:

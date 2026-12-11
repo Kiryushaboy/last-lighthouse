@@ -117,12 +117,12 @@ func show_upgrades(taken: Dictionary) -> void:
 	for c in _taken.get_children():
 		c.queue_free()
 	_taken.visible = not taken.is_empty()
-	for u in Upgrades.LIST:
-		var lvl: int = taken.get(u.id, 0)
+	for id: String in Upgrades.WEAPON_ORDER + Upgrades.amulet_ids():
+		var lvl: int = taken.get(id, 0)
 		if lvl == 0:
 			continue
 		var icon := UpgradeIcon.new()
-		icon.id = u.id
+		icon.id = id
 		icon.icon_size = 64.0
 		icon.glow = false
 		var badge := Label.new()

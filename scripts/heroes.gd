@@ -109,10 +109,13 @@ static func apply(hero: Dictionary, player: Player) -> void:
 	player.max_hp = hero.hp
 	player.hp = hero.hp
 	player.speed = hero.speed
-	player.damage = hero.damage
-	player.fire_interval = hero.interval
-	player.pierce = hero.pierce
-	player.shoot_range = hero.get("range", 520.0)
+	# Общие прибавки обнуляем, а числа героя живут в его собственном оружии (первый слот).
+	player.damage = 0
+	player.projectiles = 0
+	player.rate_mult = 1.0
+	player.weapons.clear()
+	player.add_weapon(hero.weapon, {"damage": hero.damage, "interval": hero.interval,
+		"pierce": hero.pierce, "range": hero.get("range", 520.0), "hero": true})
 	player.tint = hero.tint
 	player.texture = load(hero.sprite)
 	player.neon = hero.neon

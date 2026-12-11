@@ -220,6 +220,7 @@ func _notification(what: int) -> void:
 ## Вечные бонусы из мастерской действуют с первой секунды забега.
 func _apply_workshop() -> void:
 	Heroes.apply(Heroes.current(), player)
+	upgrades_taken[player.weapon] = 1  # оружие героя сразу в первом слоте, 1 уровень
 	player.max_hp += SaveData.level_of("hp")
 	player.hp = player.max_hp
 	player.crit_chance = 0.08 * SaveData.level_of("crit")
@@ -230,7 +231,7 @@ func _apply_workshop() -> void:
 		upgrades_taken["shield"] = 1
 		Upgrades.apply("shield", player, 1)
 	for i in SaveData.level_of("start"):
-		var choice := Upgrades.pick_choices(upgrades_taken, 1, player.weapon)
+		var choice := Upgrades.pick_choices(upgrades_taken, 1)
 		if choice.is_empty():
 			break
 		upgrades_taken[choice[0].id] = upgrades_taken.get(choice[0].id, 0) + 1
@@ -662,7 +663,7 @@ func _add_xp(amount: int) -> void:
 
 
 func _offer_upgrade() -> void:
-	var choices := Upgrades.pick_choices(upgrades_taken, 3, player.weapon)
+	var choices := Upgrades.pick_choices(upgrades_taken, 3)
 	if choices.is_empty():
 		_pending_levels = 0
 		return
