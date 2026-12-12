@@ -8,6 +8,7 @@ var main: Node
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("user://sortie")
+	TranslationServer.set_locale(OS.get_environment("LANG_UI") if OS.get_environment("LANG_UI") != "" else "ru")
 	if OS.get_environment("SHOT") == "menu":
 		SaveData.tutorial_done = true
 		var menu: Node = load("res://scenes/menu.tscn").instantiate()
