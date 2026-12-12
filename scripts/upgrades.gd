@@ -7,6 +7,9 @@ extends RefCounted
 ## Новый амулет = запись в AMULETS + ветка в apply() и describe().
 ## Новое оружие = запись в WEAPONS + стрельба в Player.
 
+## Предметы, которых сейчас не предлагают: в вылазке маяк острова погашен, и «Линза Френеля» бесполезна.
+static var banned: Array = []
+
 const WEAPON_SLOTS := 2
 const AMULET_SLOTS := 3
 const WEAPON_MAX := 5  ## оружие качается до 5 уровня
@@ -218,6 +221,8 @@ static func pick_choices(taken: Dictionary, count: int) -> Array:
 		if (lvl > 0 and lvl < WEAPON_MAX) or (lvl == 0 and h[0].size() < WEAPON_SLOTS):
 			available.append(id)
 	for id in amulet_ids():
+		if id in banned:
+			continue
 		var lvl: int = taken.get(id, 0)
 		if (lvl > 0 and lvl < AMULET_MAX) or (lvl == 0 and h[1].size() < AMULET_SLOTS):
 			available.append(id)

@@ -74,6 +74,7 @@ var _task: Label
 var _story_btn: Button
 var _exit: ExitDialog
 var _home_btn: Button
+var _sortie_btn: Button
 var _buoy: Button
 var _buoy_pic: TextureRect
 var _buoy_label: Label
@@ -282,6 +283,13 @@ func _build() -> void:
 		if not _just_swiped():
 			_return_home())
 	_ui.add_child(_home_btn)
+	# Вылазка на остров «Причал»: отдельный вход, 60 ночей остаются как были.
+	_sortie_btn = _pill(tr("Вылазка · Берег ›"), GOLD)
+	_sortie_btn.pressed.connect(func() -> void:
+		if not _just_swiped():
+			SaveData.current_night = Nights.SORTIE
+			get_tree().change_scene_to_file(GAME_SCENE))
+	_ui.add_child(_sortie_btn)
 
 	# Задание ночи: строка над кнопкой.
 	_task = _text("", 23, GOLD)
@@ -963,6 +971,11 @@ func _refresh(snap := false) -> void:
 	_home_btn.text = tr("к ночи %d ›") % (progress + 1)
 	_home_btn.reset_size()
 	_home_btn.position = Vector2(720 - 40 - _home_btn.get_combined_minimum_size().x, y)
+	if _home_btn.visible:
+		y += 54.0
+	_sortie_btn.visible = SaveData.tutorial_done
+	_sortie_btn.reset_size()
+	_sortie_btn.position = Vector2(720 - 40 - _sortie_btn.get_combined_minimum_size().x, y)
 
 	# Кнопка.
 	var can_play := unlocked or tutorial

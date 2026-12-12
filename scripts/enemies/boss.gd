@@ -112,14 +112,25 @@ func _move(delta: float, current_speed: float) -> void:
 		_post_t += delta / POST_TIME
 		if _post_t >= 1.0:
 			_post = ""
-	_update_barrage(delta)
-	_update_slam(delta)
+	# Вожак ближнего боя (вылазка): не стреляет и не бьёт по кругу, просто добирается и бьёт.
+	if barrage_every > 0.0:
+		_update_barrage(delta)
+	if slam_every > 0.0:
+		_update_slam(delta)
 	if summon_every > 0.0:
 		_summon_timer -= delta
 		if _summon_timer <= 0.0:
 			_summon_timer = summon_every
 			Fx.ring(global_position, color.lightened(0.3), radius * 3.0, 0.5, 8.0)
 			summon.emit(summon_type, summon_count)
+
+
+## Вожак ближнего боя ударил героя: кадры удара.
+func play_melee() -> void:
+	if _post == "":
+		_post = "slam"
+		_post_t = 0.0
+		Sound.play("slam", -6.0)
 
 
 func hit(amount: int) -> void:

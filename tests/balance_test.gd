@@ -9,6 +9,8 @@ var frames := 0
 var night_no := 1
 var hero := "keeper"
 var perks := ""
+var sortie := false
+var _boss_t := -1
 var _hp_was := -1
 var _near := "?"
 var hit_by := {}  ## кто ранил героя: имя сцены -> сколько раз
@@ -20,6 +22,7 @@ const PREFER := ["damage", "multishot", "fire_rate", "harpoon", "lightning", "la
 
 func _initialize() -> void:
 	night_no = int(OS.get_environment("NIGHT")) if OS.get_environment("NIGHT") != "" else 1
+	sortie = OS.get_environment("NIGHT") == "sortie"  # NIGHT=sortie — вылазка на остров «Причал»
 	hero = OS.get_environment("HERO") if OS.get_environment("HERO") != "" else "keeper"
 	perks = OS.get_environment("PERKS")
 	var sd := root.get_node("SaveData")
@@ -35,6 +38,8 @@ func _initialize() -> void:
 	sd.tutorial_done = true
 	sd._save()
 	sd.current_night = 98 if night_no == 0 else night_no - 1
+	if sortie:
+		sd.current_night = 97
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 
@@ -68,7 +73,15 @@ func _process(_delta: float) -> bool:
 				best = g
 		if best:
 			dir = (dir * 0.5 + me.direction_to(best.global_position)).normalized()
-	dir += -me / 900.0 * 0.6
+	if sortie:
+		# Держится середины Берега; на привале берёт предмет и идёт дальше.
+		dir += (Vector2(-75, 2340) - me) / 900.0 * 0.6
+		if is_instance_valid(main.boss) and _boss_t < 0:
+			_boss_t = int(main.elapsed)
+		if is_instance_valid(main.sortie._camp) and frames % 30 == 0:
+			main.sortie._camp._go()
+	else:
+		dir += -me / 900.0 * 0.6
 	# Красный круг удара босса: живой игрок из него выбегает.
 	if is_instance_valid(main.boss) and main.boss._slam_warning >= 0.0:
 		var sp: Vector2 = main.boss._slam_pos
@@ -115,7 +128,8 @@ func _process(_delta: float) -> bool:
 			night_no, hero, perks if perks != "" else "-", "WIN" if main.won else "LOSE",
 			int(main.elapsed), main.level, main.kills, main.hits_taken, main.player.hp, main.player.max_hp,
 			main.shells_this_run], " stars=", main.stars_got, " boss_in=", int(main.boss_beaten_in),
-			" types=", main.kills_by_type, " by=", hit_by)
+			" types=", main.kills_by_type, " by=", hit_by,
+			(" dark=%d boss_at=%d" % [main.sortie.darkness(), _boss_t]) if sortie else "")
 		return true
 	if frames > 60 * (1500 if main.endless else 600):
 		print("RESULT night=%d hero=%s TIMEOUT boss_hp=%s" % [night_no, hero,

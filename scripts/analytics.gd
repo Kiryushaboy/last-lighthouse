@@ -149,6 +149,8 @@ static func level_name(night_index: int) -> String:
 		return "Tutorial"
 	if night_index == Nights.ENDLESS:
 		return "Endless"
+	if night_index == Nights.SORTIE:
+		return "Sortie:Part01"
 	return "Chapter%02d:Night%02d" % [night_index / Nights.NIGHTS_PER_CHAPTER + 1,
 			night_index % Nights.NIGHTS_PER_CHAPTER + 1]
 

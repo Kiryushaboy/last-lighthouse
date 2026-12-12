@@ -1987,3 +1987,81 @@ msgstr "A pool of burning light: damage %d"
 
 msgid "Гарпун в ближайшего врага: урон %d"
 msgstr "A harpoon at the nearest enemy: damage %d"
+
+msgid "Вылазка · %s"
+msgstr "Sortie · %s"
+
+msgid "Берег"
+msgstr "Shore"
+
+msgid "Глубь"
+msgstr "Deep"
+
+msgid "Маяк острова погашен. Тьма сгущается с каждой минутой"
+msgstr "The island's lighthouse is dark. The darkness grows every minute"
+
+msgid "победите %d врагов, и выйдет вожак"
+msgstr "defeat %d enemies and the pack leader comes"
+
+msgid "Тьма %d"
+msgstr "Dark %d"
+
+msgid "%s пройден"
+msgstr "%s cleared"
+
+msgid "Победите вожака: %s"
+msgstr "Defeat the leader: %s"
+
+msgid "До вожака: %d/%d"
+msgstr "To the leader: %d/%d"
+
+msgid "%s повержен!"
+msgstr "%s is down!"
+
+msgid "%s пройден. Впереди привал у костра"
+msgstr "%s cleared. A campfire rest is ahead"
+
+msgid "Привал · %d из %d"
+msgstr "Rest · %d of %d"
+
+msgid "Костёр на берегу"
+msgstr "Campfire on the shore"
+
+msgid "Сердце вернулось · тьма стоит на [b][color=#%s]%d[/color][/b]"
+msgstr "A heart is back · darkness holds at [b][color=#%s]%d[/color][/b]"
+
+msgid "Взять и в путь"
+msgstr "Take it and go"
+
+msgid "Дальше: глубь острова"
+msgstr "Next: deep in the island"
+
+msgid "Всё собрано"
+msgstr "All collected"
+
+msgid "Отдохните у огня и идите дальше"
+msgstr "Rest by the fire and move on"
+
+msgid "В путь"
+msgstr "Move on"
+
+msgid "%s пройден!"
+msgstr "%s cleared!"
+
+msgid "Тьма взяла верх"
+msgstr "The darkness won"
+
+msgid "Побеждено врагов: %d"
+msgstr "Enemies defeated: %d"
+
+msgid "Тьма дошла до %d · в бою %d:%02d"
+msgstr "Darkness reached %d · %d:%02d in battle"
+
+msgid "Собранные ракушки остаются у вас"
+msgstr "The shells you collected are yours to keep"
+
+msgid "Глубь острова и маяк — в следующей сборке"
+msgstr "Deep island and the lighthouse come in the next build"
+
+msgid "Вылазка · Берег ›"
+msgstr "Sortie · Shore ›"

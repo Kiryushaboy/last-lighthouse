@@ -218,6 +218,14 @@ func set_record(record_text: String, kills: int) -> void:
 	task.show()
 
 
+## Вылазка: в углу одна строка — сколько осталось до вожака.
+func set_task_line(text: String) -> void:
+	var task: Label = _info.get_node("TaskLabel")
+	if task.text != text:
+		task.text = text
+	task.show()
+
+
 func hide_boss() -> void:
 	$Root/BossLabel.hide()
 	$Root/BossBar.hide()
