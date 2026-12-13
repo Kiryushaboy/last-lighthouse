@@ -237,12 +237,11 @@ func _notification(what: int) -> void:
 
 ## Вечные бонусы из мастерской действуют с первой секунды забега.
 func _apply_workshop() -> void:
-	if night.get("sortie", false):
-		# Эталон вылазки: один герой, Смотритель, и без бонусов мастерской (её заменит снаряжение).
-		Heroes.apply(Heroes.get_hero("keeper"), player)
-		upgrades_taken[player.weapon] = 1
-		return
-	Heroes.apply(Heroes.current(), player)
+	# В вылазке играют герои релиза; Сирены и Близнецов в ней нет, за них выходит Смотритель.
+	var hero := Heroes.current()
+	if night.get("sortie", false) and hero.id in ["siren", "twins"]:
+		hero = Heroes.get_hero("keeper")
+	Heroes.apply(hero, player)
 	upgrades_taken[player.weapon] = 1  # оружие героя сразу в первом слоте, 1 уровень
 	player.max_hp += SaveData.level_of("hp")
 	player.hp = player.max_hp
@@ -819,7 +818,7 @@ func _finish(victory: bool) -> void:
 	_report_end(victory)
 	# Задания дня: обучение не считается.
 	var daily_done := []
-	if not tutorial and not sortie:  # задания дня под вылазку пересчитаем отдельно
+	if not tutorial:
 		daily_done = Daily.report({"kills": kills, "beam_kills": beam_kills, "shells": shells_this_run,
 				"levels": level - 1, "won": victory, "hits": hits_taken, "stars": star_flags.count(true),
 				"task": star_flags[2], "bosses": _bosses_beaten})
