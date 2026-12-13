@@ -47,7 +47,7 @@ func _run() -> void:
 	_check(daily.claim_bonus() == 0 and not daily.bonus_ready(), "она тоже одна")
 
 	print("Задания, выданные до 0.42.0")
-	save.daily = {"day": daily.day(), "bonus": false, "rerolled": false, "quests": [
+	save.daily = {"day": daily.day(), "bonus": false, "rerolled": false, "v": 2, "quests": [
 		{"kind": "levels", "goal": 12, "reward": 20, "progress": 8, "claimed": false},
 		{"kind": "wins", "goal": 2, "reward": 30, "progress": 1, "claimed": false},
 		{"kind": "clean", "goal": 2, "reward": 40, "progress": 1, "claimed": false}]}
@@ -56,6 +56,18 @@ func _run() -> void:
 	_check(up[0].progress == 8 and up[1].progress == 1 and not daily.is_ad(up[0]), "ход первых двух сохранён")
 	_check(not daily.can_reroll(2), "задание за ролик не заменить")
 	_check(up[2].kind != up[0].kind and up[2].kind != up[1].kind, "виды не повторяются")
+	save.daily = {}
+
+	print("Задания, выданные до 0.48.2")
+	save.daily = {"day": daily.day(), "bonus": false, "rerolled": false, "quests": [
+		{"kind": "stars", "goal": 4, "reward": 20, "progress": 4, "claimed": true, "ad": false},
+		{"kind": "beam_kills", "goal": 65, "reward": 30, "progress": 10, "claimed": false, "ad": false},
+		{"kind": "stars", "goal": 2, "reward": 40, "progress": 0, "claimed": false, "ad": true}]}
+	var np: Array = daily.quests()
+	_check(np[0].kind == "stars" and np[0].claimed, "забранное задание осталось")
+	_check(not np[1].kind in ["stars", "tasks", "beam_kills"] and np[1].reward == 30 and np[1].progress == 0, "второе заменено новым: %s" % np[1].kind)
+	_check(not np[2].kind in ["stars", "tasks", "beam_kills"] and daily.is_ad(np[2]), "третье заменено и осталось за ролик: %s" % np[2].kind)
+	_check(not "%" in daily.quest_text({"kind": "boss", "goal": 1}) and not "1" in daily.quest_text({"kind": "boss", "goal": 1}), "один вожак — без числа")
 	save.daily = {}
 
 	print("Серия входов")
