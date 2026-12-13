@@ -22,7 +22,7 @@ const TUTORIAL_NIGHT := {"title": "Первая вахта", "time": 60, "tutori
 const SORTIE := 97
 const SORTIE_NIGHT := {"title": "Вылазка", "time": 0, "sortie": true,
 	"enemies": [["crab", 0, 1.0], ["jellyfish", 25, 0.6]],
-	"hp": 1.0, "speed": 1.0, "spawn": 1.0, "task": ["kills", 120]}
+	"hp": 1.0, "speed": 1.0, "spawn": 1.0, "task": ["kills", 260]}
 const EVENT_EVERY := 120.0
 const EVENT_LENGTH := 45.0
 const BOSS_EVERY := 300.0

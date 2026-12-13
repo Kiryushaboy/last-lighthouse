@@ -122,6 +122,7 @@ func _ready() -> void:
 		beam.visible = false
 		beam.width_mult = 0.0
 		beam.set_process(false)
+		xp_to_next = int(xp_needed(1) * SortieRun.XP_COST)
 	if tutorial:
 		xp_to_next = _xp_for(1)
 	if endless:
@@ -687,6 +688,8 @@ static func xp_needed(lvl: int) -> int:
 
 ## В учебной ночи уровни набираются быстрее.
 func _xp_for(lvl: int) -> int:
+	if sortie:
+		return int(xp_needed(lvl) * SortieRun.XP_COST)
 	return maxi(3, int(xp_needed(lvl) * 0.55)) if tutorial else xp_needed(lvl)
 
 
