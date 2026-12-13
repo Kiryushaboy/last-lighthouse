@@ -97,7 +97,7 @@ function tile(){const q=[[-9,-12],[9,-12],[9,12],[-9,12]],i=[[-6,-9],[6,-9],[6,9
  for(let k=0;k<4;k++){const j=(k+1)%4;b+=`<polygon points="${pts([q[k],q[j],i[j],i[k]])}" fill="${grey(0.25+0.6*lit(...nn[k]))}"/>`;}
  b+=`<polygon points="${pts(i)}" fill="${grey(.6)}"/><polyline points="-6,2 -1,4 2,9" fill="none" stroke="${grey(.35)}" stroke-width=".7"/>`;
  return {w:26,h:32,b,n:`<polygon points="${pts(q)}" fill="none" stroke="#fff" stroke-width="1.1"/>`};}
-const PROPS={rock0:rock(11),rock1:rock(23),rock2:rock(37),rock3:rock(58),crates:crates(),boat:boat(false),wreck:boat(true),hut:hut(),pier:pier(),tile:tile()};
+const PROPS={rock0:rock(11),rock1:rock(23),rock2:rock(37),rock3:rock(58),rock4:rock(71),rock5:rock(94),crates:crates(),boat:boat(false),wreck:boat(true),hut:hut(),pier:pier(),tile:tile()};
 (async()=>{const br=await chromium.launch();const out=path.join(__dirname,'..','..','art','props');fs.mkdirSync(out,{recursive:true});
  const p=await br.newPage({deviceScaleFactor:PX});
  for(const [id,o] of Object.entries(PROPS)){const ox=o.ox!=null?o.ox:o.w/2;

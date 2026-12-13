@@ -1,0 +1,337 @@
+class_name SortieRun
+extends Node
+## Ход вылазки на остров «Причал». Сборка 1: Берег — волны, тьма, Краб-король, привал у костра.
+## Создаёт main.gd, когда ночь помечена "sortie". Таймера нет: часть кончается победой над вожаком.
+## Правила (утверждены 12 декабря):
+## - тьма +1 за минуту боя, каждый уровень даёт +8% врагов и +2% их скорости; обзор не трогает,
+##   темнеют только края экрана и вода;
+## - герой, мобы и вожаки твёрдые: не проходят друг через друга и не залезают друг на друга;
+## - вожак ближнего боя просто добирается и бьёт, красного круга у него нет.
+
+## Части вылазки. kills — сколько врагов победить, чтобы вышел вожак.
+const PARTS := [
+	{"id": "bereg", "title": "Берег", "kills": 120, "boss": "crab_king", "boss_hp": 3.0, "boss_speed": 1.7},
+]
+const DARK_COUNT := 0.08  ## врагов больше за уровень тьмы
+const DARK_SPEED := 0.02  ## враги быстрее за уровень тьмы
+const DARK_MAX := 10
+const DARK_AFTER := 0.25  ## после 10-го уровня: ещё врагов за каждый уровень
+const SPAWN := 0.85  ## общий множитель числа врагов в волне (подобран ботом)
+const RAMP_TIME := 180.0  ## за сколько секунд часть набирает полный темп
+const LAND_SPAWN := 260.0  ## если вода дальше этого от края экрана, враг вылезает из земли у края
+const BOSS_TOUCH := 2  ## урон вожака при ударе вблизи
+const NEAR := 950.0  ## препятствия ближе этого к герою считаются в бою (остальные далеко за экраном)
+
+const DARK_SHADER := """shader_type canvas_item;
+uniform float d = 0.0;
+void fragment(){
+	vec2 u = UV - 0.5;
+	float r = length(u * vec2(1.0, 1.18));
+	float edge = smoothstep(mix(0.46, 0.33, d), mix(0.74, 0.60, d), r);
+	float n = sin(u.x * 9.0 + TIME * 0.5) * sin(u.y * 7.0 - TIME * 0.4) * 0.04 * d;
+	COLOR = vec4(0.0, 0.0, 0.02, clamp((edge + n) * (0.35 + 0.65 * d) * step(0.01, d), 0.0, 0.97));
+}"""
+
+var main: Node
+var island: SortieIsland
+var part := 0
+var dark_time := 0.0  ## секунды боя: на привале тьма стоит
+var part_time := 0.0
+var part_kills := 0
+var resting := false  ## привал или переход к нему: врагов нет, тьма стоит
+var boss_out := false
+var _carry := 0.0  ## дробная часть волны: +8% врагов не теряются при округлении
+var _dark_mat: ShaderMaterial
+var _dark_shown := 0.0
+var _near_t := 0.0
+var _shown_level := -1
+var _fade: ColorRect
+var _camp: SortieCamp
+
+
+func _ready() -> void:
+	island = (main.get_node("World/Arena") as Arena).island
+	# Тьма по краям экрана: под интерфейсом, над боем.
+	var cl := CanvasLayer.new()
+	cl.layer = 1
+	main.add_child(cl)
+	main.move_child(cl, 0)
+	var v := ColorRect.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = DARK_SHADER
+	_dark_mat = ShaderMaterial.new()
+	_dark_mat.shader = sh
+	v.material = _dark_mat
+	cl.add_child(v)
+	_fade = ColorRect.new()
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.color = Color(0.0, 0.0, 0.02, 0.0)
+	cl.add_child(_fade)
+	_refresh_near()
+
+
+func info() -> Dictionary:
+	return PARTS[part]
+
+
+## Уровень тьмы: 0 в начале, +1 за каждую минуту боя.
+func darkness() -> int:
+	return int(dark_time / 60.0)
+
+
+## Во сколько раз больше врагов из-за тьмы.
+func count_mult() -> float:
+	var d := darkness()
+	return 1.0 + DARK_COUNT * mini(d, DARK_MAX) + DARK_AFTER * maxi(d - DARK_MAX, 0)
+
+
+func speed_mult() -> float:
+	return 1.0 + DARK_SPEED * mini(darkness(), DARK_MAX)
+
+
+## Темп части: 0 в начале, 1 через RAMP_TIME секунд.
+func ramp() -> float:
+	return clampf(part_time / RAMP_TIME, 0.0, 1.0)
+
+
+## Каждый кадр боя (зовёт main._process).
+func tick(delta: float) -> void:
+	if not resting:
+		dark_time += delta
+		part_time += delta
+	var d := darkness()
+	_dark_shown = move_toward(_dark_shown, clampf(d / float(DARK_MAX), 0.0, 1.0), delta * 0.25)
+	_dark_mat.set_shader_parameter("d", _dark_shown)
+	island.set_dark(_dark_shown)
+	main.hud.set_time_text(main.tr("Тьма %d") % d)
+	if d != _shown_level:
+		if _shown_level >= 0 and not resting:
+			Sound.play("warning", -10.0)
+			Fx.flash(Color(0.25, 0.1, 0.45, 0.35), 0.5)
+		_shown_level = d
+	if not boss_out and not resting and part_kills >= int(info().kills):
+		boss_out = true
+		main._spawn_boss()
+	_near_t -= delta
+	if _near_t <= 0.0:
+		_refresh_near()
+
+
+## В бою считаются только препятствия рядом с героем: на большом острове их под сотню.
+func _refresh_near() -> void:
+	_near_t = 0.4
+	var hp: Vector2 = main.player.global_position
+	var near: Array[Dictionary] = []
+	for o in SortieIsland.all_obstacles:
+		if hp.distance_squared_to(o.p) < NEAR * NEAR:
+			near.append(o)
+	Arena.obstacles = near
+
+
+## Волна врагов (зовёт таймер main). Тьма добавляет врагов; когда вышел вожак, мелочи вдвое меньше.
+func spawn_wave() -> void:
+	if resting:
+		return
+	var r := ramp()
+	var want: float = (1.0 + main.RAMP_COUNT * r) * float(main.night.spawn) * SPAWN * main.SPAWN_K * count_mult()
+	if is_instance_valid(main.boss):
+		want *= 0.5
+	_carry += want
+	var count := int(_carry)
+	_carry -= count
+	for i in count:
+		if main.enemies.get_child_count() >= main.MAX_ENEMIES:
+			break
+		main._spawn_enemy(main.elapsed)
+	main.spawn_timer.wait_time = maxf(0.6, 1.4 - 0.6 * r)
+
+
+func on_enemy_killed() -> void:
+	part_kills += 1
+
+
+## Вожак этой части: без залпа и красного круга, бьёт вблизи.
+func tune_boss(boss: Boss) -> void:
+	boss.setup(info().boss)
+	boss.barrage_every = 0.0
+	boss.slam_every = 0.0
+	boss.contact_damage = BOSS_TOUCH
+	boss.max_hp = int(boss.max_hp * float(info().boss_hp))
+	boss.speed *= float(info().boss_speed)
+
+
+## Строка под сердцами: сколько осталось до вожака.
+func task_line() -> String:
+	var need: int = info().kills
+	var boss_title: String = main.tr(Boss.KINDS[info().boss].title)
+	if resting:
+		return main.tr("%s пройден") % main.tr(info().title)
+	if boss_out:
+		return main.tr("Победите вожака: %s") % boss_title
+	return main.tr("До вожака: %d/%d") % [mini(part_kills, need), need]
+
+
+# --- Твёрдые тела ------------------------------------------------------
+
+func _physics_process(_delta: float) -> void:
+	if main == null or main._over or resting or get_tree().paused:
+		return
+	var player: Player = main.player
+	var list: Array[Enemy] = []
+	var bosses: Array[Enemy] = []
+	for e in main.enemies.get_children():
+		if e is Boss:
+			bosses.append(e)
+		elif e is Enemy:
+			list.append(e)
+	# Мобы расталкивают друг друга: соседей ищем по сетке, а не каждый с каждым.
+	const CELL := 56.0
+	var grid := {}
+	for e in list:
+		var key := Vector2i(floori(e.global_position.x / CELL), floori(e.global_position.y / CELL))
+		if grid.has(key):
+			(grid[key] as Array).append(e)
+		else:
+			grid[key] = [e]
+	for key: Vector2i in grid:
+		var mine: Array = grid[key]
+		for dx in [0, 1]:
+			for dy in [-1, 0, 1]:
+				if dx == 0 and dy < 0:
+					continue
+				var other: Array = mine if (dx == 0 and dy == 0) else grid.get(key + Vector2i(dx, dy), [])
+				if other.is_empty():
+					continue
+				for i in mine.size():
+					var a: Enemy = mine[i]
+					var from := i + 1 if (dx == 0 and dy == 0) else 0
+					for j in range(from, other.size()):
+						var b: Enemy = other[j]
+						var need := (a.radius + b.radius) * 0.92
+						var dv := b.global_position - a.global_position
+						var dist := dv.length()
+						if dist < need:
+							var n := dv / dist if dist > 0.01 else Vector2.RIGHT.rotated(randf() * TAU)
+							var push := n * (need - dist) * 0.5
+							a.global_position -= push
+							b.global_position += push
+	# Вожак стоит как скала: мелочь его обтекает.
+	for boss in bosses:
+		for e in list:
+			var need := boss.radius * 1.15 + e.radius
+			var dv := e.global_position - boss.global_position
+			if dv.length_squared() < need * need:
+				var dist := dv.length()
+				e.global_position = boss.global_position + (dv / dist if dist > 0.01 else Vector2.RIGHT) * need
+	# Герой: враг упирается в него и бьёт, а не залезает сверху. Героя тоже нельзя пройти насквозь.
+	var hp := player.global_position
+	for e in list + bosses:
+		# У вожака рисунок шире круга тела: держим героя у края клешней, а не под ними.
+		var touch := e.radius * (1.3 if e is Boss else 1.0) + SortieIsland.HERO_R
+		var dv := e.global_position - hp
+		if dv.length_squared() > (touch + 3.0) * (touch + 3.0):
+			continue
+		var dist := dv.length()
+		var n := dv / dist if dist > 0.01 else Vector2.UP
+		player.take_damage(e.contact_damage)
+		if e is Boss:
+			(e as Boss).play_melee()
+		if dist >= touch:
+			continue
+		var over := touch - dist
+		# Мелкого врага герой может потеснить, вожака — нет: отходит сам, если есть куда.
+		var share := 1.0 if e is Boss else 0.35
+		var moved := hp - n * over * share
+		if SortieIsland.walkable(moved):
+			hp = moved
+			e.global_position += n * over * (1.0 - share)
+		else:
+			e.global_position += n * over
+	player.global_position = hp
+
+
+# --- Конец части и привал ---------------------------------------------
+
+## Вожак повержен: враги рассыпаются, герой идёт к костру, там привал.
+func on_boss_killed() -> void:
+	resting = true
+	main._boss_down = true
+	main.boss = null
+	main.hud.hide_boss()
+	main.spawn_timer.stop()
+	main._update_task()
+	for e in main.enemies.get_children():
+		if e is Node2D and not (e is Boss):
+			Fx.burst((e as Node2D).global_position, Color(1.0, 0.9, 0.6), 8, 220.0, 4.0)
+			e.queue_free()
+	for pr in main.enemy_projectiles.get_children():
+		pr.queue_free()
+	Fx.flash(Color(1, 0.95, 0.75, 0.7), 0.8)
+	Fx.shake(0.5)
+	Sound.play("levelup")
+	main.hud.show_boss_banner(main.tr("%s повержен!") % main.tr(Boss.KINDS[info().boss].title),
+			main.tr("%s пройден. Впереди привал у костра") % main.tr(info().title))
+	# Опыт и ракушки с поля сами летят к герою: за ними не надо возвращаться.
+	for g in main.gems.get_children():
+		if g is XpGem:
+			(g as XpGem)._magnet = true
+	await _wait(2.6)
+	while main.upgrade_menu.visible or main._pending_levels > 0:
+		await _wait(0.3)
+	if main._over:
+		return
+	await _to_camp()
+
+
+## Ждёт t секунд игры: пока открыт выбор предмета или пауза, время стоит.
+func _wait(t: float) -> void:
+	await get_tree().create_timer(t, false).timeout
+
+
+func _to_camp() -> void:
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 1.0, 0.45)
+	await tw.finished
+	var player: Player = main.player
+	player.global_position = SortieIsland.CAMP1 + Vector2(-25, 55)
+	player.velocity = Vector2.ZERO
+	main.joystick.reset()
+	for g in main.gems.get_children():
+		g.queue_free()
+	island.camp_fire = 1.0
+	island.open_gate()  # вожак повержен: тьма у прохода расступилась, привал стоит уже за ней
+	_refresh_near()
+	player.heal(1)
+	main._last_hp = player.hp
+	Sound.play_music(Nights.music_of(main.night_index))
+	# Привал — живая сцена: бой не на паузе, просто герой сидит у огня и врагов нет.
+	player._invulnerable = 0.0
+	player.joystick_vector = Vector2.ZERO
+	player.set_physics_process(false)
+	main.get_node("Controls").hide()
+	var cam: Camera2D = main.camera
+	cam.position = Vector2(25, -55) + Vector2(0, -27)  # костёр чуть ниже середины экрана, как на образце
+	cam.reset_smoothing()
+	_camp = SortieCamp.new()
+	main.add_child(_camp)
+	_camp.open(main, self, Upgrades.pick_choices(main.upgrades_taken, 3))
+	_camp.done.connect(_on_camp_done)
+	var back := create_tween()
+	back.tween_property(_fade, "color:a", 0.0, 0.5)
+
+
+## На привале выбран предмет и нажато «Взять и в путь».
+func _on_camp_done(id: String) -> void:
+	if id != "":
+		main.upgrades_taken[id] = main.upgrades_taken.get(id, 0) + 1
+		Upgrades.apply(id, main.player, main.upgrades_taken[id])
+		main.hud.set_health(main.player.hp, main.player.max_hp)
+	main.camera.position = Vector2.ZERO
+	main.player.set_physics_process(true)
+	main.get_node("Controls").show()
+	_camp.queue_free()
+	# Сборка 1 кончается здесь: Глубь острова придёт в следующей сборке.
+	main._finish(true)

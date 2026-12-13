@@ -81,7 +81,9 @@ func play_music(track: String) -> void:
 
 
 func _start_track() -> void:
-	var stream := load(MUSIC[_music_name]) as AudioStreamOggVorbis
+	var stream := load(MUSIC[_music_name]) as AudioStreamOggVorbis if ResourceLoader.exists(MUSIC[_music_name]) else null
+	if stream == null:
+		return  # облегчённая сборка для проверки: этой дорожки в ней нет
 	stream.loop = true
 	_music.stream = stream
 	_music.volume_db = -30.0

@@ -21,6 +21,9 @@ func _physics_process(delta: float) -> void:
 	arm_time -= delta
 	if lifetime <= 0.0:
 		queue_free()
+	elif Arena.blocks(global_position):
+		Fx.burst(global_position, Color(0.5, 0.25, 0.8), 6, 160.0, 4.0)
+		queue_free()
 	queue_redraw()
 
 

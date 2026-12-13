@@ -21,6 +21,7 @@ const PIER_ANGLE := 0.95
 static var obstacles: Array[Dictionary] = []
 
 var theme: Dictionary  ## цвета главы (Nights.CHAPTERS[].theme)
+var island: SortieIsland  ## остров вылазки; в обычных ночах его нет
 var _rocks: Array[Dictionary] = []  ## p — место, r — радиус, pts — контур
 var _crates := Vector2.ZERO  ## ящики и бочки у причала
 var _wreck := Vector2.ZERO  ## разбитая лодка на берегу
@@ -60,6 +61,8 @@ static func _pier_local(p: Vector2) -> Vector2:
 
 ## Суша или причал. margin — отступ от края (радиус того, кто стоит).
 static func on_land(p: Vector2, margin := 0.0) -> bool:
+	if SortieIsland.active:
+		return SortieIsland.on_land(p, margin)
 	if p.length() <= coast(p.angle()) - margin:
 		return true
 	return Rect2(0.0, -PIER_W / 2.0, PIER_LEN, PIER_W).grow(-margin).has_point(_pier_local(p))
@@ -67,9 +70,31 @@ static func on_land(p: Vector2, margin := 0.0) -> bool:
 
 ## Ближайшее к p место на суше (по лучу от маяка): сюда волны выносят опыт из воды.
 static func shore_point(p: Vector2, margin := 24.0) -> Vector2:
+	if SortieIsland.active:
+		return SortieIsland.shore_point(p, margin)
 	if p == Vector2.ZERO:
 		return p
 	return p.normalized() * minf(p.length(), coast(p.angle()) - margin)
+
+
+## Границы мира и камеры: обычная арена или большой остров вылазки.
+static func bounds() -> Rect2:
+	return SortieIsland.RECT if SortieIsland.active else RECT
+
+
+## Где герой начинает бой.
+static func start() -> Vector2:
+	return SortieIsland.start() if SortieIsland.active else START
+
+
+## Выстрел упирается в препятствие (камень, дом, лодку, маяк). Только в вылазке: в 60 ночах как было.
+static func blocks(p: Vector2) -> bool:
+	if not SortieIsland.active:
+		return false
+	for o in obstacles:
+		if p.distance_squared_to(o.p) < (o.r as float) * (o.r as float) * 0.72:
+			return true
+	return false
 
 
 ## Враг не заходит в препятствия: выталкивает наружу и подталкивает вбок, к цели, чтобы обходил.
@@ -99,6 +124,14 @@ static func push_out(p: Vector2, r: float, goal: Vector2, step: float) -> Vector
 
 func _ready() -> void:
 	theme = Nights.theme_of(SaveData.current_night)
+	SortieIsland.active = Nights.get_night(SaveData.current_night).get("sortie", false)
+	if SortieIsland.active:
+		# Вылазка: вместо этой арены — большой остров из трёх зон, он рисует и строит всё сам.
+		SortieIsland.gate_closed = true
+		island = SortieIsland.new()
+		add_child(island)
+		set_process(false)
+		return
 	RenderingServer.set_default_clear_color(theme.bg)
 	_body = (theme.island as Color).darkened(0.45)
 	_warm = (theme.island_top as Color).lerp(Color(1.0, 0.72, 0.5), 0.28)

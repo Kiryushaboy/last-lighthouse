@@ -138,6 +138,9 @@ func show_result(r: Dictionary) -> void:
 	if r.endless:
 		_show_endless(r)
 		return
+	if r.get("sortie", false):
+		_show_sortie(r)
+		return
 	_set_title(tr("Рассвет! Маяк устоял") if won else tr("Маяк погас"), won)
 	_caption.text = tr("Ночь %d · %s") % [r.night + 1, tr(r.title)]
 	if tutorial:
@@ -191,6 +194,30 @@ func _next_hint(next: int) -> String:
 		return "%s · %s %s" % [text, tr(boss.title), tr("этой ночью")]
 	return "%s · %s %s" % [text, tr(boss.title),
 			tr("через %d %s") % [left, WatchUi.plural(left, tr("ночь"), tr("ночи"), tr("ночей"))]]
+
+
+## Итог вылазки: без звёзд. Победа — часть пройдена, поражение — ракушки всё равно остаются.
+func _show_sortie(r: Dictionary) -> void:
+	var won: bool = r.won
+	_set_title(tr("%s пройден!") % r.part if won else tr("Тьма взяла верх"), won)
+	_caption.text = tr("Вылазка · %s") % r.part
+	_stars.hide()
+	_checks.show()
+	var s := int(r.survived)
+	_checks.add_child(WatchUi.goal(true, tr("Побеждено врагов: %d") % r.kills, false))
+	_checks.add_child(WatchUi.goal(true, tr("Тьма дошла до %d · в бою %d:%02d") % [r.darkness, s / 60, s % 60], false))
+	_checks.add_child(WatchUi.goal(true, tr("Собранные ракушки остаются у вас"), false))
+	_stats.text = tr("Уровень %d") % r.level + ("\n" + tr("Глубь острова и маяк — в следующей сборке") if won else "")
+	_next_mode = false
+	_again.hide()
+	WatchUi.set_cta(_cta, tr("Ещё раз"))
+	show()
+	_light_rays(won)
+	var shells: int = r.shells
+	_offer_double(shells, true)
+	_shells.text = "+%d" % shells
+	if won:
+		UiFx.bump(_title, 1.3)
 
 
 ## Итог бесконечной ночи: счётчики и рекорды вместо звёзд.

@@ -31,6 +31,8 @@ jobs:
           UPLOAD_KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
           UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
           UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+          # Ветки проверки: облегчённый APK (только arm64, без лишних боссов и музыки, без AAB). main — полная сборка.
+          LIGHT: ${{ github.ref_name == 'main' && '0' || '1' }}
         run: |
           set -o pipefail
           : > build.log
@@ -53,7 +55,7 @@ jobs:
         run: |
           VER=$(grep -m1 '^version/name=' export_presets.cfg | cut -d'"' -f2)
           TAG="build-${VER}-${GITHUB_SHA::7}"
-          ASSETS="build/last-lighthouse.apk $(ls build/*.aab 2>/dev/null)"
+          ASSETS="build/last-lighthouse.apk $(ls build/*.aab 2>/dev/null || true)"
           # Релиз уже есть (перезапуск того же коммита) — перезаливаем файлы; на сбой API — до 3 попыток.
           for i in 1 2 3; do
             if gh release view "$TAG" >/dev/null 2>&1; then

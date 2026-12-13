@@ -25,6 +25,10 @@ func _physics_process(delta: float) -> void:
 	lifetime -= delta
 	if lifetime <= 0.0:
 		queue_free()
+	elif Arena.blocks(global_position):
+		# Камень, дом или лодка: снаряд ударяется, а не пролетает насквозь.
+		Fx.burst(global_position, Color(1.0, 0.9, 0.6), 5, 160.0, 3.0)
+		queue_free()
 
 
 func _on_area_entered(area: Area2D) -> void:

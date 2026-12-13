@@ -17,6 +17,12 @@ const TUTORIAL := 98
 const TUTORIAL_NIGHT := {"title": "Первая вахта", "time": 60, "tutorial": true,
 	"enemies": [["crab", 0, 1.0], ["jellyfish", 20, 0.4]],
 	"hp": 0.8, "speed": 0.9, "spawn": 1.0, "task": ["kills", 40]}
+## Вылазка на остров «Причал» (сборка 1: Берег). Отдельный вход, 60 ночей не трогает.
+## Ход вылазки (тьма, вожаки, привалы) ведёт scripts/sortie/sortie_run.gd.
+const SORTIE := 97
+const SORTIE_NIGHT := {"title": "Вылазка", "time": 0, "sortie": true,
+	"enemies": [["crab", 0, 1.0], ["jellyfish", 25, 0.6]],
+	"hp": 1.0, "speed": 1.0, "spawn": 1.0, "task": ["kills", 120]}
 const EVENT_EVERY := 120.0
 const EVENT_LENGTH := 45.0
 const BOSS_EVERY := 300.0
@@ -186,7 +192,7 @@ const MODIFIER_TEXT := {
 static func chapter_of(i: int) -> Dictionary:
 	if i == ENDLESS:
 		return CHAPTERS[CHAPTERS.size() - 1]
-	if i == TUTORIAL:
+	if i == TUTORIAL or i == SORTIE:
 		return CHAPTERS[0]
 	return CHAPTERS[clampi(i / NIGHTS_PER_CHAPTER, 0, CHAPTERS.size() - 1)]
 
@@ -236,6 +242,8 @@ static func get_night(i: int) -> Dictionary:
 		return ENDLESS_NIGHT
 	if i == TUTORIAL:
 		return TUTORIAL_NIGHT
+	if i == SORTIE:
+		return SORTIE_NIGHT
 	return LIST[clampi(i, 0, LIST.size() - 1)]
 
 
