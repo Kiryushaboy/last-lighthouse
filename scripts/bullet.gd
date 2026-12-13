@@ -11,6 +11,9 @@ var flare := Color(0, 0, 0, 0)  ## не прозрачный — снаряд р
 
 const TEXTURE := preload("res://art/sprites/harpoon.svg")
 const GLOW := preload("res://art/fx/glow.tres")
+const PEARL := Color(0.3, 1.0, 0.85)
+
+var look := ""  ## "pearl" — жемчужина Сирены: тот же снаряд в другом облике
 
 var _spent := false
 
@@ -35,7 +38,9 @@ func _on_area_entered(area: Area2D) -> void:
 	if _spent or not area is Enemy:
 		return
 	(area as Enemy).hit(damage)
-	Fx.burst(global_position, flare if flare.a > 0.0 else Color(1.0, 0.9, 0.6), 4, 200.0, 3.0)
+	Fx.burst(global_position, flare if flare.a > 0.0 else (PEARL if look == "pearl" else Color(1.0, 0.9, 0.6)), 4, 200.0, 3.0)
+	if look == "pearl":
+		Fx.ring(global_position, PEARL, 22.0, 0.2, 3.0)
 	if flare.a > 0.0:
 		Fx.ring(global_position, flare, 26.0, 0.22, 3.0)
 	if pierce > 0:
@@ -52,6 +57,14 @@ func _draw() -> void:
 		draw_texture_rect(GLOW, Rect2(-26, -26, 52, 52), false, Color(flare, 0.7))
 		draw_arc(Vector2.ZERO, 7.5, 0.0, TAU, 20, flare, 2.2, true)
 		draw_circle(Vector2.ZERO, 4.2, Color.WHITE)
+		return
+	if look == "pearl":
+		# Жемчужина: светлый шарик с бликом в бирюзовом ореоле и короткий водяной след.
+		draw_colored_polygon(PackedVector2Array([Vector2(-54, 0), Vector2(-4, -5), Vector2(-4, 5)]), Color(PEARL, 0.4))
+		draw_texture_rect(GLOW, Rect2(-24, -24, 48, 48), false, Color(PEARL, 0.65))
+		draw_circle(Vector2.ZERO, 7.5, Color(0.86, 1.0, 0.97))
+		draw_arc(Vector2.ZERO, 7.5, 0.0, TAU, 20, PEARL, 1.8, true)
+		draw_circle(Vector2(2.5, -2.5), 2.2, Color.WHITE)
 		return
 	# След: светлая полоса позади гарпуна (узел повёрнут по направлению полёта).
 	var trail := PackedVector2Array([Vector2(-70, 0), Vector2(-6, -3.5), Vector2(-6, 3.5)])

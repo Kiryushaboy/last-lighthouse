@@ -42,6 +42,44 @@ const COMPANIONS := {
 }
 
 
+## Свои вторые оружия героя: что ему предлагают во второй слот и в каком облике (SKINS).
+## Облик "" — обычный вид оружия. Героям, которых тут нет, предлагают всё оружие, как раньше.
+const SECOND := {
+	"keeper": {"bats": "", "lantern": "lamp"},
+	"mechanic": {"bats": "", "lantern": "coil"},
+	"siren": {"bats": "", "harpoon": "pearl"},
+	"witch": {"lightning": "hex", "lantern": "potion"},
+}
+## Облики: то же оружие с теми же числами, но свой вид, название и слова на карточке.
+## new — строка нового оружия (урон), multi — строка шага «шире / больше».
+const SKINS := {
+	"lamp": {"title": "Фонарь смотрителя", "what": "Ставит фонарь: вокруг него жгучий свет",
+		"new": "Круг жгучего света: урон %d", "multi": "Свет фонаря: %d%% → %d%%"},
+	"coil": {"title": "Катушка", "what": "Ставит катушку: вокруг неё бьёт током",
+		"new": "Круг тока: урон %d", "multi": "Поле катушки: %d%% → %d%%"},
+	"potion": {"title": "Зелье", "what": "Лужа зелья жжёт всех, кто в ней",
+		"new": "Лужа жгучего зелья: урон %d", "multi": "Лужа зелья: %d%% → %d%%"},
+	"pearl": {"title": "Жемчужины", "what": "Жемчужины в ближайшего врага",
+		"new": "Жемчужина в ближайшего врага: урон %d", "multi": "Жемчужин за бросок: %d → %d"},
+	"hex": {"title": "Порча", "what": "Бьёт мгновенно и перескакивает с врага на врага",
+		"new": "Перескакивает по врагам: %d цели", "multi": "Перескоков порчи: %d → %d"},
+}
+
+static var _hero := ""
+
+
+## Облик оружия id у героя в бою: "" — обычный.
+static func skin(id: String) -> String:
+	companion_kind()  # если герой ещё не задан, берём выбранного в меню
+	return SECOND.get(_hero, {}).get(id, "")
+
+
+## Предлагают ли герою это оружие вторым.
+static func offered(id: String) -> bool:
+	companion_kind()
+	return not SECOND.has(_hero) or SECOND[_hero].has(id)
+
+
 ## Чьи спутники у выбранного героя: "bats" — мыши (Ведьма и герои без своих спутников).
 ## В бою его задаёт Heroes.apply: в бой может выйти не тот герой, что выбран в меню.
 static var _kind := ""
@@ -49,6 +87,7 @@ static var _kind := ""
 
 static func set_hero(hero: Dictionary) -> void:
 	_kind = Player.kind_of(hero.get("orbit", ""), hero.weapon)
+	_hero = hero.id
 
 
 static func companion_kind() -> String:
@@ -101,6 +140,8 @@ static func info(id: String) -> Dictionary:
 		var w: Dictionary = WEAPONS[id]
 		if id == "bats" and COMPANIONS.has(companion_kind()):
 			w = COMPANIONS[companion_kind()]
+		elif SKINS.has(skin(id)):
+			w = SKINS[skin(id)]
 		return {"id": id, "kind": "weapon", "title": Lang.t(w.title), "what": Lang.t(w.what)}
 	for a in AMULETS:
 		if a.id == id:
@@ -184,6 +225,8 @@ static func describe(id: String, level: int, player: Player) -> String:
 static func _describe_weapon(id: String, level: int, player: Player) -> String:
 	if level == 0:  # новое оружие: что делает и одно число, как в макете
 		var d: int = WEAPONS[id].damage + (player.damage if player else 0)
+		if SKINS.has(skin(id)):
+			return Lang.t(SKINS[skin(id)]["new"]) % (3 if id == "lightning" else d)
 		match id:
 			"lightning":
 				return Lang.t("Бьёт цепью по врагам: %d цели") % 3
@@ -208,6 +251,12 @@ static func _describe_weapon(id: String, level: int, player: Player) -> String:
 			return Lang.t("Урон: %d → %d") % [d, d + 1]
 		"multi":
 			var p: int = w.projectiles + bonus_p
+			if SKINS.has(skin(id)):
+				var line: String = Lang.t(SKINS[skin(id)].multi)
+				match id:
+					"lightning": return line % [p + 1, p + 2]
+					"lantern": return line % [100 + (p - 1) * 20, 100 + p * 20]
+				return line % [p, p + 1]
 			match id:
 				"lightning":
 					return Lang.t("Перескоков молнии: %d → %d") % [p + 1, p + 2]
@@ -255,7 +304,7 @@ static func pick_choices(taken: Dictionary, count: int) -> Array:
 	var available: Array = []
 	for id in WEAPON_ORDER:
 		var lvl: int = taken.get(id, 0)
-		if (lvl > 0 and lvl < WEAPON_MAX) or (lvl == 0 and h[0].size() < WEAPON_SLOTS):
+		if (lvl > 0 and lvl < WEAPON_MAX) or (lvl == 0 and h[0].size() < WEAPON_SLOTS and offered(id)):
 			available.append(id)
 	for id in amulet_ids():
 		if id in banned:

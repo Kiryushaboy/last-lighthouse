@@ -269,7 +269,8 @@ func _shoot_at(target: Node2D, w: Dictionary) -> void:
 	_atk = ATK_TIME
 	_facing = global_position.direction_to(target.global_position).angle()
 	_aim_hold = 0.5
-	fire_from(_hand(Vector2(0, 17), w), target, Color(1.0, 0.35, 0.78) if twin else Color(0, 0, 0, 0), w)
+	fire_from(_hand(Vector2(0, 17), w), target, Color(1.0, 0.35, 0.78) if twin else Color(0, 0, 0, 0), w,
+			"" if w.get("hero", false) else Upgrades.skin(w.id))
 
 
 ## Точка на рисунке героя (ствол, перчатка, шест) в мире: у его собственного оружия,
@@ -279,7 +280,7 @@ func _hand(at: Vector2, w: Dictionary) -> Vector2:
 
 
 ## Залп гарпунов из точки from по цели: им стреляет и герой, и сестра-близнец.
-func fire_from(from: Vector2, target: Node2D, flare: Color, w := {}) -> void:
+func fire_from(from: Vector2, target: Node2D, flare: Color, w := {}, look := "") -> void:
 	if w.is_empty():
 		w = weapon_slot("harpoon")
 	Sound.play("shoot", -10.0)
@@ -294,6 +295,7 @@ func fire_from(from: Vector2, target: Node2D, flare: Color, w := {}) -> void:
 		bullet.damage = _hit_damage(w)
 		bullet.pierce = int(w.get("pierce", 0))
 		bullet.flare = flare
+		bullet.look = look
 		bullet_container.add_child(bullet)
 		bullet.global_position = from + base_dir * 28.0  # из ствола ружья
 
@@ -318,6 +320,7 @@ func _throw_lantern(target: Node2D, w: Dictionary) -> void:
 	shot.radius = pool_radius(w)
 	shot.damage = weapon_damage(w)
 	shot.crit_chance = crit_chance
+	shot.look = "" if w.get("hero", false) else Upgrades.skin("lantern")
 	bullet_container.add_child(shot)
 
 
@@ -349,7 +352,13 @@ func _zap(first: Node2D, w: Dictionary) -> void:
 		(current as Enemy).hit(_hit_damage(w))
 		last = current
 		current = _nearest_from(current.global_position, CHAIN_RANGE, hit)
-	Fx.bolt(points, Color(0.6, 0.85, 1.0))
+	if not w.get("hero", false) and Upgrades.skin("lightning") == "hex":
+		# Порча Ведьмы: та же цепь, но лиловая, и на каждом задетом вспыхивает метка.
+		Fx.bolt(points, Color(0.85, 0.45, 1.0))
+		for i in range(1, points.size()):
+			Fx.ring(points[i], Color(1.0, 0.35, 0.78), 22.0, 0.25, 3.0)
+	else:
+		Fx.bolt(points, Color(0.6, 0.85, 1.0))
 
 
 func _nearest_from(from: Vector2, max_dist: float, skip: Dictionary) -> Node2D:
