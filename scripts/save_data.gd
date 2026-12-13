@@ -60,6 +60,7 @@ func _ready() -> void:
 		chest_count = cfg.get_value("shop", "chest_count", 1 if chest_day != "" else 0)
 		daily = cfg.get_value("daily", "state", {})
 		_refund_removed_heroes()
+		_swap_lamp()
 	# Меню сразу показывает главу, на которой игрок остановился.
 	if current_night == 0:
 		current_night = Nights.progress_night()
@@ -79,6 +80,16 @@ func _refund_removed_heroes() -> void:
 		changed_any = true
 	if changed_any:
 		_save()
+
+
+## Фонарщицу в 0.48.5 заменила Сирена. Купленная Фонарщица просто пропадает, без возмещения (решение автора игры).
+func _swap_lamp() -> void:
+	if not "lamp" in heroes and hero != "lamp":
+		return
+	heroes.erase("lamp")
+	if hero == "lamp":
+		hero = "keeper"
+	_save()
 
 
 func level_of(id: String) -> int:
