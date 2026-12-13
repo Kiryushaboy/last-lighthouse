@@ -52,6 +52,12 @@ static func color_of(upgrade_id: String) -> Color:
 			"nuts": return Color("#70d9ff")
 			"flies": return Color("#b5ff59")
 			"fish": return Color("#4dffd9")
+	match Upgrades.skin(upgrade_id):  # свои облики оружия — в своих цветах
+		"lamp": return Color("#ffcf5c")
+		"coil": return Color("#70d9ff")
+		"potion": return Color("#c773ff")
+		"pearl": return Color("#4dffd9")
+		"hex": return Color("#ff59c7")
 	return COLORS.get(upgrade_id, Color.WHITE)
 
 
@@ -106,6 +112,33 @@ func _draw_item(c: Vector2, s: float) -> void:
 		return pts
 	var ring := func(cx: float, cy: float, r: float, from := 0.0, to := TAU) -> void:
 		draw_arc(P.call(cx, cy), r * k, from, to, 32, col, w, true)
+	match Upgrades.skin(id):
+		"coil":  # катушка: витки и искра
+			for y in [9.0, 14.0, 19.0, 24.0]:
+				line.call(bez.call([8, y], [10, y + 3], [22, y + 3], [24, y]))
+			line.call([[8, 9], [8, 24]])
+			line.call([[24, 9], [24, 24]])
+			line.call([[16, 2], [14, 5], [18, 5], [16, 8]])
+			return
+		"potion":  # склянка с пузырями
+			line.call([[13, 4], [19, 4]])
+			line.call([[14, 4], [14, 11], [7, 23], [9, 28], [23, 28], [25, 23], [18, 11], [18, 4]])
+			line.call([[10, 20], [22, 20]])
+			ring.call(14, 24, 1.3)
+			ring.call(19, 23, 1)
+			return
+		"pearl":  # жемчужина в раковине
+			ring.call(16, 14, 5)
+			line.call(bez.call([4, 16], [6, 30], [26, 30], [28, 16]))
+			line.call([[4, 16], [28, 16]])
+			line.call([[10, 22], [9, 26]])
+			line.call([[22, 22], [23, 26]])
+			return
+		"hex":  # порча: глаз в ромбе
+			line.call([[16, 3], [28, 16], [16, 29], [4, 16]], true)
+			line.call(bez.call([8, 16], [12, 10], [20, 10], [24, 16]) + bez.call([24, 16], [20, 22], [12, 22], [8, 16]))
+			ring.call(16, 16, 2.2)
+			return
 	match id:
 		"harpoon":
 			line.call([[5, 27], [25, 7]])

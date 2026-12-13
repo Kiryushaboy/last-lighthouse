@@ -2140,3 +2140,63 @@ msgstr "Fish in school: %d → %d"
 
 msgid "Отдых рыбки после удара: %.1f с → %.1f с"
 msgstr "Fish rest after a hit: %.1f s → %.1f s"
+
+msgid "Фонарь смотрителя"
+msgstr "Keeper's lantern"
+
+msgid "Ставит фонарь: вокруг него жгучий свет"
+msgstr "Sets a lantern: searing light around it"
+
+msgid "Круг жгучего света: урон %d"
+msgstr "Circle of searing light: damage %d"
+
+msgid "Свет фонаря: %d%% → %d%%"
+msgstr "Lantern light: %d%% → %d%%"
+
+msgid "Катушка"
+msgstr "Coil"
+
+msgid "Ставит катушку: вокруг неё бьёт током"
+msgstr "Sets a coil: it shocks everything around"
+
+msgid "Круг тока: урон %d"
+msgstr "Shock circle: damage %d"
+
+msgid "Поле катушки: %d%% → %d%%"
+msgstr "Coil field: %d%% → %d%%"
+
+msgid "Зелье"
+msgstr "Potion"
+
+msgid "Лужа зелья жжёт всех, кто в ней"
+msgstr "A potion puddle burns everyone inside"
+
+msgid "Лужа жгучего зелья: урон %d"
+msgstr "Burning potion puddle: damage %d"
+
+msgid "Лужа зелья: %d%% → %d%%"
+msgstr "Potion puddle: %d%% → %d%%"
+
+msgid "Жемчужины"
+msgstr "Pearls"
+
+msgid "Жемчужины в ближайшего врага"
+msgstr "Pearls at the nearest enemy"
+
+msgid "Жемчужина в ближайшего врага: урон %d"
+msgstr "Pearl at the nearest enemy: damage %d"
+
+msgid "Жемчужин за бросок: %d → %d"
+msgstr "Pearls per throw: %d → %d"
+
+msgid "Порча"
+msgstr "Hex"
+
+msgid "Бьёт мгновенно и перескакивает с врага на врага"
+msgstr "Strikes instantly and jumps from enemy to enemy"
+
+msgid "Перескакивает по врагам: %d цели"
+msgstr "Jumps between enemies: %d targets"
+
+msgid "Перескоков порчи: %d → %d"
+msgstr "Hex jumps: %d → %d"
