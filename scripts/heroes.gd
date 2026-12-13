@@ -121,4 +121,5 @@ static func apply(hero: Dictionary, player: Player) -> void:
 	player.neon = hero.neon
 	player.twin = hero.get("twin", false)
 	player.orbit = hero.get("orbit", "")
+	Upgrades.set_hero(hero)
 	player.use_sheet(load(hero.sheet) if hero.has("sheet") else null)

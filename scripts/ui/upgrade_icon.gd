@@ -46,6 +46,12 @@ func _process(delta: float) -> void:
 
 
 static func color_of(upgrade_id: String) -> Color:
+	if upgrade_id == "bats":  # спутники — в цвете своих существ
+		match Upgrades.companion_kind():
+			"gulls": return Color("#40f0d1")
+			"nuts": return Color("#70d9ff")
+			"flies": return Color("#b5ff59")
+			"fish": return Color("#4dffd9")
 	return COLORS.get(upgrade_id, Color.WHITE)
 
 
@@ -108,6 +114,25 @@ func _draw_item(c: Vector2, s: float) -> void:
 			line.call([[13, 19], [10, 16]])
 		"lightning":
 			line.call([[18, 3], [8, 18], [15, 18], [13, 29], [24, 13], [17, 13]], true)
+		"bats" when Upgrades.companion_kind() == "gulls":
+			line.call([[3, 12], [9, 9], [16, 14], [23, 9], [29, 12]])
+			line.call([[16, 14], [16, 19]])
+			line.call([[8, 23], [12, 21], [16, 24], [20, 21], [24, 23]])
+		"bats" when Upgrades.companion_kind() == "nuts":
+			line.call([[26, 16], [21, 24.7], [11, 24.7], [6, 16], [11, 7.3], [21, 7.3]], true)
+			ring.call(16, 16, 4)
+		"bats" when Upgrades.companion_kind() == "flies":
+			ring.call(16, 17, 3)
+			line.call([[14, 14], [9, 8]])
+			line.call([[18, 14], [23, 8]])
+			for a in 6:
+				var d := Vector2.RIGHT.rotated(TAU * a / 6.0 + 0.5)
+				line.call([[16 + d.x * 8, 17 + d.y * 8], [16 + d.x * 11, 17 + d.y * 11]])
+		"bats" when Upgrades.companion_kind() == "fish":
+			line.call(bez.call([5, 16], [10, 8], [18, 8], [22, 16]))
+			line.call(bez.call([5, 16], [10, 24], [18, 24], [22, 16]))
+			line.call([[22, 16], [28, 10], [28, 22]], true)
+			ring.call(10, 15, 1)
 		"bats":
 			line.call([[16, 11], [13, 9], [8, 10], [3, 8], [5, 13], [4, 18], [8, 16], [11, 19], [14, 17],
 				[16, 21], [18, 17], [21, 19], [24, 16], [28, 18], [27, 13], [29, 8], [24, 10], [19, 9]], true)
