@@ -13,6 +13,7 @@ var sortie := false
 var _boss_t := -1
 var _hp_was := -1
 var _near := "?"
+var alive_max := {}
 var hit_by := {}  ## кто ранил героя: имя сцены -> сколько раз
 
 ## Каким улучшениям бот отдаёт предпочтение (как средний игрок: урон и выживание).
@@ -108,6 +109,8 @@ func _process(_delta: float) -> bool:
 		main._reviving = false
 		main._finish(false)
 
+	var slot := int(main.elapsed / 30.0)
+	alive_max[slot] = maxi(alive_max.get(slot, 0), main.enemies.get_child_count())
 	var menu: CanvasLayer = main.upgrade_menu
 	if menu.visible:
 		var buttons: Array = menu.get_node("Box/Choices").get_children().filter(
@@ -129,7 +132,7 @@ func _process(_delta: float) -> bool:
 			int(main.elapsed), main.level, main.kills, main.hits_taken, main.player.hp, main.player.max_hp,
 			main.shells_this_run], " stars=", main.stars_got, " boss_in=", int(main.boss_beaten_in),
 			" types=", main.kills_by_type, " by=", hit_by,
-			(" dark=%d boss_at=%d" % [main.sortie.darkness(), _boss_t]) if sortie else "")
+			(" dark=%d boss_at=%d" % [main.sortie.darkness(), _boss_t]) if sortie else "", " alive=", alive_max)
 		return true
 	if frames > 60 * (1500 if main.endless else 600):
 		print("RESULT night=%d hero=%s TIMEOUT boss_hp=%s" % [night_no, hero,
