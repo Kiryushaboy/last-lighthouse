@@ -2065,3 +2065,21 @@ msgstr "Deep island and the lighthouse come in the next build"
 
 msgid "Вылазка · Берег ›"
 msgstr "Sortie · Shore ›"
+
+msgid "Сыграть %d раза"
+msgstr "Play %d times"
+
+msgid "Выиграть %d раза"
+msgstr "Win %d times"
+
+msgid "Собрать %d ракушек в бою"
+msgstr "Collect %d shells in battle"
+
+msgid "Победить, потеряв не больше 2 сердец"
+msgstr "Win losing no more than 2 hearts"
+
+msgid "Победить %d вожаков"
+msgstr "Defeat %d leaders"
+
+msgid "Победить вожака"
+msgstr "Defeat the leader"
