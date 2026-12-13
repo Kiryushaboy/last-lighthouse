@@ -238,9 +238,9 @@ func _notification(what: int) -> void:
 
 ## Вечные бонусы из мастерской действуют с первой секунды забега.
 func _apply_workshop() -> void:
-	# В вылазке играют герои релиза; Сирены и Близнецов в ней нет, за них выходит Смотритель.
+	# В вылазке играют герои релиза; Близнецов в ней нет, за них выходит Смотритель.
 	var hero := Heroes.current()
-	if night.get("sortie", false) and hero.id in ["siren", "twins"]:
+	if night.get("sortie", false) and hero.id == "twins":
 		hero = Heroes.get_hero("keeper")
 	Heroes.apply(hero, player)
 	upgrades_taken[player.weapon] = 1  # оружие героя сразу в первом слоте, 1 уровень
