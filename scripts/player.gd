@@ -414,8 +414,9 @@ func _update_bats(delta: float, w: Dictionary) -> void:
 			en.hit(_hit_damage(w))
 			Sound.play("shoot", -18.0)
 			if sheet:
-				Fx.ring(en.global_position, Color(1.0, 0.55, 0.85), 30.0, 0.2, 3.0)
-				Fx.burst(en.global_position, Color(1.0, 0.45, 0.8), 5, 220.0, 3.0)
+				var mine := companion_kind() != "bats"
+				Fx.ring(en.global_position, companion_color().lightened(0.25) if mine else Color(1.0, 0.55, 0.85), 30.0, 0.2, 3.0)
+				Fx.burst(en.global_position, companion_color() if mine else Color(1.0, 0.45, 0.8), 5, 220.0, 3.0)
 			b.rest = weapon_interval(w)
 			b.target = null
 
@@ -461,6 +462,8 @@ func _draw() -> void:
 				draw_line(dir * (w.r + 6.0), dir * (w.r + 6.0 + 14.0 * k), Color(0.9, 1.0, 0.98, 0.8 * k), 2.5, true)
 	if has_weapon("bats") and sheet and weapon == "bats":
 		_draw_witch_fx()
+	elif has_weapon("bats") and sheet and companion_kind() != "bats":
+		_draw_companions()
 	elif has_weapon("bats"):
 		for i in _bats.size():
 			var at: Vector2 = _bats[i].pos - global_position
@@ -482,13 +485,13 @@ func _draw() -> void:
 		var k := 1.0 - _shield_timer / _shield_recharge
 		draw_arc(Vector2.ZERO, 44.0, 0.0, TAU, 48, Color(0.5, 0.95, 1.0, 0.07), 2.0, true)
 		draw_arc(Vector2.ZERO, 44.0, -PI / 2.0, -PI / 2.0 + TAU * k, 48, Color(0.5, 0.95, 1.0, 0.22 + 0.18 * k), 3.0, true)
-	if sheet and weapon == "wave":
+	if sheet and weapon == "wave" and not has_weapon("bats"):
 		for i in 3:
 			var a := -_clock * (1.3 + i * 0.12) + TAU * i / 3.0
 			_draw_fx(1, int(_clock * 8.0 + i) % 4, Vector2.RIGHT.rotated(a) * (64.0 + 8.0 * sin(_clock * 1.3 + i * 2.0)), a - PI / 2.0, 30.0)
 	if twin:
 		draw_heart(self, _clock, 0.0)
-	if sheet and orbit != "":
+	if sheet and orbit != "" and not has_weapon("bats"):
 		_draw_orbit()
 	var moving := velocity.length() > 10.0
 	var bob := absf(sin(_walk)) * 4.0 if moving else 0.0
@@ -565,6 +568,64 @@ func _draw_witch_fx() -> void:
 			draw_line(at - dir * 22.0, at, Color(1.0, 0.8, 0.95, 0.7), 2.5, true)
 		draw_texture_rect(GLOW, Rect2(at - Vector2(26, 26), Vector2(52, 52)), false, Color(1.0, 0.35, 0.78, 0.5 if hunt else 0.3))
 		_draw_fx(0, int(_clock * (22.0 if hunt else 12.0) + i) % 4, at, dir.angle(), 44.0 if hunt else 34.0)
+
+
+## Кто у героя спутники: чайки, гайки, светлячки, рыбки; у Ведьмы и у героев без своих — мыши.
+## Пока буст «Спутники» не взят, они кружат для красоты; с бустом те же существа нападают.
+func companion_kind() -> String:
+	return kind_of(orbit, weapon)
+
+
+static func kind_of(orbit_id: String, weapon_id: String) -> String:
+	if orbit_id != "":
+		return orbit_id
+	return "fish" if weapon_id == "wave" else "bats"
+
+
+func companion_color() -> Color:
+	match companion_kind():
+		"gulls": return Color(0.25, 0.94, 0.82)
+		"nuts": return Color(0.44, 0.85, 1.0)
+		"flies": return Color(0.71, 1.0, 0.35)
+		"fish": return Color(0.3, 1.0, 0.85)
+	return Color(1.0, 0.35, 0.78)
+
+
+## Спутники с бустом: кружат на своих местах, а на охоте летят во врага со следом своего цвета.
+func _draw_companions() -> void:
+	var kind := companion_kind()
+	var col := companion_color()
+	for i in _bats.size():
+		var b: Dictionary = _bats[i]
+		var at: Vector2 = b.pos - global_position
+		var dir: Vector2 = b.get("dir", Vector2.RIGHT)
+		var hunt: bool = b.get("hunt", false)
+		if hunt:
+			draw_line(at - dir * 46.0, at, Color(col, 0.35), 5.0, true)
+			draw_line(at - dir * 22.0, at, Color(col.lightened(0.6), 0.7), 2.5, true)
+		draw_texture_rect(GLOW, Rect2(at - Vector2(26, 26), Vector2(52, 52)), false, Color(col, 0.5 if hunt else 0.28))
+		var k := 1.45 if hunt else 1.25
+		match kind:
+			"gulls":
+				var w := (11.0 + 4.0 * sin(_clock * (16.0 if hunt else 8.0) + i * 2.0)) * k
+				draw_set_transform(at, dir.angle(), Vector2.ONE)
+				draw_polyline(PackedVector2Array([Vector2(-2, -w), Vector2(2.5, -w * 0.45), Vector2(2.5, 0), Vector2(2.5, w * 0.45), Vector2(-2, w)]), col, 2.6, true)
+				draw_line(Vector2(-6, 0) * k, Vector2(7, 0) * k, Color(1.0, 0.78, 0.29), 3.0, true)
+			"nuts":
+				var hex := PackedVector2Array()
+				for j in 7:
+					hex.append(Vector2.RIGHT.rotated(TAU * j / 6.0) * 7.0 * k)
+				draw_set_transform(at, _clock * (9.0 if hunt else 2.4) * (1.0 if i % 2 == 1 else -1.0), Vector2.ONE)
+				draw_colored_polygon(hex.slice(0, 6), Color(0.02, 0.07, 0.1))
+				draw_polyline(hex, col, 2.4, true)
+				draw_arc(Vector2.ZERO, 2.6 * k, 0.0, TAU, 12, Color(1.0, 0.6, 0.29), 1.8, true)
+			"flies":
+				var p := 0.5 + 0.5 * sin(_clock * 5.0 + i * 2.0)
+				draw_texture_rect(GLOW, Rect2(at - Vector2(18, 18), Vector2(36, 36)), false, Color(col, 0.4 + 0.4 * p))
+				draw_circle(at, 2.8 * k, Color(0.95, 1.0, 0.82))
+			"fish":
+				_draw_fx(1, int(_clock * (16.0 if hunt else 8.0) + i) % 4, at, dir.angle(), 40.0 if hunt else 32.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Спутники героя: чайки Смотрителя, гайки Механика, светлячки Фонарщицы кружат рядом.

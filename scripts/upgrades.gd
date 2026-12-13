@@ -28,6 +28,35 @@ const WEAPONS := {
 	"lantern": {"title": "Фонари", "what": "Фонарь разливается пятном жгучего света",
 		"damage": 1, "interval": 1.5, "range": 400.0},
 }
+## Буст «Спутники» у каждого героя свой: название и слова — по тому, кто кружит рядом с героем.
+## Числа у всех одни (это оружие "bats"). one — «отдых … после удара», many — «… в стае».
+const COMPANIONS := {
+	"gulls": {"title": "Чайки", "what": "Кружат рядом и сами пикируют на врагов", "new": "Кружат и пикируют на врагов: чаек %d",
+		"count": "Чаек в стае: %d → %d", "rest": "Отдых чайки после удара: %.1f с → %.1f с"},
+	"nuts": {"title": "Заводные гайки", "what": "Кружат рядом и сами бьют врагов искрой", "new": "Кружат и бьют врагов искрой: гаек %d",
+		"count": "Заводных гаек: %d → %d", "rest": "Отдых гайки после удара: %.1f с → %.1f с"},
+	"flies": {"title": "Светлячки", "what": "Кружат рядом и сами жгут врагов светом", "new": "Кружат и жгут врагов светом: светлячков %d",
+		"count": "Светлячков в рое: %d → %d", "rest": "Отдых светлячка после удара: %.1f с → %.1f с"},
+	"fish": {"title": "Летучие рыбки", "what": "Кружат рядом и сами бросаются на врагов", "new": "Кружат и бросаются на врагов: рыбок %d",
+		"count": "Рыбок в стайке: %d → %d", "rest": "Отдых рыбки после удара: %.1f с → %.1f с"},
+}
+
+
+## Чьи спутники у выбранного героя: "bats" — мыши (Ведьма и герои без своих спутников).
+## В бою его задаёт Heroes.apply: в бой может выйти не тот герой, что выбран в меню.
+static var _kind := ""
+
+
+static func set_hero(hero: Dictionary) -> void:
+	_kind = Player.kind_of(hero.get("orbit", ""), hero.weapon)
+
+
+static func companion_kind() -> String:
+	if _kind == "":
+		set_hero(Heroes.current())
+	return _kind
+
+
 const WEAPON_ORDER := ["harpoon", "lightning", "bats", "wave", "lantern"]
 
 ## Что даёт каждый следующий уровень оружия (индекс = новый уровень).
@@ -70,6 +99,8 @@ static func max_level(id: String) -> int:
 static func info(id: String) -> Dictionary:
 	if is_weapon(id):
 		var w: Dictionary = WEAPONS[id]
+		if id == "bats" and COMPANIONS.has(companion_kind()):
+			w = COMPANIONS[companion_kind()]
 		return {"id": id, "kind": "weapon", "title": Lang.t(w.title), "what": Lang.t(w.what)}
 	for a in AMULETS:
 		if a.id == id:
@@ -157,6 +188,8 @@ static func _describe_weapon(id: String, level: int, player: Player) -> String:
 			"lightning":
 				return Lang.t("Бьёт цепью по врагам: %d цели") % 3
 			"bats":
+				if COMPANIONS.has(companion_kind()):
+					return Lang.t(COMPANIONS[companion_kind()]["new"]) % Player.BATS
 				return Lang.t("Кружат и бросаются на врагов: мышей %d") % Player.BATS
 			"wave":
 				return Lang.t("Кольцо ранит и отбрасывает всех: урон %d") % d
@@ -179,6 +212,8 @@ static func _describe_weapon(id: String, level: int, player: Player) -> String:
 				"lightning":
 					return Lang.t("Перескоков молнии: %d → %d") % [p + 1, p + 2]
 				"bats":
+					if COMPANIONS.has(companion_kind()):
+						return Lang.t(COMPANIONS[companion_kind()].count) % [Player.BATS + p - 1, Player.BATS + p]
 					return Lang.t("Мышей в стае: %d → %d") % [Player.BATS + p - 1, Player.BATS + p]
 				"wave":
 					return Lang.t("Дальность песни: %d%% → %d%%") % [100 + (p - 1) * 20, 100 + p * 20]
@@ -188,6 +223,8 @@ static func _describe_weapon(id: String, level: int, player: Player) -> String:
 		"rate":
 			var iv: float = w.interval * rate
 			if id == "bats":
+				if COMPANIONS.has(companion_kind()):
+					return Lang.t(COMPANIONS[companion_kind()].rest) % [iv, iv * WEAPON_RATE]
 				return Lang.t("Отдых мыши после укуса: %.1f с → %.1f с") % [iv, iv * WEAPON_RATE]
 			if id in ["wave", "lantern"]:
 				return Lang.t("Пауза между ударами: %.1f с → %.1f с") % [iv, iv * WEAPON_RATE]

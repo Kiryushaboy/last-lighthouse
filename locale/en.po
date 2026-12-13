@@ -2083,3 +2083,60 @@ msgstr "Defeat %d leaders"
 
 msgid "Победить вожака"
 msgstr "Defeat the leader"
+
+msgid "Чайки"
+msgstr "Gulls"
+
+msgid "Кружат рядом и сами пикируют на врагов"
+msgstr "Circle around and dive at enemies on their own"
+
+msgid "Кружат и пикируют на врагов: чаек %d"
+msgstr "Circle and dive at enemies: %d gulls"
+
+msgid "Чаек в стае: %d → %d"
+msgstr "Gulls in flock: %d → %d"
+
+msgid "Отдых чайки после удара: %.1f с → %.1f с"
+msgstr "Gull rest after a hit: %.1f s → %.1f s"
+
+msgid "Заводные гайки"
+msgstr "Clockwork nuts"
+
+msgid "Кружат рядом и сами бьют врагов искрой"
+msgstr "Circle around and zap enemies on their own"
+
+msgid "Кружат и бьют врагов искрой: гаек %d"
+msgstr "Circle and zap enemies: %d nuts"
+
+msgid "Заводных гаек: %d → %d"
+msgstr "Clockwork nuts: %d → %d"
+
+msgid "Отдых гайки после удара: %.1f с → %.1f с"
+msgstr "Nut rest after a hit: %.1f s → %.1f s"
+
+msgid "Светлячки"
+msgstr "Fireflies"
+
+msgid "Кружат рядом и сами жгут врагов светом"
+msgstr "Circle around and burn enemies with light on their own"
+
+msgid "Кружат и жгут врагов светом: светлячков %d"
+msgstr "Circle and burn enemies: %d fireflies"
+
+msgid "Светлячков в рое: %d → %d"
+msgstr "Fireflies in swarm: %d → %d"
+
+msgid "Отдых светлячка после удара: %.1f с → %.1f с"
+msgstr "Firefly rest after a hit: %.1f s → %.1f s"
+
+msgid "Летучие рыбки"
+msgstr "Flying fish"
+
+msgid "Кружат и бросаются на врагов: рыбок %d"
+msgstr "Circle and dive at enemies: %d fish"
+
+msgid "Рыбок в стайке: %d → %d"
+msgstr "Fish in school: %d → %d"
+
+msgid "Отдых рыбки после удара: %.1f с → %.1f с"
+msgstr "Fish rest after a hit: %.1f s → %.1f s"
