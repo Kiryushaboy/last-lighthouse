@@ -10,14 +10,18 @@ extends Node
 
 ## Части вылазки. kills — сколько врагов победить, чтобы вышел вожак.
 const PARTS := [
-	{"id": "bereg", "title": "Берег", "kills": 120, "boss": "crab_king", "boss_hp": 3.0, "boss_speed": 1.7},
+	{"id": "bereg", "title": "Берег", "kills": 260, "boss": "crab_king", "boss_hp": 3.0, "boss_speed": 1.7},
 ]
 const DARK_COUNT := 0.08  ## врагов больше за уровень тьмы
 const DARK_SPEED := 0.02  ## враги быстрее за уровень тьмы
 const DARK_MAX := 10
 const DARK_AFTER := 0.25  ## после 10-го уровня: ещё врагов за каждый уровень
-const SPAWN := 0.85  ## общий множитель числа врагов в волне (подобран ботом)
+const SPAWN := 1.3  ## общий множитель числа врагов в волне (подобран ботом)
 const RAMP_TIME := 180.0  ## за сколько секунд часть набирает полный темп
+const RAMP_START := 0.3  ## темп в первую секунду части: начало не пустое
+const PACK_EVERY := 20.0  ## раз во столько секунд с одной стороны выходит стая крабов
+const PACK_SIZE := 6  ## крабов в стае; с каждым уровнем тьмы на одного больше
+const XP_COST := 1.5  ## уровень в вылазке дороже: врагов больше, а рост героя должен идти по плану
 const LAND_SPAWN := 260.0  ## если вода дальше этого от края экрана, враг вылезает из земли у края
 const BOSS_TOUCH := 2  ## урон вожака при ударе вблизи
 const NEAR := 950.0  ## препятствия ближе этого к герою считаются в бою (остальные далеко за экраном)
@@ -47,6 +51,7 @@ var _near_t := 0.0
 var _shown_level := -1
 var _fade: ColorRect
 var _camp: SortieCamp
+var _pack_t := 0.0
 
 
 func _ready() -> void:
@@ -92,9 +97,9 @@ func speed_mult() -> float:
 	return 1.0 + DARK_SPEED * mini(darkness(), DARK_MAX)
 
 
-## Темп части: 0 в начале, 1 через RAMP_TIME секунд.
+## Темп части: RAMP_START в начале, 1 через RAMP_TIME секунд.
 func ramp() -> float:
-	return clampf(part_time / RAMP_TIME, 0.0, 1.0)
+	return clampf(RAMP_START + (1.0 - RAMP_START) * part_time / RAMP_TIME, 0.0, 1.0)
 
 
 ## Каждый кадр боя (зовёт main._process).
@@ -118,6 +123,22 @@ func tick(delta: float) -> void:
 	_near_t -= delta
 	if _near_t <= 0.0:
 		_refresh_near()
+	if not resting and not boss_out:
+		_pack_t += delta
+		if _pack_t >= PACK_EVERY:
+			_pack_t = 0.0
+			_spawn_pack()
+
+
+## Стая: крабы выходят кучкой с одной стороны, из-за края экрана.
+func _spawn_pack() -> void:
+	var hp: Vector2 = main.player.global_position
+	var dir := Vector2.RIGHT.rotated(randf() * TAU)
+	for i in PACK_SIZE + darkness():
+		if main.enemies.get_child_count() >= main.MAX_ENEMIES:
+			break
+		var at := hp + dir.rotated(randf_range(-0.35, 0.35)) * randf_range(520.0, 640.0)
+		main._spawn_enemy(main.elapsed, "crab", at)
 
 
 ## В бою считаются только препятствия рядом с героем: на большом острове их под сотню.
