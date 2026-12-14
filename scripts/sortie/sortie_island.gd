@@ -23,12 +23,16 @@ const CAMP1 := Vector2(-15, 1755)  ## привал между Берегом и 
 const CAMP2 := Vector2(68, 562)  ## привал перед маяком
 const RECT := Rect2(-1250, -1000, 2500, 4600)  ## границы камеры и мира
 const GATE_Y := 1880.0  ## пока Краб-король жив, выше этой линии не пройти
+const GATE2_Y := 690.0  ## пока жив Морской змей, выше этой линии (к маяку) не пройти
+const NO_GATE := -1.0e6  ## проходов больше нет: весь остров открыт
 const HERO_R := 18.0
 
 ## Идёт вылазка: статические функции Arena отвечают по этому острову.
 static var active := false
-## Проход с Берега в Глубь закрыт тьмой.
+## Стена тьмы стоит: выше линии gate_y пройти нельзя.
 static var gate_closed := true
+## Где сейчас стена тьмы: у прохода в Глубь, потом у прохода к маяку.
+static var gate_y := GATE_Y
 ## Все препятствия острова: {p, r}. Arena.obstacles получает только ближние к герою (SortieRun).
 static var all_obstacles: Array[Dictionary] = []
 static var _pier_base := Vector2.INF
@@ -36,7 +40,7 @@ static var _pier_base := Vector2.INF
 var rocks: Array = []
 var bits: Array = []
 var path: PackedVector2Array
-var camp_fire := 0.0  ## 0 — костёр привала не горит, 1 — горит
+var fires := [0.0, 0.0]  ## костры привалов: 0 — не горит, 1 — горит
 var _tex := {}
 var _ground: Node2D
 var _shadows: Node2D
@@ -164,7 +168,7 @@ static func start() -> Vector2:
 
 
 static func on_land(p: Vector2, margin := 0.0) -> bool:
-	if gate_closed and p.y < GATE_Y + margin and margin >= 0.0:
+	if gate_closed and p.y < gate_y + margin and margin >= 0.0:
 		return false
 	if sdf(p) <= -margin:
 		return true
@@ -181,8 +185,8 @@ static func shore_point(p: Vector2, margin := 24.0) -> Vector2:
 		if g.length() < 0.001:
 			break
 		p -= g.normalized() * (d + margin + 2.0)
-	if gate_closed and p.y < GATE_Y + margin:
-		p.y = GATE_Y + margin + 2.0
+	if gate_closed and p.y < gate_y + margin:
+		p.y = gate_y + margin + 2.0
 	return p
 
 
@@ -241,12 +245,35 @@ func set_dark(d: float) -> void:
 	water_mat.set_shader_parameter("shallow", Color(0.02, 0.09, 0.17).darkened(0.55 * d))
 
 
-## Краб-король побеждён: тьма у прохода в Глубь расступается.
-func open_gate() -> void:
-	gate_closed = false
+## Новая вылазка: стена тьмы снова у прохода в Глубь.
+static func reset() -> void:
+	gate_closed = true
+	gate_y = GATE_Y
+
+
+## Вожак побеждён: стена тьмы уходит дальше, к линии y. NO_GATE — тьма расступилась совсем.
+func set_gate(y: float) -> void:
+	gate_y = y
+	gate_closed = y > NO_GATE + 1.0
 	if is_instance_valid(_gate_body):
 		_gate_body.queue_free()
+		_gate_body = null
+	if gate_closed:
+		_build_gate()
 	_mist.queue_redraw()
+
+
+func _build_gate() -> void:
+	_gate_body = StaticBody2D.new()
+	_gate_body.collision_layer = Arena.SOLID_LAYER
+	_gate_body.collision_mask = 0
+	var gs := CollisionShape2D.new()
+	var seg := SegmentShape2D.new()
+	seg.a = Vector2(-1000, gate_y)
+	seg.b = Vector2(1000, gate_y)
+	gs.shape = seg
+	_gate_body.add_child(gs)
+	add_child(_gate_body)
 
 
 func _free(p: Vector2, r: float, gap := 70.0) -> bool:
@@ -406,16 +433,7 @@ func _build_walls() -> void:
 	cs.shape = shape
 	body.add_child(cs)
 	if gate_closed:
-		_gate_body = StaticBody2D.new()
-		_gate_body.collision_layer = Arena.SOLID_LAYER
-		_gate_body.collision_mask = 0
-		var gs := CollisionShape2D.new()
-		var seg := SegmentShape2D.new()
-		seg.a = Vector2(-1000, GATE_Y)
-		seg.b = Vector2(1000, GATE_Y)
-		gs.shape = seg
-		_gate_body.add_child(gs)
-		add_child(_gate_body)
+		_build_gate()
 
 
 func _in_pier_mouth(q: Vector2) -> bool:
@@ -573,15 +591,15 @@ func _draw_mist() -> void:
 		return
 	var c := _mist
 	var t := Time.get_ticks_msec() / 1000.0
-	c.draw_rect(Rect2(-1100, GATE_Y - 1500.0, 2200, 1440.0), Color(0.0, 0.0, 0.03, 0.96))
+	c.draw_rect(Rect2(-1100, gate_y - 1500.0, 2200, 1440.0), Color(0.0, 0.0, 0.03, 0.96))
 	for i in 34:
 		var x := -800.0 + i * 48.0
 		for k in 3:
-			var y := GATE_Y - 70.0 + k * 34.0 + sin(t * 0.7 + i * 1.3 + k) * 12.0
+			var y := gate_y - 70.0 + k * 34.0 + sin(t * 0.7 + i * 1.3 + k) * 12.0
 			var s := 170.0 + 40.0 * sin(i * 2.1 + k * 1.7)
 			c.draw_texture_rect(GLOW, Rect2(Vector2(x, y) - Vector2(s, s) / 2.0, Vector2(s, s)), false, Color(0.0, 0.0, 0.03, 0.75 - 0.2 * k))
 	for i in 7:
-		var p := Vector2(-420.0 + i * 140.0 + sin(i * 3.7) * 40.0, GATE_Y - 60.0 + cos(i * 2.9) * 26.0)
+		var p := Vector2(-420.0 + i * 140.0 + sin(i * 3.7) * 40.0, gate_y - 60.0 + cos(i * 2.9) * 26.0)
 		var blink := clampf(sin(t * 0.9 + i * 2.3) * 3.0 + 2.2, 0.0, 1.0)
 		for s: float in [-6.0, 6.0]:
 			c.draw_circle(p + Vector2(s, 0), 2.6, Color(0.75, 0.35, 1.0, 0.8 * blink))
@@ -591,7 +609,7 @@ func _draw_lights() -> void:
 	var c := _lights
 	var t := Time.get_ticks_msec() / 1000.0
 	for p in [CAMP1, CAMP2]:
-		var on: float = camp_fire if p == CAMP1 else 0.0
+		var on: float = fires[0] if p == CAMP1 else fires[1]
 		if on <= 0.01:
 			continue
 		var fl := 0.85 + 0.15 * sin(t * 9.0) * sin(t * 5.3)

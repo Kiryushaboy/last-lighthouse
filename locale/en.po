@@ -2255,6 +2255,45 @@ msgstr "Lanterns lit on the islet: %d of 12"
 msgid "нажмите, чтобы начать"
 msgstr "tap to start"
 
+msgid "Берег пройден"
+msgstr "Shore cleared"
+
+msgid "Глубь пройдена"
+msgstr "Depths cleared"
+
+msgid "%s. Впереди привал у костра"
+msgstr "%s. A campfire rest lies ahead"
+
+msgid "В глуби острова тесно и темно. Здесь твари крупнее"
+msgstr "The island's depths are cramped and dark. The creatures here are bigger"
+
+msgid "Дальше: маяк"
+msgstr "Next: the lighthouse"
+
+msgid "Маяк и Кракен — в следующей сборке"
+msgstr "The lighthouse and the Kraken come in the next build"
+
+msgid "Суперверсия!"
+msgstr "Super weapon!"
+
+msgid "Шквал гарпунов: два залпа подряд, пробивают ещё двоих"
+msgstr "Harpoon Squall: two volleys in a row, each pierces two more"
+
+msgid "★ С амулетом «Рог»: Шквал гарпунов"
+msgstr "★ With the Horn amulet: Harpoon Squall"
+
+msgid "★ С гарпунами 5 ур.: Шквал гарпунов"
+msgstr "★ With level 5 harpoons: Harpoon Squall"
+
+msgid "Вылазка не закончена"
+msgstr "Expedition unfinished"
+
+msgid "Вы остановились на привале: %s, уровень %d. Продолжить с костра?"
+msgstr "You stopped at a rest: %s, level %d. Continue from the campfire?"
+
+msgid "Продолжить с привала"
+msgstr "Continue from the rest"
+
 msgid "НОВЫЙ ВРАГ"
 msgstr "NEW ENEMY"
 
@@ -2323,6 +2362,51 @@ msgstr "Crab"
 
 msgid "Медуза"
 msgstr "Jellyfish"
+
+msgid "Кальмар"
+msgstr "Squid"
+
+msgid "держится поодаль и плюётся чернилами."
+msgstr "keeps its distance and spits ink."
+
+msgid "хрупкий. Подойдите ближе, и он не успеет отплыть."
+msgstr "fragile. Close in and it won't swim away in time."
+
+msgid "Его чернила — та самая тьма, что погасила маяк."
+msgstr "Its ink is the very darkness that put out the lighthouse."
+
+msgid "Рыба-ёж"
+msgstr "Pufferfish"
+
+msgid "погибая, разбрасывает шипы во все стороны."
+msgstr "scatters spikes in every direction when it dies."
+
+msgid "медленная. Бейте издалека и не стойте рядом."
+msgstr "slow. Hit it from afar and don't stand close."
+
+msgid "Отрастила колючки, пока пряталась во тьме."
+msgstr "Grew its spines while hiding in the dark."
+
+msgid "Удильщик"
+msgstr "Anglerfish"
+
+msgid "в темноте почти невидим, виден только огонёк."
+msgstr "nearly invisible in the dark, only its lure glows."
+
+msgid "рядом с вами проявляется, и бить его легко."
+msgstr "shows itself when close, and then it's easy to hit."
+
+msgid "Его огонёк когда-то был искрой маяка."
+msgstr "Its lure was once a spark of the lighthouse."
+
+msgid "замирает, сжимается и бросается по прямой."
+msgstr "freezes, coils up and lunges in a straight line."
+
+msgid "бросок виден заранее. Отойдите вбок, и он промахнётся."
+msgstr "you can see the lunge coming. Step aside and it misses."
+
+msgid "Стережёт дорогу к маяку из самой глубины."
+msgstr "Guards the road to the lighthouse from the very depths."
 
 msgid "ИСКРА СВЕТА"
 msgstr "SPARK OF LIGHT"

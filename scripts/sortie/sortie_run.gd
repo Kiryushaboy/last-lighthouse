@@ -1,6 +1,7 @@
 class_name SortieRun
 extends Node
-## Ход вылазки на остров «Причал». Сборка 1: Берег — волны, тьма, Краб-король, привал у костра.
+## Ход вылазки на остров «Причал». Берег (Краб-король) → привал → Глубь (Морской змей) → привал.
+## Маяк с Кракеном придёт следующей сборкой: пока вылазка кончается на втором привале.
 ## Создаёт main.gd, когда ночь помечена "sortie". Таймера нет: часть кончается победой над вожаком.
 ## Правила (утверждены 12 декабря):
 ## - тьма +1 за минуту боя, каждый уровень даёт +8% врагов и +2% их скорости; обзор не трогает,
@@ -9,8 +10,21 @@ extends Node
 ## - вожак ближнего боя просто добирается и бьёт, красного круга у него нет.
 
 ## Части вылазки. kills — сколько врагов победить, чтобы вышел вожак.
+## enemies — кто нападает: [вид, с какой секунды части, вес]. ramp — темп в первую секунду части.
+## elite_every — раз во столько секунд выходит элитный враг (0 — элитных нет).
+## touch — урон вожака при ударе вблизи (Змей бьёт слабее, зато бросается); summon — кого и по сколько зовёт вожак; lunge — раз во столько секунд вожак бросается (0 — нет).
 const PARTS := [
-	{"id": "bereg", "title": "Берег", "kills": 200, "boss": "crab_king", "boss_hp": 3.0, "boss_speed": 1.7},
+	{"id": "bereg", "title": "Берег", "done": "Берег пройден", "kills": 200, "ramp": 0.3,
+		"enemies": [["crab", 0, 1.0], ["jellyfish", 25, 0.6]], "elite_every": 0.0, "elites": [],
+		"boss": "crab_king", "touch": 2, "boss_hp": 3.0, "boss_speed": 1.7, "summon": ["crab", 5], "lunge": 0.0,
+		"intro": "Маяк острова погашен. Тьма сгущается с каждой минутой",
+		"camp": SortieIsland.CAMP1, "center": SortieIsland.C_B, "next": "Дальше: глубь острова"},
+	{"id": "glub", "title": "Глубь", "done": "Глубь пройдена", "kills": 400, "ramp": 0.55,
+		"enemies": [["crab", 0, 1.0], ["jellyfish", 0, 0.6], ["squid", 8, 0.3], ["puffer", 45, 0.3], ["angler", 85, 0.45]],
+		"elite_every": 30.0, "elites": ["crab", "jellyfish", "angler"],
+		"boss": "serpent", "touch": 1, "boss_hp": 5.0, "boss_speed": 1.3, "summon": ["jellyfish", 3], "lunge": 6.5,
+		"intro": "В глуби острова тесно и темно. Здесь твари крупнее",
+		"camp": SortieIsland.CAMP2, "center": SortieIsland.C_G, "next": "Дальше: маяк"},
 ]
 const DARK_COUNT := 0.08  ## врагов больше за уровень тьмы
 const DARK_SPEED := 0.02  ## враги быстрее за уровень тьмы
@@ -18,12 +32,10 @@ const DARK_MAX := 10
 const DARK_AFTER := 0.25  ## после 10-го уровня: ещё врагов за каждый уровень
 const SPAWN := 1.0  ## общий множитель числа врагов в волне (подобран ботом)
 const RAMP_TIME := 180.0  ## за сколько секунд часть набирает полный темп
-const RAMP_START := 0.3  ## темп в первую секунду части: начало не пустое
 const PACK_EVERY := 20.0  ## раз во столько секунд с одной стороны выходит стая крабов
 const PACK_SIZE := 5  ## крабов в стае; с каждым уровнем тьмы на одного больше
 const XP_COST := 1.5  ## уровень в вылазке дороже: врагов больше, а рост героя должен идти по плану
 const LAND_SPAWN := 260.0  ## если вода дальше этого от края экрана, враг вылезает из земли у края
-const BOSS_TOUCH := 2  ## урон вожака при ударе вблизи
 const NEAR := 950.0  ## препятствия ближе этого к герою считаются в бою (остальные далеко за экраном)
 
 const DARK_SHADER := """shader_type canvas_item;
@@ -52,6 +64,8 @@ var _shown_level := -1
 var _fade: ColorRect
 var _camp: SortieCamp
 var _pack_t := 0.0
+var _elite_t := 0.0
+var _resume := {}  ## сохранение привала, с которого продолжаем (пусто — вылазка с начала)
 
 
 func _ready() -> void:
@@ -76,6 +90,8 @@ func _ready() -> void:
 	_fade.color = Color(0.0, 0.0, 0.02, 0.0)
 	cl.add_child(_fade)
 	_refresh_near()
+	if not _resume.is_empty():
+		_enter_saved_camp.call_deferred()
 
 
 func info() -> Dictionary:
@@ -97,9 +113,10 @@ func speed_mult() -> float:
 	return 1.0 + DARK_SPEED * mini(darkness(), DARK_MAX)
 
 
-## Темп части: RAMP_START в начале, 1 через RAMP_TIME секунд.
+## Темп части: info().ramp в начале, 1 через RAMP_TIME секунд.
 func ramp() -> float:
-	return clampf(RAMP_START + (1.0 - RAMP_START) * part_time / RAMP_TIME, 0.0, 1.0)
+	var from: float = info().ramp
+	return clampf(from + (1.0 - from) * part_time / RAMP_TIME, 0.0, 1.0)
 
 
 ## Каждый кадр боя (зовёт main._process).
@@ -130,6 +147,26 @@ func tick(delta: float) -> void:
 		if _pack_t >= PACK_EVERY:
 			_pack_t = 0.0
 			_spawn_pack()
+		var every: float = info().elite_every
+		if every > 0.0:
+			_elite_t += delta
+			if _elite_t >= every:
+				_elite_t = 0.0
+				_spawn_elite()
+
+
+## Кто нападает в этой части к этой секунде: записи [вид, с какой секунды, вес].
+func enemy_table() -> Array:
+	return (info().enemies as Array).filter(func(t): return part_time >= t[1])
+
+
+## Элитный враг: один из уже знакомых видов, выходит из-за края экрана.
+func _spawn_elite() -> void:
+	var open := enemy_table().map(func(t): return t[0])
+	var kinds: Array = (info().elites as Array).filter(func(k): return k in open)
+	if kinds.is_empty() or main.enemies.get_child_count() >= main.MAX_ENEMIES:
+		return
+	main._spawn_enemy(main.elapsed, kinds.pick_random(), Vector2.INF, true)
 
 
 ## Стая: крабы выходят кучкой с одной стороны, из-за края экрана.
@@ -181,9 +218,12 @@ func tune_boss(boss: Boss) -> void:
 	boss.setup(info().boss)
 	boss.barrage_every = 0.0
 	boss.slam_every = 0.0
-	boss.contact_damage = BOSS_TOUCH
+	boss.contact_damage = int(info().touch)
 	boss.max_hp = int(boss.max_hp * float(info().boss_hp))
 	boss.speed *= float(info().boss_speed)
+	boss.summon_type = info().summon[0]
+	boss.summon_count = info().summon[1]
+	boss.lunge_every = info().lunge
 
 
 ## Откуда выходит вожак: из моря со стороны берега, а не из-за стены тьмы.
@@ -196,9 +236,10 @@ func boss_spawn(r := 70.0) -> Vector2:
 			# 0 — прямо вниз, дальше веером влево и вправо до самого верха.
 			var turn := (k + 1) / 2 * (TAU / 16.0) * (1.0 if k % 2 == 0 else -1.0)
 			var at: Vector2 = hero + Vector2.DOWN.rotated(turn) * dist
-			if at.y > SortieIsland.GATE_Y + 140.0 and _boss_fits(at, r) and _clear_way(at, hero, r):
+			if at.y > SortieIsland.gate_y + 140.0 and _boss_fits(at, r) and _clear_way(at, hero, r):
 				return at
-	return SortieIsland.start()  # причал у берега: до него всегда есть дорога
+	# Запас: причал у берега или костёр первого привала — до них всегда есть дорога.
+	return SortieIsland.start() if part == 0 else SortieIsland.CAMP1 + Vector2(0, -70)
 
 
 ## Вожаку здесь есть где стоять: суша с запасом от воды и не внутри препятствия.
@@ -242,7 +283,7 @@ func task_line() -> String:
 	var need: int = info().kills
 	var boss_title: String = main.tr(Boss.KINDS[info().boss].title)
 	if resting:
-		return main.tr("%s пройден") % main.tr(info().title)
+		return main.tr(info().done)
 	if boss_out:
 		return main.tr("Победите вожака: %s") % boss_title
 	return main.tr("До вожака: %d/%d") % [mini(part_kills, need), need]
@@ -348,7 +389,7 @@ func on_boss_killed() -> void:
 	Fx.shake(0.5)
 	Sound.play("levelup")
 	main.hud.show_boss_banner(main.tr("%s повержен!") % main.tr(Boss.KINDS[info().boss].title),
-			main.tr("%s пройден. Впереди привал у костра") % main.tr(info().title))
+			main.tr("%s. Впереди привал у костра") % main.tr(info().done))
 	# Опыт и ракушки с поля сами летят к герою: за ними не надо возвращаться.
 	for g in main.gems.get_children():
 		if g is XpGem:
@@ -366,20 +407,31 @@ func _wait(t: float) -> void:
 	await get_tree().create_timer(t, false).timeout
 
 
-func _to_camp() -> void:
-	var tw := create_tween()
-	tw.tween_property(_fade, "color:a", 1.0, 0.45)
-	await tw.finished
+## Переход к костру. saved — сохранение, если продолжаем вылазку с этого привала.
+func _to_camp(saved := {}) -> void:
+	if saved.is_empty():
+		var tw := create_tween()
+		tw.tween_property(_fade, "color:a", 1.0, 0.45)
+		await tw.finished
 	var player: Player = main.player
-	player.global_position = SortieIsland.CAMP1 + Vector2(-25, 55)
+	var camp_at: Vector2 = info().camp
+	player.global_position = camp_at + Vector2(-25, 55)
 	player.velocity = Vector2.ZERO
 	main.joystick.reset()
 	for g in main.gems.get_children():
 		g.queue_free()
-	island.camp_fire = 1.0
-	island.open_gate()  # вожак повержен: тьма у прохода расступилась, привал стоит уже за ней
+	for i in part + 1:
+		island.fires[i] = 1.0
+	# Вожак повержен: тьма отступает к следующему проходу, привал стоит уже за прежней стеной.
+	island.set_gate(SortieIsland.GATE2_Y if part == 0 else SortieIsland.NO_GATE)
 	_refresh_near()
-	player.heal(1)
+	var choices: Array
+	if saved.is_empty():
+		player.heal(1)
+		choices = Upgrades.pick_choices(main.upgrades_taken, 3)
+		main.save_camp(choices)
+	else:
+		choices = (saved.get("choices", []) as Array).map(func(id): return Upgrades.info(id)).filter(func(c): return not c.is_empty())
 	main._last_hp = player.hp
 	Sound.play_music(Nights.music_of(main.night_index))
 	# Привал — живая сцена: бой не на паузе, просто герой сидит у огня и врагов нет.
@@ -392,12 +444,25 @@ func _to_camp() -> void:
 	cam.reset_smoothing()
 	_camp = SortieCamp.new()
 	main.add_child(_camp)
-	_camp.open(main, self, Upgrades.pick_choices(main.upgrades_taken, 3))
+	_camp.open(main, self, choices)
 	if main.tips:
 		main.tips.push("camp")
 	_camp.done.connect(_on_camp_done)
 	var back := create_tween()
 	back.tween_property(_fade, "color:a", 0.0, 0.5)
+
+
+## Продолжение вылазки после выхода из игры: сразу у костра сохранённого привала.
+func _enter_saved_camp() -> void:
+	part = clampi(int(_resume.get("part", 0)), 0, PARTS.size() - 1)
+	dark_time = float(_resume.get("dark_time", 0.0))
+	resting = true
+	boss_out = true
+	main._boss_down = true
+	main.spawn_timer.stop()
+	main._update_task()
+	_fade.color.a = 1.0
+	_to_camp(_resume)
 
 
 ## На привале выбран предмет и нажато «Взять и в путь».
@@ -410,5 +475,29 @@ func _on_camp_done(id: String) -> void:
 	main.player.set_physics_process(true)
 	main.get_node("Controls").show()
 	_camp.queue_free()
-	# Сборка 1 кончается здесь: Глубь острова придёт в следующей сборке.
-	main._finish(true)
+	_camp = null
+	main.check_super()
+	if part + 1 >= PARTS.size():
+		# Сборка 2 кончается здесь: маяк и Кракен придут в следующей сборке.
+		main._finish(true)
+		return
+	_start_part(part + 1)
+
+
+## Следующая часть: счёт побед с нуля, вожака нет, тьма идёт дальше с того же уровня.
+func _start_part(i: int) -> void:
+	part = i
+	part_time = 0.0
+	part_kills = 0
+	boss_out = false
+	resting = false
+	_carry = 0.0
+	_pack_t = 0.0
+	_elite_t = 0.0
+	_shown_level = darkness()
+	main._boss_down = false
+	main.spawn_timer.start()
+	main._update_task()
+	Analytics.design("Sortie:Part:%s" % str(info().id).capitalize())
+	main.hud.show_intro(main.tr("Вылазка · %s") % main.tr(info().title), main.tr(info().intro),
+			main.tr("победите %d врагов, и выйдет вожак") % int(info().kills))

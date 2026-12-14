@@ -39,6 +39,22 @@ var _clock := randf() * 10.0
 var _atk := -1.0  ## ход атаки 0..1, -1 — не атакует
 var _atk_cd := randf()
 const ATTACK_TIME := 0.6
+
+## Элитный враг (вылазка, Глубь): крупнее, вчетверо живучее, под ним золотая печать,
+## всегда роняет ракушку и 5 опыта. Лишняя способность — рывок: замер, потом бросок на героя.
+const ELITE_SIZE := 1.4
+const ELITE_HP := 4
+const ELITE_XP := 5
+const ELITE_GOLD := Color(1.0, 0.8, 0.35)
+const ELITE_DASH_EVERY := 4.5
+const ELITE_DASH_WARN := 0.45  ## замирает перед рывком: это и есть предупреждение
+const ELITE_DASH_TIME := 0.4
+const ELITE_DASH_SPEED := 2.8  ## во сколько раз быстрее в рывке
+const ELITE_DASH_REACH := 330.0  ## бросается, только когда герой ближе этого и враг на экране
+var elite := false
+var _size_k := 1.0
+var _dash_cd := ELITE_DASH_EVERY * 0.6
+var _dash := -1.0  ## ход рывка: 0..ELITE_DASH_WARN замер, дальше бросок; -1 — не рвётся
 const MELEE_REACH := 70.0  ## на каком расстоянии до героя (сверх радиуса) моб замахивается
 
 ## SVG-спрайты импортируются втрое крупнее (svg/scale=3), чтобы на больших экранах не было пикселей.
@@ -46,6 +62,19 @@ const SVG_SCALE := 3.0
 const GLOW := preload("res://art/fx/glow.tres")
 const NEON := preload("res://shaders/neon_outline.gdshader")
 static var _materials := {}
+
+
+## Сделать врага элитным. Звать до добавления в дерево.
+func make_elite() -> void:
+	elite = true
+	_size_k = ELITE_SIZE
+	radius *= ELITE_SIZE
+	max_hp *= ELITE_HP
+	xp_value = ELITE_XP
+	shell_chance = 100.0  # ракушка наверняка
+	for c in get_children():
+		if c is CollisionShape2D:
+			(c as CollisionShape2D).scale *= ELITE_SIZE
 
 
 func _ready() -> void:
@@ -66,7 +95,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target):
 		return
 	_age += delta
-	_move(delta, speed * (Beam.SLOW_FACTOR if in_beam() else 1.0))
+	_move(delta, speed * (Beam.SLOW_FACTOR if in_beam() else 1.0) * (_dash_mult(delta) if elite else 1.0))
 	global_position += _knock * delta
 	# Камни, маяк, домик: враг их обходит, а не проходит насквозь.
 	global_position = Arena.push_out(global_position, radius, target.global_position, speed * delta)
@@ -83,6 +112,25 @@ func _physics_process(delta: float) -> void:
 		_flash -= delta
 	_update_body()
 	queue_redraw()
+
+
+## Рывок элитного: множитель скорости на этот кадр (0 — замер, ELITE_DASH_SPEED — бросок, 1 — обычный шаг).
+func _dash_mult(delta: float) -> float:
+	if _dash < 0.0:
+		_dash_cd -= delta
+		if _dash_cd <= 0.0 and on_screen(10.0) and global_position.distance_to(target.global_position) < ELITE_DASH_REACH:
+			_dash = 0.0
+			_dash_cd = ELITE_DASH_EVERY
+			play_attack()
+			Fx.ring(global_position, ELITE_GOLD, radius * 2.2, 0.4, 5.0)
+		return 1.0
+	_dash += delta
+	if _dash < ELITE_DASH_WARN:
+		return 0.0
+	if _dash >= ELITE_DASH_WARN + ELITE_DASH_TIME:
+		_dash = -1.0
+		return 1.0
+	return ELITE_DASH_SPEED
 
 
 ## Id листа кадров: имя файла сцены (crab.tscn → crab). Босс подставляет свой вид.
@@ -178,7 +226,7 @@ func _update_body() -> void:
 	var grow := clampf(_age / 0.25, 0.0, 1.0)
 	var pop := 1.0 + sin(grow * PI) * 0.15
 	var sq := 1.0 + _squash * 0.25
-	_body.scale = Vector2(sq, 1.0 / sq) * grow * pop
+	_body.scale = Vector2(sq, 1.0 / sq) * grow * pop * _size_k
 	_body.queue_redraw()
 
 
@@ -192,6 +240,8 @@ func _draw() -> void:
 		draw_texture_rect(GLOW, Rect2(-g, -g, g * 2.0, g * 2.0), false, Color(color, 0.18))
 	else:
 		draw_texture_rect(GLOW, Rect2(-g, -g, g * 2.0, g * 2.0), false, Color(color, 0.4))
+	if elite:
+		_draw_seal()
 	if not texture:
 		_draw_body(Color.WHITE if _flash > 0.0 else color)
 	if in_beam():
@@ -201,6 +251,19 @@ func _draw() -> void:
 
 func _draw_body(c: Color) -> void:
 	draw_circle(Vector2.ZERO, radius, c)
+
+
+## Золотая печать под элитным врагом (утверждённый образец): кольцо с шестью засечками, медленно вращается.
+func _draw_seal() -> void:
+	var r := radius * 1.45
+	var c := Color(ELITE_GOLD, 0.9)
+	var spin := _clock * 0.9
+	draw_texture_rect(GLOW, Rect2(-r * 1.5, -r * 1.5, r * 3.0, r * 3.0), false, Color(ELITE_GOLD, 0.22))
+	draw_arc(Vector2.ZERO, r, 0.0, TAU, 40, c, 2.0, true)
+	for i in 6:
+		var a := spin + TAU * i / 6.0
+		draw_line(Vector2.RIGHT.rotated(a) * (r - 6.0), Vector2.RIGHT.rotated(a) * (r + 6.0), c, 2.0, true)
+	draw_arc(Vector2.ZERO, r * 0.72, 0.0, TAU, 32, Color(ELITE_GOLD, 0.4), 1.2, true)
 
 
 ## Кадр листа: ходьба по часам моба или атака по её ходу; при попадании вспыхивает белым.

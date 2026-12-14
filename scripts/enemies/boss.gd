@@ -68,6 +68,17 @@ var _slam_timer := 2.0
 var _slam_warning := -1.0
 var _slam_pos := Vector2.ZERO
 var _summon_timer := 5.0
+## Бросок вожака ближнего боя (Морской змей в вылазке): замирает и сжимается, потом летит по прямой
+## туда, где стоял герой. Красного круга нет: это удар телом, предупреждение — сам замах.
+const LUNGE_WARN := 0.6
+const LUNGE_TIME := 0.55
+const LUNGE_SPEED := 3.4
+const LUNGE_REACH := 420.0
+var lunge_every := 0.0  ## 0 — не бросается
+var _lunge_cd := 3.0
+var _lunge := -1.0  ## 0..LUNGE_WARN замах, дальше бросок; -1 — идёт как обычно
+var _lunge_dir := Vector2.ZERO
+
 var _post := ""  ## какая атака доигрывает удар после залпа или удара: barrage / slam
 var _post_t := 0.0
 const POST_TIME := 0.6
@@ -107,7 +118,8 @@ func art_id() -> String:
 
 
 func _move(delta: float, current_speed: float) -> void:
-	super._move(delta, current_speed)
+	if not _update_lunge(delta, current_speed):
+		super._move(delta, current_speed)
 	if _post != "":
 		_post_t += delta / POST_TIME
 		if _post_t >= 1.0:
@@ -123,6 +135,33 @@ func _move(delta: float, current_speed: float) -> void:
 			_summon_timer = summon_every
 			Fx.ring(global_position, color.lightened(0.3), radius * 3.0, 0.5, 8.0)
 			summon.emit(summon_type, summon_count)
+
+
+## Бросок. Возвращает true, пока вожак замахивается или летит (обычного шага в этот кадр нет).
+func _update_lunge(delta: float, current_speed: float) -> bool:
+	if lunge_every <= 0.0:
+		return false
+	if _lunge < 0.0:
+		_lunge_cd -= delta
+		if _lunge_cd <= 0.0 and on_screen(0.0) and global_position.distance_to(target.global_position) < LUNGE_REACH:
+			_lunge = 0.0
+			_lunge_cd = lunge_every
+			Sound.play("warning", -8.0)
+		return false
+	_lunge += delta
+	if _lunge < LUNGE_WARN:
+		# Замах: стоит и целится, запоминает, где герой.
+		_lunge_dir = global_position.direction_to(target.global_position)
+		return true
+	if _lunge >= LUNGE_WARN + LUNGE_TIME:
+		_lunge = -1.0
+		return false
+	if _post == "":
+		_post = "slam"
+		_post_t = 0.0
+		Sound.play("slam", -6.0)
+	global_position += _lunge_dir * current_speed * LUNGE_SPEED * delta
+	return true
 
 
 ## Вожак ближнего боя ударил героя: кадры удара.
@@ -213,7 +252,10 @@ func _draw_sheet() -> void:
 		p = _slam_warning / SLAM_WARN * 0.35 if _slam_warning >= 0.0 else 0.35 + _post_t * 0.65
 		first = MobArt.BOSS_WALK + MobArt.BOSS_BAR
 		frame = first + clampi(int(p * MobArt.BOSS_SLAM), 0, MobArt.BOSS_SLAM - 1)
-	var tint := Color(1.25, 1.1, 1.4) if _barrage_warning >= 0.0 else Color.WHITE
+	elif _lunge >= 0.0 and _lunge < LUNGE_WARN:
+		# Замах перед броском: кадры, где вожак сжимается.
+		frame = MobArt.BOSS_WALK + clampi(int(_lunge / LUNGE_WARN * 0.35 * MobArt.BOSS_BAR), 0, MobArt.BOSS_BAR - 1)
+	var tint := Color(1.25, 1.1, 1.4) if _barrage_warning >= 0.0 or (_lunge >= 0.0 and _lunge < LUNGE_WARN) else Color.WHITE
 	if _flash > 0.0:
 		tint = Color(2.5, 2.5, 2.5)
 	MobArt.draw_frame(_body, art, frame, tint)

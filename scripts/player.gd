@@ -261,8 +261,16 @@ func _shoot_at(target: Node2D, w: Dictionary) -> void:
 	_atk = ATK_TIME
 	_facing = global_position.direction_to(target.global_position).angle()
 	_aim_hold = 0.5
-	fire_from(_hand(Vector2(0, 17), w), target, Color(0, 0, 0, 0), w,
-			"" if w.get("hero", false) else Upgrades.skin(w.id))
+	var look: String = "" if w.get("hero", false) else Upgrades.skin(w.id)
+	fire_from(_hand(Vector2(0, 17), w), target, Color(0, 0, 0, 0), w, look)
+	if w.get("super", false):
+		# «Шквал»: следом за первым залпом летит второй, в ту же цель.
+		# Цель берём по слабой ссылке: за 0,13 с враг мог погибнуть.
+		var aim: WeakRef = weakref(target)
+		get_tree().create_timer(Upgrades.SUPER_DELAY, false).timeout.connect(func() -> void:
+			var t: Node2D = aim.get_ref()
+			if is_instance_valid(t) and hp > 0:
+				fire_from(_hand(Vector2(0, 17), w), t, Color(0, 0, 0, 0), w, look))
 
 
 ## Точка на рисунке героя (ствол, перчатка, шест) в мире: у его собственного оружия,
@@ -285,7 +293,8 @@ func fire_from(from: Vector2, target: Node2D, flare: Color, w := {}, look := "")
 		var bullet := BULLET_SCENE.instantiate() as Bullet
 		bullet.direction = base_dir.rotated(offset)
 		bullet.damage = _hit_damage(w)
-		bullet.pierce = int(w.get("pierce", 0))
+		bullet.pierce = int(w.get("pierce", 0)) + (Upgrades.SUPER_PIERCE if w.get("super", false) else 0)
+		bullet.storm = w.get("super", false)
 		bullet.flare = flare
 		bullet.look = look
 		bullet_container.add_child(bullet)
