@@ -78,11 +78,11 @@ var shells_this_run := 0
 var boss: Boss
 var _last_hp := 0
 var _pace := 1.0  ## во сколько раз быстрее нарастает темп
+const REVIVE_PUSH := 700.0  ## толчок врагам при «втором шансе»: отлетают примерно на 270
 var _first_run := false  ## первая вылазка игрока: подсказка движения и подарок ракушек
 var _intro_open := false  ## на экране табличка нового врага, бой стоит
 var _intro_t := 0.0
 var _boss_flying := false  ## камера летит к вожаку и обратно, бой стоит
-const REVIVE_PUSH := 700.0  ## толчок врагам при «втором шансе»: отлетают примерно на 270
 var _revive_offered := false  ## «Второй шанс» предлагается один раз за ночь
 var _reviving := false  ## открыто окно «Второй шанс»
 var sortie: SortieRun  ## ход вылазки; в обучении его нет

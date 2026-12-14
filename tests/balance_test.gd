@@ -60,6 +60,7 @@ func _initialize() -> void:
 
 
 func _process(_delta: float) -> bool:
+	_close_intros(main)
 	frames += 1
 	if frames < 2:
 		return false
@@ -162,3 +163,14 @@ func _process(_delta: float) -> bool:
 			str(main.boss.hp) if is_instance_valid(main.boss) else "-"])
 		return true
 	return false
+
+
+## Таблички закрываются только касанием: проверка «касается» сама, чуть погодя.
+func _close_intros(m: Node) -> void:
+	if m == null or not is_instance_valid(m):
+		return
+	for n in m.get_children():
+		if n.get_script() and String(n.get_script().resource_path).ends_with("mob_intro.gd") and n._t > 1.2:
+			n.close()
+	if m.hud._intro != null and Time.get_ticks_msec() - m.hud._intro_since > 1200:
+		m.hud._end_intro()

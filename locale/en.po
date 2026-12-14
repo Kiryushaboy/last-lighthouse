@@ -2327,8 +2327,8 @@ msgstr "Crabs used to fear the lighthouse. Now its light is out."
 msgid "быстрая, плывёт рывками."
 msgstr "fast, moves in sudden dashes."
 
-msgid "гибнет от одного попадания, а после рывка замирает."
-msgstr "dies from a single hit and freezes after each dash."
+msgid "хрупкая, а после рывка замирает."
+msgstr "fragile, and freezes after each dash."
 
 msgid "В её куполе тлеет украденный свет."
 msgstr "Stolen light smoulders inside its bell."

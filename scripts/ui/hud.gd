@@ -135,9 +135,11 @@ func show_night_banner(title: String, modifier: String, task: String) -> void:
 
 
 ## Задание при входе в вылазку: экран темнеет, текст на табличке, игра стоит.
-## Бой начинается после касания или через INTRO_TIME секунд.
-const INTRO_TIME := 4.0
+## Бой начинается только после касания: табличка сама не исчезает. Касание раньше INTRO_MIN секунд
+## не считается, чтобы случайный тап не пропустил задание.
+const INTRO_MIN := 0.6
 var _intro: Control
+var _intro_since := 0
 
 func show_intro(title: String, modifier: String, task: String) -> void:
 	var banner: Control = $Root/Banner
@@ -187,13 +189,13 @@ func show_intro(title: String, modifier: String, task: String) -> void:
 	plate.size = r.size
 	hint.global_position = Vector2(r.position.x, r.end.y + 24.0)
 	hint.size.x = r.size.x
+	_intro_since = Time.get_ticks_msec()
 	_intro.gui_input.connect(func(e: InputEvent) -> void:
-		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
+		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed \
+				and Time.get_ticks_msec() - _intro_since >= INTRO_MIN * 1000.0:
 			_end_intro())
 	var tw := _intro.create_tween()
 	tw.tween_property(_intro, "modulate:a", 1.0, 0.25)
-	tw.tween_interval(INTRO_TIME)
-	tw.tween_callback(_end_intro)
 
 
 func _end_intro() -> void:
