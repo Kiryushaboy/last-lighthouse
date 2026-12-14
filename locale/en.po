@@ -2696,3 +2696,106 @@ msgstr "Hearts are back"
 
 msgid " · тьма стоит на [b][color=#%s]%d[/color][/b]"
 msgstr " · darkness holds at [b][color=#%s]%d[/color][/b]"
+
+# Маскот Анемоня (scripts/mascot.gd)
+msgid "Анемоня"
+msgstr "Anemonya"
+
+msgid "Привет! Я Анемоня. Тьма щекотная, но света боится!"
+msgstr "Hi! I'm Anemonya. The dark is ticklish, but it fears the light!"
+
+msgid "Ай-ай, одно сердечко! Беги, а я зажмурюсь."
+msgstr "Eek, one heart left! Run, I'll close my eyes."
+
+msgid "Осторожно! Я волнуюсь всеми щупальцами сразу."
+msgstr "Careful! I'm worried with all my tentacles at once."
+
+msgid "Последнее сердечко! Береги его, оно у нас одно."
+msgstr "Last heart! Look after it, it's the only one we've got."
+
+msgid "Сотня! Я считала на щупальцах. Их не хватило."
+msgstr "A hundred! I counted on my tentacles. Ran out of tentacles."
+
+msgid "Сто врагов! Можно я тоже немножко погеройствую?"
+msgstr "A hundred foes! Can I be a tiny bit of a hero too?"
+
+msgid "Темнеет… Я свечусь ярче, держись рядом!"
+msgstr "It's getting dark… I'll glow brighter, stay close!"
+
+msgid "Тьма гуще. Ничего, мы её щекотнём."
+msgstr "The dark is thicker. That's fine, we'll tickle it."
+
+msgid "Ой, темно. Это не я выключила, честно!"
+msgstr "Oops, it's dark. I didn't switch it off, honest!"
+
+msgid "Ура! Я почти не пряталась!"
+msgstr "Hooray! I barely hid at all!"
+
+msgid "Видел, как он удрал? Это я его напугала. Ну, мы вместе."
+msgstr "Did you see him run? I scared him. Well, we did."
+
+msgid "Победа! Можно я его потрогаю? Нет? Ладно."
+msgstr "Victory! Can I poke him? No? Okay."
+
+msgid "Костёр! Я погрею щупальца, а ты отдохни."
+msgstr "A campfire! I'll warm my tentacles, you get some rest."
+
+msgid "Тут тепло. Можно я посплю у тебя на ботинке?"
+msgstr "It's warm here. Can I nap on your boot?"
+
+msgid "Псст! Я тут! Догонишь — дам ракушки."
+msgstr "Psst! Over here! Catch me and I'll give you shells."
+
+msgid "Ку-ку! Найди меня, пока не спряталась!"
+msgstr "Peekaboo! Find me before I hide!"
+
+msgid "Нашёл! Держи ракушки, я их долго копила."
+msgstr "Found me! Here are shells, I saved them for ages."
+
+msgid "Ой, поймал! Ладно, вот тебе подарочек."
+msgstr "Oops, caught! Fine, here's a little present."
+
+msgid "Маяк горит! Я сейчас заплачу светящимися слезами."
+msgstr "The lighthouse is lit! I'm about to cry glowing tears."
+
+msgid "Мы сделали это! Я горжусь тобой и немножко собой."
+msgstr "We did it! I'm proud of you, and a little of me."
+
+msgid "Ничего! Тьма тоже устала. Попробуем ещё?"
+msgstr "It's okay! The dark is tired too. Try again?"
+
+msgid "Я подула на ранку. Вставай, пойдём снова!"
+msgstr "I blew on the bruise. Get up, let's go again!"
+
+msgid "Тьма сегодня вредная. Завтра мы её перехитрим."
+msgstr "The dark is grumpy today. Tomorrow we'll outsmart it."
+
+msgid "Он щиплется, но я щекотливее."
+msgstr "He pinches, but I'm more ticklish."
+
+msgid "Мы с ней дальние родственники. Очень дальние."
+msgstr "We're distant relatives. Very distant."
+
+msgid "Корона у него из ракушек. Не бойся, он только с виду король."
+msgstr "His crown is made of shells. Don't worry, he's only a king for show."
+
+msgid "Чернилами брызгается. Фу, умойся!"
+msgstr "He squirts ink. Ew, go wash!"
+
+msgid "Не трогай его, он и так весь обиженный."
+msgstr "Don't touch him, he's already all puffed up and grumpy."
+
+msgid "Огонёк у него ворованный. А мой — свой!"
+msgstr "His little light is stolen. Mine is my own!"
+
+msgid "Длинный какой! Пока я досчитала до хвоста, он уже прыгнул."
+msgstr "So long! By the time I counted to his tail, he'd already lunged."
+
+msgid "Это он храпел все ночи? Буди его вежливо."
+msgstr "So he's the one snoring every night? Wake him politely."
+
+msgid "Собирай! Блестяшки — моё любимое."
+msgstr "Grab them! Shiny things are my favourite."
+
+msgid "Ой!"
+msgstr "Eek!"
