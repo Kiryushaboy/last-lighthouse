@@ -1,15 +1,10 @@
 class_name Nights
 extends RefCounted
-## Что можно играть: вылазку на остров «Причал» и учебную «Первую вахту».
+## Что можно играть: вылазку на остров «Причал». Обучение идёт по ходу вылазки (scripts/ui/mob_intro.gd).
 ## Старой кампании (60 ночей, 10 глав, звёзды, бесконечная ночь) с 0.50 в игре нет.
 
 ## «Победить, потеряв не больше 2 сердец» в заданиях дня.
 const MAX_HITS_FOR_STAR := 2
-## Обучение при первом запуске: ночь на минуту, по ходу подсказки старого смотрителя.
-const TUTORIAL := 98
-const TUTORIAL_NIGHT := {"title": "Первая вахта", "time": 60, "tutorial": true,
-	"enemies": [["crab", 0, 1.0], ["jellyfish", 20, 0.4]],
-	"hp": 0.8, "speed": 0.9, "spawn": 1.0}
 ## Вылазка на остров «Причал» (пока одна часть: Берег).
 ## Ход вылазки (тьма, вожаки, привалы) ведёт scripts/sortie/sortie_run.gd.
 const SORTIE := 97
@@ -23,10 +18,9 @@ const BOSS_MUSIC := "boss"
 const BOSS := "crab_king"
 
 
-static func get_night(i: int) -> Dictionary:
-	return TUTORIAL_NIGHT if i == TUTORIAL else SORTIE_NIGHT
+static func get_night(_i: int) -> Dictionary:
+	return SORTIE_NIGHT
 
 
-## Музыка боя: у вылазки своя, у обучения — прежняя.
-static func music_of(i: int) -> String:
-	return "battle" if i == TUTORIAL else "chapter1"
+static func music_of(_i: int) -> String:
+	return "chapter1"

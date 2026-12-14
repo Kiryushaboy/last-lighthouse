@@ -131,31 +131,7 @@ func show_result(r: Dictionary) -> void:
 			+ tr("\nНаграда ждёт в главном меню")
 	for c in _checks.get_children():
 		c.queue_free()
-	if r.get("sortie", false):
-		_show_sortie(r)
-		return
-	# Итог обучения.
-	_set_title(tr("Вахта сдана! Вы готовы") if won else tr("Маяк погас. Бывает!"), won)
-	_caption.text = tr("Обучение · %s") % tr(r.title)
-	_checks.hide()
-	_rays.center_y = -1.0
-	var s := int(r.survived)
-	var shells: int = r.shells
-	var stats := tr("Продержались %d:%02d · уровень %d") % [s / 60, s % 60, r.level]
-	if r.gift != 0:
-		stats += tr("\nиз них %d — подарок старого смотрителя") % r.gift
-	_stats.text = stats
-	_next_mode = true
-	_again.show()
-	WatchUi.set_cta(_cta, tr("В вылазку"))
-	show()
-	_light_rays(false)
-	_offer_double(shells, false)
-	_shells.text = "+0"
-	var tw := create_tween().set_ignore_time_scale()
-	tw.tween_interval(0.8)
-	tw.tween_method(func(v: float): _shells.text = "+%d" % int(v), 0.0, float(shells), clampf(shells * 0.03, 0.3, 1.2))
-	tw.tween_callback(func(): UiFx.bump(_shell_row, 1.2))
+	_show_sortie(r)
 
 
 ## Итог вылазки: без звёзд. Победа — часть пройдена, поражение — ракушки всё равно остаются.
@@ -171,6 +147,8 @@ func _show_sortie(r: Dictionary) -> void:
 	if won:
 		_checks.add_child(WatchUi.goal(true, tr("На островке горит фонарей: %d из 12") % SaveData.lanterns, false))
 	_stats.text = tr("Уровень %d") % r.level + ("\n" + tr("Глубь острова и маяк — в следующей сборке") if won else "")
+	if r.get("gift", 0) != 0:
+		_stats.text += "\n" + tr("%d ракушек в подарок за первую вылазку") % r.gift
 	_next_mode = false
 	_again.hide()
 	WatchUi.set_cta(_cta, tr("Ещё раз"))

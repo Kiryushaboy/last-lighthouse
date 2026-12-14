@@ -8,8 +8,7 @@ var frames := 0
 
 
 func _initialize() -> void:
-	# По умолчанию вылазка; NIGHT=0 — учебная «Первая вахта».
-	root.get_node("SaveData").current_night = Nights.TUTORIAL if OS.get_environment("NIGHT") == "0" else Nights.SORTIE
+	root.get_node("SaveData").current_night = Nights.SORTIE
 	# Каким героем играть: HERO=mechanic godot ...
 	var hero_env := OS.get_environment("HERO")
 	if hero_env != "":
@@ -69,9 +68,6 @@ func _process(_delta: float) -> bool:
 	dir += -me / 900.0 * 0.6
 	main.joystick.vector = dir.normalized() if dir.length() > 0.05 else Vector2.RIGHT.rotated(t * 0.5) * 0.3
 
-	# Обучение: бот сразу листает подсказки.
-	if main._tut and main._tut.busy() and frames % 30 == 0:
-		main._tut.advance()
 
 	# «Второй шанс» бот не берёт: проверяем честный результат.
 	if main._reviving:
