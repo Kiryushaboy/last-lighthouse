@@ -139,8 +139,8 @@ func _shot(name: String) -> void:
 
 
 ## Таблички закрываются только касанием: проверка «касается» сама, чуть погодя.
-func _close_intros(m: Node) -> void:
-	if m == null or not is_instance_valid(m):
+func _close_intros(m) -> void:
+	if not is_instance_valid(m):
 		return
 	for n in m.get_children():
 		if n.get_script() and String(n.get_script().resource_path).ends_with("mob_intro.gd") and n._t > 1.2:
