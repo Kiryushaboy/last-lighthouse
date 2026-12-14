@@ -57,6 +57,9 @@ var _house_screen: HouseScreen
 @onready var _settings_back: Button = $SettingsLayer/Card/Box/Back
 
 
+const ISLAND_ZOOM := 1.12
+
+
 func _ready() -> void:
 	get_tree().paused = false
 	UiTheme.apply()
@@ -145,7 +148,8 @@ func _build() -> void:
 	var play_top := h - 24.0 - NavBar.HEIGHT - 26.0 - 137.0
 	# Островок стоит между заголовком и кнопкой; на коротком экране он мельче.
 	var room := play_top - 270.0
-	var k := clampf(room / 960.0, 0.66, 1.0)
+	# ISLAND_ZOOM: островок чуть крупнее (просьба 14 дек), экран не перекомпонуем.
+	var k := clampf(room / 960.0, 0.66, 1.0) * ISLAND_ZOOM
 	_scene.scale = Vector2.ONE * k
 	_scene.position = Vector2(356.0, inset.x + 270.0 + room * 0.55)
 
