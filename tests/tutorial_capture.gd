@@ -86,14 +86,12 @@ func _run() -> void:
 	for e in main.enemies.get_children():
 		e.queue_free()
 	main.spawn_timer.paused = true
-	# Сердца, рассвет, звёзды.
+	# Сердца, рассвет.
 	tut._say_hud()
 	await _wait_step()
 	await _shot("04_hearts")
 	_next()
 	await _shot("05_time")
-	_next()
-	await _shot("06_stars")
 	_next()
 	await get_tree().create_timer(1.0).timeout
 	# Враг рядом с героем.
@@ -144,4 +142,7 @@ func _run() -> void:
 	main.elapsed = main.run_time - 9.0
 	main.time_left = 9.0
 	await _shot("14_dawn", 1.5)
+	# Итог обучения: кнопка ведёт в вылазку.
+	main._finish(true)
+	await _shot("15_end", 2.5)
 	get_tree().quit()

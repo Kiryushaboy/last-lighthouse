@@ -129,7 +129,7 @@ func _upgrade_pool(s: Dictionary) -> void:
 func _roll(for_day: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(for_day)
-	var mult := 1.0 + CHAPTER_GROWTH * maxi(Nights.CHAPTERS.find(Nights.progress_chapter()), 0)
+	var mult := 1.0 + CHAPTER_GROWTH * SaveData.reward_tier
 	var out := []
 	var used := []
 	for t in POOL.size():
@@ -187,18 +187,15 @@ func quest_done(q: Dictionary) -> bool:
 	return q.progress >= q.goal
 
 
-## Итог ночи: {kills, beam_kills, shells, levels, won, hits, stars, task, bosses}. Возвращает тексты заданий, выполненных этой ночью.
+## Итог боя: {kills, shells, levels, won, hits, bosses}. Возвращает тексты заданий, выполненных в этом бою.
 func report(run: Dictionary) -> Array:
 	var gain := {
 		"play": 1,
 		"wins": 1 if run.get("won", false) else 0,
 		"kills": run.get("kills", 0),
-		"beam_kills": run.get("beam_kills", 0),
 		"shells": run.get("shells", 0),
 		"levels": run.get("levels", 0),
 		"clean": 1 if run.get("won", false) and run.get("hits", 99) <= Nights.MAX_HITS_FOR_STAR else 0,
-		"stars": run.get("stars", 0),
-		"tasks": 1 if run.get("task", false) else 0,
 		"boss": run.get("bosses", 0),
 	}
 	var finished := []
@@ -224,7 +221,7 @@ func claim_quest(index: int) -> int:
 
 
 func bonus_amount() -> int:
-	var mult := 1.0 + CHAPTER_GROWTH * maxi(Nights.CHAPTERS.find(Nights.progress_chapter()), 0)
+	var mult := 1.0 + CHAPTER_GROWTH * SaveData.reward_tier
 	return int(round(BONUS * mult / 5.0)) * 5
 
 

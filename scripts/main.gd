@@ -1,7 +1,7 @@
 extends Node2D
-## Главная сцена: таймер ночи, появление врагов, опыт, уровни, конец забега.
+## Главная сцена боя: вылазка (или учебная «Первая вахта»), появление врагов, опыт, уровни, конец забега.
 
-## Сцены врагов по имени; какие и когда приходят — решает ночь кампании (scripts/nights.gd).
+## Сцены врагов по имени; какие и когда приходят — решает запись в scripts/nights.gd.
 const ENEMY_SCENES := {
 	"crab": preload("res://scenes/enemies/crab.tscn"),
 	"jellyfish": preload("res://scenes/enemies/jellyfish.tscn"),
@@ -25,16 +25,14 @@ const SHELL_DROP := 0.6
 const BOSS_SHELLS := 20
 const BOSS_SCENE := preload("res://scenes/enemies/boss.tscn")
 const MENU_SCENE := "res://scenes/menu.tscn"
-const FOG_SHADER := preload("res://shaders/fog.gdshader")
 var ARENA := Arena.RECT  ## границы мира; в вылазке — большой остров (задаётся в _ready)
 const MAX_ENEMIES := 150
 const SPAWN_MARGIN := 70.0  ## враги появляются чуть дальше края экрана
 ## С 0.47 бой крупнее (камера x2), а ходить можно только по острову: врагов на 20% меньше,
-## чтобы ночи остались такими же по трудности (проверено ботом tests/balance_test.gd).
-## Задания «победить N» и задания дня на убийства уменьшены так же.
+## чтобы бой остался таким же по трудности (проверено ботом tests/balance_test.gd).
 const SPAWN_K := 0.8
 ## Как ночь нарастает к рассвету (ramp от 0 до 1): врагов за раз ×(1 + RAMP_COUNT),
-## здоровье ×(1 + RAMP_HP), скорость ×(1 + RAMP_SPEED). Бесконечная ночь растёт по-своему.
+## здоровье ×(1 + RAMP_HP), скорость ×(1 + RAMP_SPEED). В вылазке темп ведёт SortieRun.
 const RAMP_COUNT := 1.5
 const RAMP_HP := 0.4
 const RAMP_SPEED := 0.25
@@ -59,28 +57,14 @@ const LIMITS := {"squid": 4, "puffer": 3}
 var night_index := 0
 var night: Dictionary
 var run_time := 180.0  ## сколько длится ночь
-var boss_at := -1.0  ## когда приходит спрут; -1 — в эту ночь его нет
 var time_left := 180.0
 var _regen_t := 0.0
-var _bosses_met := 0
+var _boss_down := false  ## вожак повержен, идёт привал: погибнуть уже нельзя
 var _bosses_beaten := 0  ## для задания дня «Победить босса»
 var elapsed := 0.0  ## сколько секунд идёт ночь
-var endless := false
-var _level := ""  ## имя ночи для статистики: "Chapter01:Night03", "Tutorial", "Endless"
-var _next_event := Nights.EVENT_EVERY
-var _event_end := -1.0
-var _event := ""
-var _fog_layer: CanvasLayer
-var _fog_on := false
-var _base_turn := 25.0
+var _level := ""  ## имя для статистики: "Sortie", "Tutorial"
 var kills := 0
-var beam_kills := 0
-var kills_by_type := {}  ## тип врага -> сколько побеждено (для заданий «Победить 20 медуз»)
-var boss_came_at := -1.0  ## на какой секунде пришёл босс
-var boss_beaten_in := -1.0  ## за сколько секунд побеждён босс; -1 — ещё не побеждён
-var _boss_down := false  ## босс повержен, идёт праздник перед рассветом
 var hits_taken := 0
-var stars_got := 0
 var level := 1
 var xp := 0
 var xp_to_next := xp_needed(1)
@@ -92,27 +76,23 @@ var won := false
 var shells_this_run := 0
 var boss: Boss
 var _last_hp := 0
-var _spawn_mult := 1.0
-var _hp_mult := 1.0
 var tutorial := false
 var _pace := 1.0  ## во сколько раз быстрее нарастает темп
 var _tut: Tutorial  ## обучение первой ночи
 const REVIVE_PUSH := 700.0  ## толчок врагам при «втором шансе»: отлетают примерно на 270
 var _revive_offered := false  ## «Второй шанс» предлагается один раз за ночь
 var _reviving := false  ## открыто окно «Второй шанс»
-var sortie: SortieRun  ## ход вылазки; в обычных ночах его нет
+var sortie: SortieRun  ## ход вылазки; в обучении его нет
 
 
 func _ready() -> void:
 	Fx.reset()
 	night_index = SaveData.current_night
-	UiTheme.apply(Nights.CHAPTERS.find(Nights.chapter_of(night_index)))
+	UiTheme.apply()
 	Sound.play_music(Nights.music_of(night_index))
 	night = Nights.get_night(night_index)
 	run_time = night.time
 	time_left = run_time
-	boss_at = night.get("boss_at", -1.0)
-	endless = night.get("endless", false)
 	tutorial = night.get("tutorial", false)
 	_pace = night.get("pace", 1.0)
 	Upgrades.banned = []
@@ -126,10 +106,6 @@ func _ready() -> void:
 		xp_to_next = int(xp_needed(1) * SortieRun.XP_COST)
 	if tutorial:
 		xp_to_next = _xp_for(1)
-	if endless:
-		boss_at = Nights.BOSS_EVERY - 60.0
-	_base_turn = beam.turn_speed_deg
-	_set_modifier(night.get("modifier", ""), true)
 	player.arena_rect = ARENA
 	player.global_position = Arena.start()
 	camera.reset_smoothing.call_deferred()
@@ -155,7 +131,7 @@ func _ready() -> void:
 	pause_menu.restart_pressed.connect(_restart)
 	pause_menu.menu_pressed.connect(_to_menu)
 	end_screen.menu_pressed.connect(_to_map)
-	end_screen.next_pressed.connect(_next_night)
+	end_screen.next_pressed.connect(_to_sortie)
 
 	hud.set_health(player.hp, player.max_hp)
 	hud.set_xp(xp, xp_to_next, level)
@@ -167,9 +143,6 @@ func _ready() -> void:
 		add_child(sortie)
 		hud.show_intro(tr("Вылазка · %s") % tr(sortie.info().title), tr("Маяк острова погашен. Тьма сгущается с каждой минутой"),
 				tr("победите %d врагов, и выйдет вожак") % int(sortie.info().kills))
-	elif endless:
-		hud.show_night_banner(tr("Бесконечная ночь"), tr("Каждые 2 минуты событие, каждые 5 — спрут"),
-				tr("продержитесь как можно дольше"))
 	elif tutorial:
 		# В обучении погибнуть трудно: запас сердец побольше.
 		player.max_hp += 4
@@ -179,15 +152,6 @@ func _ready() -> void:
 		add_child(_tut)
 		_tut.begin()
 		spawn_timer.paused = true
-	else:
-		var sub: String = Nights.MODIFIER_TEXT.get(night.get("modifier", ""), "")
-		if boss_at >= 0.0:
-			# Ночь с боссом: сразу объясняем, чем она кончится.
-			var b := int(boss_at)
-			sub = (tr(sub) + "\n" if sub != "" else "") + tr("Через %d:%02d придёт босс. Победите его — и наступит рассвет") % [b / 60, b % 60]
-		var hint := Nights.task_hint(night.task)
-		hud.show_night_banner(tr("Ночь %d · %s") % [night_index + 1, tr(night.title)], sub,
-				Nights.task_text(night.task) + ("\n" + hint if hint != "" else ""))
 	_update_task()
 	_level = Analytics.level_name(night_index)
 	Analytics.level_start(_level)
@@ -208,27 +172,9 @@ func _process(delta: float) -> void:
 		return
 	_update_regen(delta)
 	time_left = maxf(run_time - elapsed, 0.0)
-	# В бесконечной ночи таймер идёт вперёд: сколько продержались.
-	if endless:
-		hud.set_time(elapsed, true)
-	elif boss_at >= 0.0:
-		# Ночь с боссом: таймер считает до его прихода, потом вместо времени — «Босс».
-		if boss == null and not _boss_down:
-			hud.set_time(maxf(boss_at - elapsed, 0.0))
-		else:
-			hud.set_time_text(tr("Босс!") if not _boss_down else tr("Рассвет!"))
-	else:
-		hud.set_time(time_left)
-	if endless:
-		_update_events()
-	elif night.task[0] == "boss_fast" and boss_came_at >= 0.0 and boss_beaten_in < 0.0:
-		_update_task()  # обратный отсчёт задания «Победить босса за N секунд»
-	if boss_at >= 0.0 and boss == null and not _boss_down and elapsed >= boss_at:
-		_spawn_boss()
-	# Без спрута рассвет наступает, когда кончилось время.
-	if not endless and boss_at < 0.0 and time_left <= 0.0:
+	hud.set_time(time_left)
+	if time_left <= 0.0:
 		_finish(true)
-	# В ночь с боссом рассвет наступает, только когда босс побеждён.
 
 
 func _notification(what: int) -> void:
@@ -239,11 +185,7 @@ func _notification(what: int) -> void:
 
 ## Вечные бонусы из мастерской действуют с первой секунды забега.
 func _apply_workshop() -> void:
-	# В вылазке играют герои релиза; Близнецов в ней нет, за них выходит Смотритель.
-	var hero := Heroes.current()
-	if night.get("sortie", false) and hero.id == "twins":
-		hero = Heroes.get_hero("keeper")
-	Heroes.apply(hero, player)
+	Heroes.apply(Heroes.current(), player)
 	upgrades_taken[player.weapon] = 1  # оружие героя сразу в первом слоте, 1 уровень
 	player.max_hp += SaveData.level_of("hp")
 	# Ступени за покупку героев (неважно каких): каждый купленный делает всех чуть сильнее.
@@ -290,40 +232,19 @@ func _open_pause() -> void:
 func _pause_caption() -> String:
 	if sortie:
 		return tr("Вылазка · %s") % tr(sortie.info().title)
-	if endless:
-		return tr("Бесконечная ночь")
-	if tutorial:
-		return tr("Обучение · %s") % tr(night.title)
-	return tr("Ночь %d · %s") % [night_index + 1, tr(night.title)]
+	return tr("Обучение · %s") % tr(night.title)
 
 
 func _pause_time() -> String:
 	if sortie:
 		return tr("Тьма %d") % sortie.darkness()
-	if endless:
-		return ""
-	if boss_at >= 0.0:
-		var left := int(ceil(boss_at - elapsed))
-		return tr("до босса %d:%02d") % [left / 60, left % 60] if left > 0 else ""
 	var t := int(ceil(time_left))
 	return tr("до рассвета %d:%02d") % [t / 60, t % 60]
 
 
-## Три условия звёзд для паузы, как в строках под сердцами.
+## Строка цели для паузы: в вылазке — сколько врагов до вожака.
 func _pause_goals() -> Array:
-	if sortie:
-		return [[sortie.task_line(), 0]]
-	if endless or tutorial:
-		return []
-	var failed: bool = night.task[0] == "boss_fast" and boss_came_at >= 0.0 and not task_done() \
-			and (boss_beaten_in >= 0.0 or elapsed - boss_came_at > night.task[1])
-	var max_hits := Nights.MAX_HITS_FOR_STAR
-	return [
-		[tr("Победить босса") if boss_at >= 0.0 else tr("Дожить до рассвета"), 0],
-		[tr("Потерять не больше %d сердец: %d/%d") % [max_hits, mini(hits_taken, max_hits + 1), max_hits],
-				1 if hits_taken <= max_hits else -1],
-		[_task_line(), 1 if task_done() else (-1 if failed else 0)],
-	]
+	return [[sortie.task_line(), 0]] if sortie else []
 
 
 func _close_pause() -> void:
@@ -332,57 +253,6 @@ func _close_pause() -> void:
 
 
 # --- Враги -------------------------------------------------------------
-
-## Особое условие ночи (туман, шторм, рой, тёмные воды). on=false снимает его —
-## так бесконечная ночь включает и выключает события.
-func _set_modifier(mod: String, on: bool) -> void:
-	match mod:
-		"fog":
-			_fog_on = on
-			if _fog_layer == null:
-				_fog_layer = CanvasLayer.new()
-				_fog_layer.layer = 1
-				var rect := ColorRect.new()
-				rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-				rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				var m := ShaderMaterial.new()
-				m.shader = FOG_SHADER
-				m.set_shader_parameter("fog_color", Nights.theme_of(night_index).fog)
-				rect.material = m
-				_fog_layer.add_child(rect)
-				add_child(_fog_layer)
-				move_child(_fog_layer, 0)  # под интерфейсом
-				rect.modulate.a = 0.0
-			var r := _fog_layer.get_child(0) as ColorRect
-			create_tween().tween_property(r, "modulate:a", 1.0 if on else 0.0, 1.5)
-		"storm":
-			beam.turn_speed_deg = _base_turn * (2.0 if on else 1.0)
-			var water := $World/Arena.get_child(0) as Polygon2D
-			if water:
-				(water.material as ShaderMaterial).set_shader_parameter("foam",
-						Color(0.6, 0.95, 1.0) if on else Color(0.3, 0.9, 1.0))
-		"swarm":
-			_spawn_mult = 1.6 if on else 1.0
-			_hp_mult = 0.5 if on else 1.0
-		"dark":
-			beam.width_mult = 0.5 if on else 1.0
-
-
-## Бесконечная ночь: каждые 2 минуты на 45 секунд случайное событие.
-func _update_events() -> void:
-	if _event != "" and elapsed >= _event_end:
-		_set_modifier(_event, false)
-		_event = ""
-	if elapsed >= _next_event:
-		_next_event += Nights.EVENT_EVERY
-		_event = ["fog", "storm", "swarm", "dark"].pick_random()
-		_event_end = elapsed + Nights.EVENT_LENGTH
-		_set_modifier(_event, true)
-		Sound.play("warning", -6.0)
-		if not is_instance_valid(boss):
-			Sound.play_music(Nights.music_of(night_index))  # каждое событие — новая музыка
-		hud.show_night_banner(tr("Событие!"), Nights.MODIFIER_TEXT[_event], tr("продержитесь %d секунд") % int(Nights.EVENT_LENGTH))
-
 
 func _count_hits(hp: int, _max_hp: int) -> void:
 	if hp < _last_hp:
@@ -393,47 +263,9 @@ func _count_hits(hp: int, _max_hp: int) -> void:
 	_last_hp = hp
 
 
-func _task_progress() -> int:
-	match night.task[0]:
-		"kills": return kills
-		"beam_kills": return beam_kills
-		"shells": return shells_this_run
-		"level": return level
-		"enemy": return kills_by_type.get(night.task[2], 0)
-		"boss_fast": return 1 if boss_beaten_in >= 0.0 and boss_beaten_in <= night.task[1] else 0
-	return 0
-
-
-## Выполнено ли задание ночи (третья звезда).
-func task_done() -> bool:
-	return _task_progress() >= Nights.task_goal(night.task)
-
-
-## Строка задания для панели: «Победить 20 медуз: 7/20», у босса на время — сколько секунд осталось.
-func _task_line() -> String:
-	var t: Array = night.task
-	if t[0] == "boss_fast":
-		var text := Nights.task_text(t)
-		if boss_beaten_in >= 0.0:
-			return text + (" ✓" if task_done() else tr(": не успели"))
-		if boss_came_at >= 0.0:
-			return text + tr(": осталось %d с") % maxi(0, int(ceil(t[1] - (elapsed - boss_came_at))))
-		return text
-	return "%s: %d/%d" % [Nights.task_text(t), mini(_task_progress(), t[1]), t[1]]
-
-
 func _update_task() -> void:
 	if sortie:
 		hud.set_task_line(sortie.task_line())
-		return
-	if endless:
-		var b := int(SaveData.best_time)
-		hud.set_record(tr("Рекорд: %d:%02d · врагов %d") % [b / 60, b % 60, SaveData.best_kills], kills)
-		return
-	var failed: bool = night.task[0] == "boss_fast" and boss_came_at >= 0.0 and not task_done() \
-			and (boss_beaten_in >= 0.0 or elapsed - boss_came_at > night.task[1])
-	hud.set_star_tasks(hits_taken, Nights.MAX_HITS_FOR_STAR, _task_line(), 1 if task_done() else (-1 if failed else 0),
-			tr("Победить босса") if boss_at >= 0.0 and not tutorial else tr("Дожить до рассвета"))
 
 
 func _on_spawn_timer() -> void:
@@ -443,7 +275,7 @@ func _on_spawn_timer() -> void:
 	# Чем дольше идёт ночь, тем больше врагов за раз и тем чаще они приходят.
 	# Когда пришёл босс, мелочи вдвое меньше, чтобы было видно его атаки.
 	var r := ramp()
-	var count := int((1.0 + (2.0 if endless else RAMP_COUNT) * r) * night.spawn * _spawn_mult * SPAWN_K)
+	var count := int((1.0 + RAMP_COUNT * r) * night.spawn * SPAWN_K)
 	if is_instance_valid(boss):
 		count = maxi(1, count / 2)
 	for i in count:
@@ -453,13 +285,10 @@ func _on_spawn_timer() -> void:
 	spawn_timer.wait_time = maxf(0.6, 1.4 - 0.6 * r)
 
 
-## Темп ночи: 0 в начале, 1 к рассвету — от длины ночи не зависит, 3 минуты или минута обучения.
-## В бесконечной ночи растёт дальше: 1 — на пятой минуте, 2 — на десятой.
+## Темп обучения: 0 в начале, 1 к рассвету. В вылазке его ведёт SortieRun.
 func ramp() -> float:
 	if sortie:
 		return sortie.ramp()
-	if endless:
-		return elapsed / 300.0
 	return clampf(elapsed * _pace / maxf(run_time, 1.0), 0.0, 1.0)
 
 
@@ -476,24 +305,14 @@ func _spawn_enemy(elapsed: float, enemy_type := "", at := Vector2.INF) -> void:
 	enemy.target = player
 	enemy.beam = beam
 	var r := ramp()
-	var grow := 1.0
-	if endless:
-		# Бесконечная ночь: каждые две минуты враги крепче.
-		enemy.max_hp += int(elapsed / 120.0) * maxi(1, enemy.max_hp / 2)
-		enemy.speed *= 1.0 + minf(r, 1.0) * 0.5
-	else:
-		# К рассвету враги плавно крепчают и чуть ускоряются.
-		grow = 1.0 + RAMP_HP * r
-		enemy.speed *= 1.0 + RAMP_SPEED * r
-	# И от ночи к ночи (night.hp растёт с номером ночи).
-	enemy.max_hp = maxi(1, roundi(enemy.max_hp * grow * night.hp * _hp_mult))
+	# Со временем враги плавно крепчают и чуть ускоряются.
+	var grow := 1.0 + RAMP_HP * r
+	enemy.speed *= 1.0 + RAMP_SPEED * r
+	enemy.max_hp = maxi(1, roundi(enemy.max_hp * grow * night.hp))
 	# Обычные враги не быстрее героя без бонусов: от них всегда можно убежать.
 	enemy.speed = minf(enemy.speed * night.speed * (sortie.speed_mult() if sortie else 1.0), MAX_ENEMY_SPEED)
 	if enemy is Squid:
 		(enemy as Squid).projectile_container = enemy_projectiles
-		# В тумане кальмары подплывают ближе, чтобы их и их чернила было видно.
-		if _fog_on:
-			(enemy as Squid).keep_distance = 150.0
 	elif enemy is Puffer:
 		(enemy as Puffer).projectile_container = enemy_projectiles
 	enemy.killed.connect(_on_enemy_killed.bind(enemy.shell_chance, scene.resource_path.get_file().get_basename()))
@@ -524,29 +343,20 @@ func spawn_point(dir: Vector2) -> Vector2:
 
 func _spawn_boss() -> void:
 	boss = BOSS_SCENE.instantiate() as Boss
-	# В бесконечной ночи боссы идут по кругу, в кампании — босс главы.
-	var kinds := Boss.KINDS.keys()
-	boss.setup(kinds[_bosses_met % kinds.size()] if endless else Nights.chapter_of(night_index).boss)
+	boss.setup(Nights.BOSS)
 	if sortie:
 		sortie.tune_boss(boss)
-	_bosses_met += 1
 	boss.summon.connect(_on_boss_summon)
 	boss.target = player
 	boss.beam = beam
 	boss.projectile_container = enemy_projectiles
-	# Босс крепчает от главы к главе медленнее мелочи, чтобы бой не затягивался.
 	boss.max_hp = int(boss.max_hp * pow(night.hp, 0.55))
-	if endless:
-		boss.max_hp = int(boss.max_hp * (1.0 + elapsed / 400.0))  # каждый следующий спрут крепче
 	boss.killed.connect(_on_boss_killed)
-	boss_came_at = elapsed
 	boss.health_changed.connect(hud.set_boss_health)
 	enemies.add_child(boss)
 	boss.global_position = sortie.boss_spawn() if sortie else spawn_point(Vector2.UP)
 	hud.show_boss(boss.hp, boss.max_hp, boss.title)
-	if not endless and not sortie:
-		hud.set_time_text(tr("Босс!"))
-	Sound.play_music(Nights.chapter_of(night_index).boss_music)
+	Sound.play_music(Nights.BOSS_MUSIC)
 	Sound.play("warning")
 	_boss_intro()
 
@@ -591,38 +401,6 @@ func _on_boss_killed(_at: Vector2, _xp: int) -> void:
 	_bosses_beaten += 1
 	if sortie:
 		sortie.on_boss_killed()
-		return
-	if endless:
-		# Спрут повержен, но ночь продолжается: следующий придёт через 5 минут, крепче.
-		boss = null
-		boss_at = elapsed + Nights.BOSS_EVERY
-		hud.hide_boss()
-		Sound.play_music(Nights.music_of(night_index))
-		return
-	_boss_victory()
-
-
-## Босс повержен: ясный момент победы. Враги рассыпаются, баннер «Босс повержен!», через пару секунд — рассвет.
-func _boss_victory() -> void:
-	_boss_down = true
-	boss_beaten_in = elapsed - boss_came_at
-	_update_task()
-	hud.hide_boss()
-	spawn_timer.stop()
-	for e in enemies.get_children():
-		if e is Node2D and e != boss:
-			Fx.burst((e as Node2D).global_position, Color(1.0, 0.9, 0.6), 8, 220.0, 4.0)
-			e.queue_free()
-	for pr in enemy_projectiles.get_children():
-		pr.queue_free()
-	Fx.flash(Color(1, 0.95, 0.75, 0.7), 0.8)
-	Fx.shake(0.5)
-	Sound.play("levelup")
-	var s := int(boss_beaten_in)
-	hud.show_boss_banner(tr("Босс повержен!"), tr("Рассвет! Маяк устоял · за %d:%02d") % [s / 60, s % 60])
-	await get_tree().create_timer(2.2, true, false, true).timeout
-	if not _over:
-		_finish(true)
 
 
 ## «Второе дыхание» из мастерской: раз в N секунд лечит одно сердце.
@@ -667,13 +445,10 @@ func _pick_enemy_type(elapsed: float) -> PackedScene:
 	return ENEMY_SCENES[open[0][0]]
 
 
-func _on_enemy_killed(at: Vector2, xp_value: int, shell_chance: float, enemy_type := "") -> void:
+func _on_enemy_killed(at: Vector2, xp_value: int, shell_chance: float, _enemy_type := "") -> void:
 	kills += 1
-	kills_by_type[enemy_type] = kills_by_type.get(enemy_type, 0) + 1
 	if sortie:
 		sortie.on_enemy_killed()
-	if beam.contains(at):
-		beam_kills += 1
 	_update_task()
 	# Враг погиб во время расчёта физики, поэтому предметы создаём чуть позже.
 	_spawn_gem.call_deferred(at, xp_value)
@@ -810,28 +585,16 @@ func _finish(victory: bool) -> void:
 	if _tut:
 		_tut.close()
 	get_tree().paused = true
-	# Звёзды: пережить ночь, потерять не больше 2 сердец, выполнить задание.
-	var star_flags := [victory, victory and hits_taken <= Nights.MAX_HITS_FOR_STAR,
-			victory and task_done()]
-	var star_bonus := 0
-	var records := [false, false]
+	var gift := 0
 	if sortie:
-		star_flags = [false, false, false]
 		if victory:
 			SaveData.light_lantern()
-	elif tutorial:
-		# Обучение звёзд не даёт, зато дарит ракушки на первый бонус мастерской.
-		SaveData.set_tutorial_done(true)
-		star_bonus = 30 if victory else 10
-	elif endless:
-		star_flags = [false, false, false]
-		records = SaveData.record_endless(elapsed, kills)
 	else:
-		stars_got = star_flags.count(true)
-		var new_stars := SaveData.record_stars(night_index, stars_got)
-		star_bonus = new_stars * Nights.star_reward(night_index)
-	# Бонус за выживание: ракушка за каждые 20 секунд ночи (9 за 3 минуты), плюс награда за новые звёзды.
-	shells_this_run += int(elapsed / 20.0) + star_bonus
+		# Обучение дарит ракушки на первый бонус мастерской.
+		SaveData.set_tutorial_done(true)
+		gift = 30 if victory else 10
+	# Бонус за выживание: ракушка за каждые 20 секунд боя.
+	shells_this_run += int(elapsed / 20.0) + gift
 	# «Удачливый ныряльщик»: +10% за уровень.
 	shells_this_run = int(round(shells_this_run * (1.0 + 0.1 * SaveData.level_of("luck"))))
 	SaveData.add_shells(shells_this_run)
@@ -839,23 +602,13 @@ func _finish(victory: bool) -> void:
 	# Задания дня: обучение не считается.
 	var daily_done := []
 	if not tutorial:
-		daily_done = Daily.report({"kills": kills, "beam_kills": beam_kills, "shells": shells_this_run,
-				"levels": level - 1, "won": victory, "hits": hits_taken, "stars": star_flags.count(true),
-				"task": star_flags[2], "bosses": _bosses_beaten})
+		daily_done = Daily.report({"kills": kills, "shells": shells_this_run, "levels": level - 1,
+				"won": victory, "hits": hits_taken, "bosses": _bosses_beaten})
 	Fx.reset()
-	# Последний босс повержен: перед экраном победы — аутро-ролик (один раз).
-	if victory and Outro.should_play(night_index, tutorial, endless):
-		var outro := Outro.new()
-		add_child(outro)
-		await outro.finished
 	Sound.play("win" if victory else "lose")
 	end_screen.show_result({
-		"won": victory, "night": night_index, "title": night.title, "level": level, "tutorial": tutorial,
-		"survived": elapsed, "shells": shells_this_run, "star_bonus": star_bonus,
-		"stars": star_flags, "hits": hits_taken, "task": Nights.task_text(night.task),
-		"task_line": _task_line(), "boss_night": boss_at >= 0.0,
-		"has_next": tutorial or (not endless and night_index + 1 < Nights.count()),
-		"endless": endless, "kills": kills, "records": records, "daily": daily_done,
+		"won": victory, "title": night.title, "level": level, "tutorial": tutorial,
+		"survived": elapsed, "shells": shells_this_run, "gift": gift, "kills": kills, "daily": daily_done,
 		"sortie": sortie != null, "part": tr(sortie.info().title) if sortie else "",
 		"darkness": sortie.darkness() if sortie else 0,
 	})
@@ -865,11 +618,8 @@ func _finish(victory: bool) -> void:
 func _report_end(victory: bool) -> void:
 	if sortie:
 		Analytics.design("Sortie:Darkness", sortie.darkness())
-	if endless:
-		Analytics.design("Endless:Survived", elapsed)
-		Analytics.level_fail(_level, int(elapsed))
-	elif victory:
-		Analytics.level_complete(_level, stars_got)
+	if victory:
+		Analytics.level_complete(_level, 0)
 	else:
 		Analytics.design("Death:%s" % _level, elapsed)
 		Analytics.level_fail(_level, int(elapsed))
@@ -891,19 +641,13 @@ func _restart() -> void:
 	get_tree().reload_current_scene()
 
 
-func _next_night() -> void:
-	SaveData.current_night = 0 if tutorial else mini(night_index + 1, Nights.count() - 1)
-	# Первая ночь новой главы: сначала её кат-сцена.
-	if Story.chapter_pending(SaveData.current_night):
-		Fx.reset()
-		StoryScene.enter_night(get_tree(), SaveData.current_night, scene_file_path)
-		return
+## После обучения — сразу в первую вылазку.
+func _to_sortie() -> void:
+	SaveData.current_night = Nights.SORTIE
 	_restart()
 
 
 func _to_map() -> void:
-	if tutorial:
-		SaveData.current_night = 0
 	Fx.reset()
 	get_tree().paused = false
 	get_tree().change_scene_to_file(MENU_SCENE)
@@ -911,8 +655,6 @@ func _to_map() -> void:
 
 func _to_menu() -> void:
 	_report_quit("Menu")
-	if tutorial:
-		SaveData.current_night = 0
 	Fx.reset()
 	get_tree().paused = false
 	get_tree().change_scene_to_file(MENU_SCENE)

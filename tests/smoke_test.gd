@@ -8,9 +8,8 @@ var frames := 0
 
 
 func _initialize() -> void:
-	# Какую ночь кампании играть: NIGHT=4 godot ... (по умолчанию последняя, самая трудная).
-	var night_env := OS.get_environment("NIGHT")
-	root.get_node("SaveData").current_night = int(night_env) - 1 if night_env != "" else 11
+	# По умолчанию вылазка; NIGHT=0 — учебная «Первая вахта».
+	root.get_node("SaveData").current_night = Nights.TUTORIAL if OS.get_environment("NIGHT") == "0" else Nights.SORTIE
 	# Каким героем играть: HERO=mechanic godot ...
 	var hero_env := OS.get_environment("HERO")
 	if hero_env != "":

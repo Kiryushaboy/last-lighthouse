@@ -8,7 +8,7 @@ func _ready() -> void:
 	SaveData.hero = hero
 	if not SaveData.heroes.has(hero):
 		SaveData.heroes.append(hero)
-	SaveData.current_night = 0 if hero == "siren" else Nights.SORTIE  # Сирены в вылазке пока нет
+	SaveData.current_night = Nights.SORTIE
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	await get_tree().create_timer(4.5, false).timeout

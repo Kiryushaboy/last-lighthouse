@@ -12,7 +12,7 @@ func _run() -> void:
 	sd.heroes = ["keeper"]
 	var ok := true
 	ok = _check("первый герой", Heroes.price(), 1500) and ok
-	ok = _check("закрыто кроме ведьмы", Heroes.others_locked("witch"), 3) and ok
+	ok = _check("закрыто кроме ведьмы", Heroes.others_locked("witch"), 2) and ok
 	sd.heroes.append("siren")
 	ok = _check("после одной покупки", Heroes.price(), 3500) and ok
 	sd.heroes.append("bosun")  # удалённый герой не в счёт
@@ -20,18 +20,24 @@ func _run() -> void:
 	sd.heroes.erase("bosun")
 	sd.heroes.append("mechanic")
 	ok = _check("после двух покупок", Heroes.price(), 5500) and ok
-	ok = _check("остались ведьма и близняшки", Heroes.others_locked("witch"), 1) and ok
+	ok = _check("осталась ведьма", Heroes.others_locked("witch"), 0) and ok
+	sd.heroes.append("lamp")  # Фонарщицы и Близняшек в игре больше нет
 	sd.heroes.append("twins")
-	ok = _check("после трёх покупок", Heroes.price(), 7500) and ok
-	sd.heroes.append("lamp")  # Фонарщицы в игре больше нет
-	ok = _check("убранная не считается", Heroes.price(), 7500) and ok
+	ok = _check("убранные не считаются", Heroes.price(), 5500) and ok
 	sd.shells = 0
 	sd.hero = "lamp"
-	sd._swap_lamp()
-	ok = _check("Фонарщицы нет, ракушки не вернулись", int("lamp" in sd.heroes) + sd.shells, 0) and ok
+	sd._drop_removed_heroes()
+	ok = _check("убранных нет, ракушки не вернулись", int("lamp" in sd.heroes) + int("twins" in sd.heroes) + sd.shells, 0) and ok
 	ok = _check("выбран Смотритель", int(sd.hero == "keeper"), 1) and ok
-	sd.heroes = ["keeper", "siren", "mechanic", "twins"]
-	ok = _check("ведьма последняя", Heroes.others_locked("witch"), 0) and ok
+	# Ступень наград закрепляется по главе старой кампании.
+	sd.stars = {}
+	ok = _check("новый игрок: ступень 0", sd._tier_from_stars(), 0) and ok
+	for i in 14:
+		sd.stars[i] = 1
+	ok = _check("14 ночей пройдено: третья глава", sd._tier_from_stars(), 2) and ok
+	for i in 60:
+		sd.stars[i] = 3
+	ok = _check("вся кампания: ступень 9", sd._tier_from_stars(), 9) and ok
 	print("HERO PRICE ", "OK" if ok else "FAIL")
 	quit(0 if ok else 1)
 

@@ -20,7 +20,7 @@ const PIER_ANGLE := 0.95
 ## Препятствия для врагов и героя: {p, r} — круги. Заполняет _ready арены.
 static var obstacles: Array[Dictionary] = []
 
-var theme: Dictionary  ## цвета главы (Nights.CHAPTERS[].theme)
+var theme: Dictionary  ## цвета острова (Nights.THEME)
 var island: SortieIsland  ## остров вылазки; в обычных ночах его нет
 var _rocks: Array[Dictionary] = []  ## p — место, r — радиус, pts — контур
 var _crates := Vector2.ZERO  ## ящики и бочки у причала
@@ -123,7 +123,7 @@ static func push_out(p: Vector2, r: float, goal: Vector2, step: float) -> Vector
 
 
 func _ready() -> void:
-	theme = Nights.theme_of(SaveData.current_night)
+	theme = Nights.THEME
 	SortieIsland.active = Nights.get_night(SaveData.current_night).get("sortie", false)
 	if SortieIsland.active:
 		# Вылазка: вместо этой арены — большой остров из трёх зон, он рисует и строит всё сам.

@@ -603,8 +603,8 @@ msgstr "Sensitivity: %.1f×"
 msgid "Тестовый режим"
 msgstr "Test Mode"
 
-msgid "Включён. Все ночи и герои открыты, а в мастерской у каждого бонуса кнопки «−» и «+»."
-msgstr "On. All nights and heroes are unlocked, and every workshop bonus has «−» and «+» buttons."
+msgid "Включён. Все герои открыты, а в мастерской у каждого бонуса кнопки «−» и «+»."
+msgstr "On. All heroes are unlocked, and every workshop bonus has «−» and «+» buttons."
 
 msgid "+1000 ракушек"
 msgstr "+1000 shells"
@@ -1089,8 +1089,8 @@ msgstr "Victory!"
 msgid "Огонь возвращён"
 msgstr "The fire is back"
 
-msgid "Сюжет и обучение заново"
-msgstr "Story and tutorial again"
+msgid "Обучение заново"
+msgstr "Tutorial again"
 
 msgid "Посмотреть финал"
 msgstr "Watch the ending"
@@ -1275,8 +1275,8 @@ msgstr "The Leviathan waits there. The one who swallowed the fire."
 msgid "Я горжусь тобой, юнга. Иди и верни свет. Я буду держать огонь здесь."
 msgstr "I'm proud of you, lad. Go and bring back the light. I'll keep the fire burning here."
 
-msgid "Пролог и обучение покажутся по кнопке «Играть», сцены глав — перед их первой ночью."
-msgstr "The prologue and tutorial will play on «Play», chapter scenes before their first night."
+msgid "Обучение снова покажется по кнопке «Играть»."
+msgstr "The tutorial will play again on «Play»."
 
 # Задания дня и награда за вход (scripts/daily.gd, scripts/ui/daily_panel.gd)
 msgid "Каждый день"

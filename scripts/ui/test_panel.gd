@@ -54,11 +54,10 @@ func _rebuild() -> void:
 	_hint.add_theme_font_size_override("font_size", 24)
 	_box.add_child(_hint)
 	if SaveData.test_mode:
-		_hint.text = tr("Включён. Все ночи и герои открыты, а в мастерской у каждого бонуса кнопки «−» и «+».")
+		_hint.text = tr("Включён. Все герои открыты, а в мастерской у каждого бонуса кнопки «−» и «+».")
 		_hint.add_theme_color_override("font_color", Color(0.6, 1.0, 0.82))
 		_button(tr("+1000 ракушек"), _add_shells, true)
-		_button(tr("Сюжет и обучение заново"), _reset_tutorial, false)
-		_button(tr("Посмотреть финал"), _play_outro, false)
+		_button(tr("Обучение заново"), _reset_tutorial, false)
 		_button(tr("Сбросить сундук дня"), _reset_shop, false)
 		_button(tr("Наступил следующий день"), _next_day, false)
 		_button(tr("Выключить и вернуть бонусы"), _turn_off, false)
@@ -111,9 +110,8 @@ func _add_shells() -> void:
 
 func _reset_tutorial() -> void:
 	SaveData.set_tutorial_done(false)
-	Settings.reset_intro()
 	Sound.play("shell")
-	_hint.text = tr("Пролог и обучение покажутся по кнопке «Играть», сцены глав — перед их первой ночью.")
+	_hint.text = tr("Обучение снова покажется по кнопке «Играть».")
 
 
 func _reset_shop() -> void:
@@ -126,10 +124,6 @@ func _next_day() -> void:
 	Daily.debug_next_day()
 	Sound.play("shell")
 	_hint.text = tr("Новый день: свежие задания, награда за вход и сундук дня.")
-
-
-func _play_outro() -> void:
-	get_tree().root.add_child(Outro.new())
 
 
 func _turn_off() -> void:

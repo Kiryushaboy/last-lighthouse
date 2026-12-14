@@ -83,8 +83,6 @@ func _say_hud() -> void:
 		{"title": tr("Сердца"), "text": tr("Каждое касание врага стоит одного сердца. Кончатся сердца — ночь проиграна. На первую вахту я выдал вам запас."),
 				"target": _control_rect.bind("Hearts", Vector2(10, 2))},
 		{"title": tr("Рассвет"), "text": tr("Это время до рассвета. Доживёте — ночь ваша."), "target": _control_rect.bind("TimeLabel", Vector2(-190, 2))},
-		{"title": tr("Звёзды"), "text": tr("За ночь дают до трёх звёзд: дожить до рассвета, сберечь сердца и выполнить задание. Звёзды приносят ракушки."),
-				"target": _stars_rect},
 	])
 
 
@@ -392,16 +390,6 @@ func _label_rect(node_name: String) -> Rect2:
 		r = Rect2(icon.global_position, Vector2(l.global_position.x + l.get_minimum_size().x - icon.global_position.x, icon.size.y))
 		r = r.merge(Rect2(l.global_position, l.get_minimum_size()))
 	return r.grow_individual(12, 1, 14, 1)
-
-
-func _stars_rect() -> Rect2:
-	var rows: Array = main.hud._star_rows
-	if rows.is_empty():
-		return Rect2()
-	var r := (rows[0] as Control).get_global_rect()
-	for row in rows:
-		r = r.merge((row as Control).get_global_rect())
-	return r.grow(12.0)
 
 
 func _move_zone() -> Rect2:
