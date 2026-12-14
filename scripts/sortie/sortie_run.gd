@@ -465,11 +465,9 @@ func on_boss_killed() -> void:
 	var last := part + 1 >= PARTS.size()
 	if last:
 		light_beacon()  # маяк горит наверняка, даже если Кракена добили одним залпом
-		main.hud.show_boss_banner(main.tr("%s повержен!") % main.tr(Boss.KINDS[info().boss].title),
-				main.tr("Вдали темнеет следующий маяк"))
-	else:
-		main.hud.show_boss_banner(main.tr("%s повержен!") % main.tr(Boss.KINDS[info().boss].title),
-				main.tr("%s. Впереди привал у костра") % main.tr(info().done))
+	# Под «повержен!» — строка сюжета этой части.
+	main.hud.show_boss_banner(main.tr("%s повержен!") % main.tr(Boss.KINDS[info().boss].title),
+			main.tr(Story.BOSS_DOWN.get(info().boss, "")))
 	# Опыт и ракушки с поля сами летят к герою: за ними не надо возвращаться.
 	for g in main.gems.get_children():
 		if g is XpGem:
@@ -481,6 +479,11 @@ func on_boss_killed() -> void:
 		return
 	if last:
 		await _wait(1.2)
+		if main._over:
+			return
+		# Первая победа над Кракеном: маяк горит, на севере видна следующая тёмная башня.
+		if Story.final_wanted():
+			await main.story_card("story_final", main.tr("Причал"), Story.FINAL).closed
 		main._finish(true)
 		return
 	await _to_camp()
@@ -531,9 +534,22 @@ func _to_camp(saved := {}) -> void:
 	_camp.open(main, self, choices)
 	if main.tips:
 		main.tips.push("camp")
+	# У костра — следующая запись журнала смотрителя (по одной за привал, по порядку).
+	var page := Story.next_journal()
+	if saved.is_empty() and page >= 0:
+		_journal_after(page)
 	_camp.done.connect(_on_camp_done)
 	var back := create_tween()
 	back.tween_property(_fade, "color:a", 0.0, 0.5)
+
+
+## Запись журнала встаёт, когда костёр уже виден: бой не останавливает, привал и так без врагов.
+func _journal_after(page: int) -> void:
+	await _wait(0.9)
+	if main._over or _camp == null:
+		return
+	main.story_card("story_journal_%d" % (page + 1),
+			main.tr("Журнал смотрителя · запись %d") % (page + 1), [Story.JOURNAL[page]], "", false)
 
 
 ## Продолжение вылазки после выхода из игры: сразу у костра сохранённого привала.

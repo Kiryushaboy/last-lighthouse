@@ -14,6 +14,7 @@ var _rays: Rays
 var _caption: Label
 var _title: Label
 var _checks: VBoxContainer
+var _story: Label  ## строка сюжета под заголовком (при поражении в вылазке)
 var _shell_row: HBoxContainer
 var _shells: Label
 var _stats: Label
@@ -53,6 +54,11 @@ func _build() -> void:
 	_box.add_child(_caption)
 	_title = WatchUi.title("", 72)
 	_box.add_child(_title)
+	_story = WatchUi.text("", 28, Color(0.66, 0.74, 0.83))
+	_story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_story.hide()
+	_box.add_child(_story)
 	_checks = VBoxContainer.new()
 	_checks.add_theme_constant_override("separation", 10)
 	_box.add_child(_checks)
@@ -139,6 +145,8 @@ func _show_sortie(r: Dictionary) -> void:
 	var won: bool = r.won
 	_set_title(r.part_done + "!" if won else tr("Тьма взяла верх"), won)
 	_caption.text = tr("Вылазка · %s") % r.part
+	_story.text = tr(Story.DEFEAT)
+	_story.visible = not won
 	_checks.show()
 	var s := int(r.survived)
 	_checks.add_child(WatchUi.goal(true, tr("Побеждено врагов: %d") % r.kills, false))

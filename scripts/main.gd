@@ -165,8 +165,7 @@ func _ready() -> void:
 		tips.main = self
 		add_child(tips)
 		if saved.is_empty():
-			hud.show_intro(tr("Вылазка · %s") % tr(sortie.info().title), tr(sortie.info().intro),
-					tr("победите %d врагов, и выйдет вожак") % int(sortie.info().kills))
+			_sortie_intro()
 			if _first_run:
 				var hint := MoveHint.new()
 				hint.player = player
@@ -178,6 +177,23 @@ func _ready() -> void:
 	_level = Analytics.level_name(night_index)
 	Analytics.level_start(_level)
 	Analytics.design("Run:Hero:%s" % str(SaveData.hero).capitalize().replace(" ", ""))
+
+
+## Начало вылазки: перед самой первой — три строки сюжета, потом табличка с заданием.
+func _sortie_intro() -> void:
+	if Story.intro_wanted():
+		var card := story_card("story_intro", tr("Причал"), Story.INTRO, tr(Story.INTRO_GO))
+		await card.closed
+	hud.show_intro(tr("Вылазка · %s") % tr(sortie.info().title), tr(sortie.info().intro),
+			tr("победите %d врагов, и выйдет вожак") % int(sortie.info().kills))
+
+
+## Табличка сюжета поверх боя (lines переводятся здесь). pause — остановить бой, пока открыта.
+func story_card(key: String, tag: String, lines: Array, go := "", pause := true) -> StoryCard:
+	var card := StoryCard.new()
+	add_child(card)
+	card.open(key, tag, lines.map(func(l: String) -> String: return tr(l)), go, pause)
+	return card
 
 
 func _process(delta: float) -> void:
