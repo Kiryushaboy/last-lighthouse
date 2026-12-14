@@ -2200,3 +2200,51 @@ msgstr "Jumps between enemies: %d targets"
 
 msgid "Перескоков порчи: %d → %d"
 msgstr "Hex jumps: %d → %d"
+
+msgid "Островок"
+msgstr "Islet"
+
+msgid "Тихая гавань"
+msgstr "Safe Haven"
+
+msgid "Фонари ещё не горят. Зажгите первый"
+msgstr "No lanterns lit yet. Light the first one"
+
+msgid "Горят все %d фонарей"
+msgstr "All %d lanterns are lit"
+
+msgid "%s %d %s из %d · до Кракена %d"
+msgstr "%s %d %s of %d · Kraken in %d"
+
+msgid "Горит"
+msgstr "Lit:"
+
+msgid "Горят"
+msgstr "Lit:"
+
+msgid "фонарь"
+msgstr "lantern"
+
+msgid "фонаря"
+msgstr "lanterns"
+
+msgid "фонарей"
+msgstr "lanterns"
+
+msgid "В вылазку"
+msgstr "Set out"
+
+msgid "Причал · Берег · около 3 минут"
+msgstr "The Pier · Shore · about 3 minutes"
+
+msgid "%d из %d"
+msgstr "%d of %d"
+
+msgid "Домик"
+msgstr "Cottage"
+
+msgid "Задания"
+msgstr "Quests"
+
+msgid "На островке горит фонарей: %d из 12"
+msgstr "Lanterns lit on the islet: %d of 12"

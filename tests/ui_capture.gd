@@ -33,21 +33,17 @@ func _run() -> void:
 	var menu: Node = load("res://scenes/menu.tscn").instantiate()
 	add_child(menu)
 	await _shot("01_menu", 2.0)
-	menu._select(7)
-	await _shot("01b_menu_replay", 0.6)
-	menu._go_home()
-	menu._turn(1, false)
-	await _shot("01c_menu_next_chapter", 0.8)
-	menu._turn(-2, false)
-	await _shot("01d_menu_done_chapter", 0.8)
-	for ch in [3, 4, 5, 6, 7, 8, 9]:
-		menu._page = ch - 1
-		menu._turn(1, false)
-		await _shot("01e_menu_ch%d" % ch, 0.6)
-	menu._turn(1, false)
-	await _shot("01f_menu_endless", 0.8)
-	menu._go_home()
-	menu._refresh()
+	SaveData.lanterns = 5
+	SaveData.hero = "witch"
+	menu._show_menu()
+	await _shot("01b_menu_lanterns_5", 1.6)
+	SaveData.lanterns = 12
+	SaveData.hero = "siren"
+	menu._show_menu()
+	await _shot("01c_menu_lanterns_12", 1.6)
+	SaveData.lanterns = 0
+	SaveData.hero = "keeper"
+	menu._show_menu()
 	if OS.get_environment("MENU_ONLY") == "1":
 		get_tree().quit()
 		return
