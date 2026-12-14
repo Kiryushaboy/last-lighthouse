@@ -17,6 +17,8 @@ var _part_lvl := {}
 var _part := 0
 var _hp_was := -1
 var _near := "?"
+var _slams := 0  ## попадания удара Кракена по кругу
+var _phase := 0  ## до какой фазы Кракена дошёл бой
 var alive_max := {}
 var hit_by := {}  ## кто ранил героя: имя сцены -> сколько раз
 
@@ -51,7 +53,7 @@ func _initialize() -> void:
 	sd.tutorial_done = true
 	sd._save()
 	# Бот меряет баланс: таблички новых врагов ему не показываем.
-	sd.seen_mobs = ["crab", "jellyfish", "crab_king", "squid", "puffer", "angler", "serpent", "spark", "upgrade_1", "upgrade_2", "tip_shell", "tip_hearts", "tip_dark", "tip_goal", "tip_camp"]
+	sd.seen_mobs = ["crab", "jellyfish", "crab_king", "squid", "puffer", "angler", "serpent", "kraken", "spark", "upgrade_1", "upgrade_2", "tip_shell", "tip_hearts", "tip_dark", "tip_goal", "tip_camp"]
 	sd._save()
 	sd.current_night = 97
 	sortie = true
@@ -90,7 +92,7 @@ func _process(_delta: float) -> bool:
 		if best:
 			dir = (dir * 0.5 + me.direction_to(best.global_position)).normalized()
 	if sortie:
-		# Держится середины Берега; на привале берёт предмет и идёт дальше.
+		# Держится середины своей части; на привале берёт предмет и идёт дальше.
 		dir += ((main.sortie.info().center as Vector2) - me) / 900.0 * 0.6
 		if is_instance_valid(main.boss) and not _boss_at.has(main.sortie.part):
 			_boss_at[main.sortie.part] = int(main.elapsed)
@@ -129,6 +131,9 @@ func _process(_delta: float) -> bool:
 			if n.has_meta("from"):
 				_near = "spike"
 	_hp_was = main.player.hp
+	if is_instance_valid(main.boss):
+		_slams = main.boss.slam_hits
+		_phase = main.sortie.kraken_phase if sortie else 0
 	if main._reviving:
 		main._reviving = false
 		main._finish(false)
@@ -156,9 +161,9 @@ func _process(_delta: float) -> bool:
 			int(main.elapsed), main.level, main.kills, main.hits_taken, main.player.hp, main.player.max_hp,
 			main.shells_this_run], " by=", hit_by,
 			(" dark=%d part=%d boss_at=%s part_end=%s lvl_at=%s super=%s" % [main.sortie.darkness(), _part, _boss_at, _part_end, _part_lvl,
-				main.player.weapon_slot("harpoon").get("super", false)]) if sortie else "", " alive=", alive_max)
+				main.player.weapon_slot("harpoon").get("super", false)]) + (" slams=%d phase=%d" % [_slams, _phase]) if sortie else "", " alive=", alive_max)
 		return true
-	if frames > 60 * 600:
+	if frames > 60 * 900:
 		print("RESULT night=%d hero=%s TIMEOUT boss_hp=%s" % [night_no, hero,
 			str(main.boss.hp) if is_instance_valid(main.boss) else "-"])
 		return true

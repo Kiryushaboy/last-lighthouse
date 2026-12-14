@@ -41,6 +41,7 @@ var rocks: Array = []
 var bits: Array = []
 var path: PackedVector2Array
 var fires := [0.0, 0.0]  ## костры привалов: 0 — не горит, 1 — горит
+var beacon := 0.0  ## маяк острова: 0 — погашен, 1 — горит (после третьей фазы Кракена)
 var _tex := {}
 var _ground: Node2D
 var _shadows: Node2D
@@ -634,4 +635,22 @@ func _draw_lights() -> void:
 	# тёплый свет берега и холодное свечение глуби
 	c.draw_texture_rect(GLOW, Rect2(C_B - Vector2(630, 630), Vector2(1260, 1260)), false, Color(1.0, 0.72, 0.38, 0.10))
 	c.draw_texture_rect(GLOW, Rect2(C_G - Vector2(630, 630), Vector2(1260, 1260)), false, Color(0.2, 0.9, 0.8, 0.07))
-	c.draw_texture_rect(GLOW, Rect2(C_M - Vector2(500, 500), Vector2(1000, 1000)), false, Color(0.6, 0.35, 1.0, 0.10))
+	c.draw_texture_rect(GLOW, Rect2(C_M - Vector2(500, 500), Vector2(1000, 1000)), false, Color(0.6, 0.35, 1.0, 0.10 * (1.0 - beacon)))
+	if beacon > 0.001:
+		_draw_beacon(c, t)
+
+
+## Маяк горит: тёплый свет на всю площадку, яркий фонарь на башне. Луча нет (решено 12 дек).
+func _draw_beacon(c: CanvasItem, t: float) -> void:
+	var b := beacon
+	var pulse := 0.94 + 0.06 * sin(t * 2.2)
+	for s: Array in [[1500.0, 0.16], [900.0, 0.22], [420.0, 0.35]]:
+		var r: float = s[0] * (0.6 + 0.4 * b) * pulse
+		c.draw_texture_rect(GLOW, Rect2(C_M - Vector2(r, r) / 2.0, Vector2(r, r)), false, Color(1.0, 0.78, 0.42, s[1] * b))
+	c.draw_texture_rect(GLOW, Rect2(C_M - Vector2(90, 90), Vector2(180, 180)), false, Color(1.0, 0.9, 0.65, 0.9 * b))
+	c.draw_circle(C_M, 20.0, Color(1.0, 0.86, 0.55, 0.9 * b))
+	c.draw_circle(C_M, 10.0, Color(1.0, 0.97, 0.88, b))
+	c.draw_arc(C_M, 40.0, 0.0, TAU, 48, Color(1.0, 0.8, 0.45, 0.8 * b), 3.0, true)
+	c.draw_arc(C_M, 54.0, 0.0, TAU, 48, Color(1.0, 0.75, 0.4, 0.6 * b), 3.0, true)
+	# Площадка-кольцо вокруг маяка вспыхивает золотом.
+	c.draw_arc(C_M, 300.0, 0.0, TAU, 96, Color(1.0, 0.78, 0.4, 0.35 * b), 6.0, true)
