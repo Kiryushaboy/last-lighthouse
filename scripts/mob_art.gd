@@ -49,8 +49,11 @@ static func draw_frame(on: CanvasItem, art: Dictionary, frame: int, mod := Color
 	var cell: float = art.cell
 	var cols: int = art.cols
 	var u: float = art.u
-	var src := Rect2((frame % cols) * cell, (frame / cols) * cell, cell, cell)
-	on.draw_texture_rect_region(art.tex, Rect2(-u / 2.0, -u / 2.0, u, u), src, mod)
+	# Кадр берём на точку внутрь: иначе при сглаживании по краю подмешивается соседний кадр листа
+	# и на телефоне вокруг моба проступает рамка.
+	var src := Rect2((frame % cols) * cell, (frame / cols) * cell, cell, cell).grow(-1.0)
+	var k := u / cell
+	on.draw_texture_rect_region(art.tex, Rect2(-u / 2.0, -u / 2.0, u, u).grow(-k), src, mod)
 
 
 static func walk_frame(clock: float) -> int:

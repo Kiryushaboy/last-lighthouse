@@ -45,6 +45,8 @@ const MELEE_REACH := 70.0  ## на каком расстоянии до геро
 const SVG_SCALE := 3.0
 const GLOW := preload("res://art/fx/glow.tres")
 const NEON := preload("res://shaders/neon_outline.gdshader")
+const HIT_FLASH := preload("res://shaders/hit_flash.gdshader")
+static var _flash_mat: ShaderMaterial
 static var _materials := {}
 
 
@@ -207,7 +209,16 @@ func _draw_body(c: Color) -> void:
 func _draw_sheet() -> void:
 	var p := attack_progress()
 	var frame := MobArt.attack_frame(p) if p >= 0.0 else MobArt.walk_frame(_clock)
-	MobArt.draw_frame(_body, art, frame, Color(3, 3, 3) if _flash > 0.0 else Color.WHITE)
+	_body.material = flash_material() if _flash > 0.0 else null
+	MobArt.draw_frame(_body, art, frame)
+
+
+## Материал вспышки при попадании: белит только сам рисунок, свечение вокруг не трогает.
+static func flash_material() -> ShaderMaterial:
+	if _flash_mat == null:
+		_flash_mat = ShaderMaterial.new()
+		_flash_mat.shader = HIT_FLASH
+	return _flash_mat
 
 
 ## Картинка рисуется на дочернем узле _body с неоновым контуром; при попадании вспыхивает белым.
