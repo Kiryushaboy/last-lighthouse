@@ -4,6 +4,11 @@ on:
   push:
     branches: [main, "claude/**"]
   workflow_dispatch:
+    inputs:
+      full:
+        description: "Полная сборка (APK приложения «Маяк» и AAB), как в main"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -11,7 +16,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -31,8 +36,10 @@ jobs:
           UPLOAD_KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
           UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
           UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-          # Ветки проверки: облегчённый APK (только arm64, без лишних боссов и музыки, без AAB). main — полная сборка.
-          LIGHT: ${{ github.ref_name == 'main' && '0' || '1' }}
+          # Ветки проверки: отдельное приложение «Маяк тест» без AAB. main (или запуск с full) — полная сборка.
+          LIGHT: ${{ (github.ref_name == 'main' || inputs.full) && '0' || '1' }}
+          # Облегчённый движок берётся из пререлиза engine-* или собирается и выкладывается туда.
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -o pipefail
           : > build.log
