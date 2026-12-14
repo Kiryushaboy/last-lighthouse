@@ -90,6 +90,11 @@ static func set_hero(hero: Dictionary) -> void:
 	_hero = hero.id
 
 
+## Сколько спутников на 1 уровне: у Ведьмы мыши — главное оружие, их больше.
+static func _bats() -> int:
+	return Player.BATS_HERO if Heroes.get_hero(_hero if _hero != "" else Heroes.current().id).weapon == "bats" else Player.BATS
+
+
 static func companion_kind() -> String:
 	if _kind == "":
 		set_hero(Heroes.current())
@@ -232,8 +237,8 @@ static func _describe_weapon(id: String, level: int, player: Player) -> String:
 				return Lang.t("Бьёт цепью по врагам: %d цели") % 3
 			"bats":
 				if COMPANIONS.has(companion_kind()):
-					return Lang.t(COMPANIONS[companion_kind()]["new"]) % Player.BATS
-				return Lang.t("Кружат и бросаются на врагов: мышей %d") % Player.BATS
+					return Lang.t(COMPANIONS[companion_kind()]["new"]) % _bats()
+				return Lang.t("Кружат и бросаются на врагов: мышей %d") % _bats()
 			"wave":
 				return Lang.t("Кольцо ранит и отбрасывает всех: урон %d") % d
 			"lantern":
@@ -262,8 +267,8 @@ static func _describe_weapon(id: String, level: int, player: Player) -> String:
 					return Lang.t("Перескоков молнии: %d → %d") % [p + 1, p + 2]
 				"bats":
 					if COMPANIONS.has(companion_kind()):
-						return Lang.t(COMPANIONS[companion_kind()].count) % [Player.BATS + p - 1, Player.BATS + p]
-					return Lang.t("Мышей в стае: %d → %d") % [Player.BATS + p - 1, Player.BATS + p]
+						return Lang.t(COMPANIONS[companion_kind()].count) % [_bats() + p - 1, _bats() + p]
+					return Lang.t("Мышей в стае: %d → %d") % [_bats() + p - 1, _bats() + p]
 				"wave":
 					return Lang.t("Дальность песни: %d%% → %d%%") % [100 + (p - 1) * 20, 100 + p * 20]
 				"lantern":

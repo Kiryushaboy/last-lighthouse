@@ -134,6 +134,81 @@ func show_night_banner(title: String, modifier: String, task: String) -> void:
 	tw.tween_callback(banner.hide)
 
 
+## Задание при входе в вылазку: экран темнеет, текст на табличке, игра стоит.
+## Бой начинается после касания или через INTRO_TIME секунд.
+const INTRO_TIME := 4.0
+var _intro: Control
+
+func show_intro(title: String, modifier: String, task: String) -> void:
+	var banner: Control = $Root/Banner
+	$Root/Banner/Title.text = title
+	_fit_banner_title()
+	$Root/Banner/Modifier.text = modifier
+	$Root/Banner/Modifier.visible = modifier != ""
+	$Root/Banner/Task.text = tr("Задание: ") + task
+	_intro = Control.new()
+	_intro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_intro.process_mode = Node.PROCESS_MODE_ALWAYS
+	_intro.mouse_filter = Control.MOUSE_FILTER_STOP
+	$Root.add_child(_intro)
+	$Root.move_child(_intro, banner.get_index())
+	var dim := ColorRect.new()
+	dim.color = Color(0.01, 0.02, 0.05, 0.62)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_intro.add_child(dim)
+	var plate := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.06, 0.11, 0.94)
+	sb.border_color = Color(0.3, 0.85, 1.0, 0.9)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(28)
+	sb.shadow_color = Color(0.3, 0.85, 1.0, 0.25)
+	sb.shadow_size = 18
+	plate.add_theme_stylebox_override("panel", sb)
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_intro.add_child(plate)
+	var hint := Label.new()
+	hint.text = tr("нажмите, чтобы начать")
+	hint.add_theme_font_size_override("font_size", 30)
+	hint.modulate = Color(1, 1, 1, 0.6)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_intro.add_child(hint)
+	banner.show()
+	banner.modulate.a = 1.0
+	_intro.modulate.a = 0.0
+	get_tree().paused = true
+	await get_tree().process_frame
+	var r := banner.get_global_rect().grow_individual(14, 30, 14, 30)
+	plate.global_position = r.position
+	plate.size = r.size
+	hint.global_position = Vector2(r.position.x, r.end.y + 24.0)
+	hint.size.x = r.size.x
+	_intro.gui_input.connect(func(e: InputEvent) -> void:
+		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
+			_end_intro())
+	var tw := _intro.create_tween()
+	tw.tween_property(_intro, "modulate:a", 1.0, 0.25)
+	tw.tween_interval(INTRO_TIME)
+	tw.tween_callback(_end_intro)
+
+
+func _end_intro() -> void:
+	if _intro == null:
+		return
+	var gone := _intro
+	_intro = null
+	get_tree().paused = false
+	var banner: Control = $Root/Banner
+	var tw := create_tween().set_parallel()
+	tw.tween_property(gone, "modulate:a", 0.0, 0.3)
+	tw.tween_property(banner, "modulate:a", 0.0, 0.3)
+	tw.chain().tween_callback(func() -> void:
+		gone.queue_free()
+		banner.hide())
+
+
 ## Крупная надпись при появлении босса. Работает и пока игра на паузе.
 func show_boss_banner(title: String, subtitle: String) -> void:
 	var banner: Control = $Root/Banner
