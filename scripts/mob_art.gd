@@ -12,10 +12,11 @@ const WALK := 24
 const ATK := 10
 const FPS := 20.0
 
-## Сторона клетки в игровых единицах; так же рисуется в игре.
+## Размер клетки листа в игровых единицах. Клетка с запасом: рисунок атаки (клешни, рывок) не должен
+## выходить за неё, иначе он обрежется, а хвост попадёт в соседний кадр.
 const MOBS := {
-	"crab": 72, "squid": 70, "jellyfish": 62, "ember": 72, "leech": 50, "eel": 80, "seahorse": 66,
-	"angler": 80, "ghost": 78, "puffer": 62, "narwhal": 112, "shell": 86, "weed": 80, "wisp": 74, "ink": 34,
+	"crab": 104, "squid": 70, "jellyfish": 80, "ember": 104, "leech": 54, "eel": 80, "seahorse": 76,
+	"angler": 90, "ghost": 78, "puffer": 62, "narwhal": 130, "shell": 90, "weed": 82, "wisp": 74, "ink": 34,
 }
 
 const BOSS_PX := 1.5
@@ -49,8 +50,11 @@ static func draw_frame(on: CanvasItem, art: Dictionary, frame: int, mod := Color
 	var cell: float = art.cell
 	var cols: int = art.cols
 	var u: float = art.u
-	var src := Rect2((frame % cols) * cell, (frame / cols) * cell, cell, cell)
-	on.draw_texture_rect_region(art.tex, Rect2(-u / 2.0, -u / 2.0, u, u), src, mod)
+	# Кадр берём на точку внутрь: иначе при сглаживании по краю подмешивается соседний кадр листа
+	# и на телефоне вокруг моба проступает рамка.
+	var src := Rect2((frame % cols) * cell, (frame / cols) * cell, cell, cell).grow(-1.0)
+	var k := u / cell
+	on.draw_texture_rect_region(art.tex, Rect2(-u / 2.0, -u / 2.0, u, u).grow(-k), src, mod)
 
 
 static func walk_frame(clock: float) -> int:

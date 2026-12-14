@@ -184,6 +184,25 @@ func tune_boss(boss: Boss) -> void:
 	boss.speed *= float(info().boss_speed)
 
 
+## Откуда выходит вожак: из моря со стороны берега, а не из-за стены тьмы.
+## Раньше он всегда появлялся над героем и мог выйти выше прохода, вне Берега.
+func boss_spawn() -> Vector2:
+	var best := Vector2.INF
+	for dir: Vector2 in [Vector2.DOWN, Vector2(-0.7, 0.7), Vector2(0.7, 0.7), Vector2.LEFT, Vector2.RIGHT]:
+		var at: Vector2 = main.spawn_point(dir)
+		if at.y > SortieIsland.GATE_Y + 140.0:
+			# Лучше всего — точка в воде у берега: вожак выходит из моря.
+			if not SortieIsland.on_land(at, -30.0):
+				return at
+			if best == Vector2.INF:
+				best = at
+	if best != Vector2.INF:
+		return best
+	var p: Vector2 = main.spawn_point(Vector2.DOWN)
+	p.y = maxf(p.y, SortieIsland.GATE_Y + 140.0)
+	return p
+
+
 ## Строка под сердцами: сколько осталось до вожака.
 func task_line() -> String:
 	var need: int = info().kills

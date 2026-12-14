@@ -528,7 +528,7 @@ func _spawn_boss() -> void:
 	boss_came_at = elapsed
 	boss.health_changed.connect(hud.set_boss_health)
 	enemies.add_child(boss)
-	boss.global_position = spawn_point(Vector2.UP)
+	boss.global_position = sortie.boss_spawn() if sortie else spawn_point(Vector2.UP)
 	hud.show_boss(boss.hp, boss.max_hp, boss.title)
 	if not endless and not sortie:
 		hud.set_time_text(tr("Босс!"))
