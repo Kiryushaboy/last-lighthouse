@@ -17,6 +17,9 @@ disable_navigation_2d = "yes"
 vulkan = "no"
 use_volk = "no"
 swappy = "no"
+accesskit = "no"
+minizip = "no"  # ZIP-архивы игре не нужны (ресурсы лежат в APK как есть)
+brotli = "no"  # только для шрифтов WOFF2, у нас .ttf
 
 # Модули: всё выключено, кроме нужного.
 modules_enabled_by_default = "no"
@@ -27,7 +30,6 @@ module_text_server_fb_enabled = "yes"  # русский и английский,
 module_ogg_enabled = "yes"
 module_vorbis_enabled = "yes"  # музыка и звуки .ogg
 module_interactive_music_enabled = "yes"  # AudioStreamSynchronized (слои музыки вылазки)
-module_webp_enabled = "yes"  # картинки в .ctex
-module_jpg_enabled = "yes"
+module_webp_enabled = "yes"  # картинки в .ctex (.jpg тоже импортированы в .ctex, модуль jpg не нужен)
 module_mbedtls_enabled = "yes"  # HTTPS статистики, Crypto, HMAC
 module_noise_enabled = "yes"  # FastNoiseLite (тряска камеры)

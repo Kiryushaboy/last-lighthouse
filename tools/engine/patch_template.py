@@ -33,11 +33,9 @@ def patch_aar(data: bytes, so: bytes) -> bytes:
 
 
 # Код Godot и плагинов (org.godotengine.*) вызывается из движка по именам через JNI: его R8 не трогает.
-# Имена не переименовываем вовсе (-dontobfuscate): выигрыш маленький, а отчёты о падениях читаемее.
 PROGUARD = """-keep class org.godotengine.** { *; }
 -keepclassmembers class * { @org.godotengine.godot.plugin.UsedByGodot *; }
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
--dontobfuscate
 -ignorewarnings
 """
 

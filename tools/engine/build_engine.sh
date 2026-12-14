@@ -34,6 +34,7 @@ SO="$SRC/platform/android/java/lib/libs/release/arm64-v8a/libgodot_android.so"
 cp "$SO" "$OUT/libgodot_android.so"
 ls -la "$OUT" >&2
 
+cd "$ROOT"
 gh release create "$TAG" "$OUT/libgodot_android.so" --prerelease --title "Движок $GODOT_VER ($HASH)" \
 	--notes "Облегчённый движок Godot для Android arm64 по tools/engine/custom.py." >&2 \
 	|| gh release upload "$TAG" "$OUT/libgodot_android.so" --clobber >&2 || true
