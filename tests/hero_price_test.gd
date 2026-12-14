@@ -1,5 +1,5 @@
 extends SceneTree
-## Проверка растущей цены героев: XDG_DATA_HOME=$(mktemp -d) godot --headless --path . -s res://tests/hero_price_test.gd
+## Проверка цены героев (одна для всех): XDG_DATA_HOME=$(mktemp -d) godot --headless --path . -s res://tests/hero_price_test.gd
 
 
 func _initialize() -> void:
@@ -11,19 +11,19 @@ func _run() -> void:
 	var Heroes = load("res://scripts/heroes.gd")  # глобальные SaveData видны только после старта
 	sd.heroes = ["keeper"]
 	var ok := true
-	ok = _check("первый герой", Heroes.price(), 1500) and ok
+	ok = _check("первый герой", Heroes.price(), 1200) and ok
 	ok = _check("закрыто кроме ведьмы", Heroes.others_locked("witch"), 2) and ok
 	sd.heroes.append("siren")
-	ok = _check("после одной покупки", Heroes.price(), 3500) and ok
+	ok = _check("после одной покупки", Heroes.price(), 1200) and ok
 	sd.heroes.append("bosun")  # удалённый герой не в счёт
-	ok = _check("удалённый не считается", Heroes.price(), 3500) and ok
+	ok = _check("удалённый не считается", Heroes.price(), 1200) and ok
 	sd.heroes.erase("bosun")
 	sd.heroes.append("mechanic")
-	ok = _check("после двух покупок", Heroes.price(), 5500) and ok
+	ok = _check("после двух покупок", Heroes.price(), 1200) and ok
 	ok = _check("осталась ведьма", Heroes.others_locked("witch"), 0) and ok
 	sd.heroes.append("lamp")  # Фонарщицы и Близняшек в игре больше нет
 	sd.heroes.append("twins")
-	ok = _check("убранные не считаются", Heroes.price(), 5500) and ok
+	ok = _check("убранные не считаются", Heroes.price(), 1200) and ok
 	sd.shells = 0
 	sd.hero = "lamp"
 	sd._drop_removed_heroes()
