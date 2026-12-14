@@ -10,17 +10,17 @@ extends Node
 
 ## Части вылазки. kills — сколько врагов победить, чтобы вышел вожак.
 const PARTS := [
-	{"id": "bereg", "title": "Берег", "kills": 260, "boss": "crab_king", "boss_hp": 3.0, "boss_speed": 1.7},
+	{"id": "bereg", "title": "Берег", "kills": 200, "boss": "crab_king", "boss_hp": 3.0, "boss_speed": 1.7},
 ]
 const DARK_COUNT := 0.08  ## врагов больше за уровень тьмы
 const DARK_SPEED := 0.02  ## враги быстрее за уровень тьмы
 const DARK_MAX := 10
 const DARK_AFTER := 0.25  ## после 10-го уровня: ещё врагов за каждый уровень
-const SPAWN := 1.3  ## общий множитель числа врагов в волне (подобран ботом)
+const SPAWN := 1.0  ## общий множитель числа врагов в волне (подобран ботом)
 const RAMP_TIME := 180.0  ## за сколько секунд часть набирает полный темп
 const RAMP_START := 0.3  ## темп в первую секунду части: начало не пустое
 const PACK_EVERY := 20.0  ## раз во столько секунд с одной стороны выходит стая крабов
-const PACK_SIZE := 6  ## крабов в стае; с каждым уровнем тьмы на одного больше
+const PACK_SIZE := 5  ## крабов в стае; с каждым уровнем тьмы на одного больше
 const XP_COST := 1.5  ## уровень в вылазке дороже: врагов больше, а рост героя должен идти по плану
 const LAND_SPAWN := 260.0  ## если вода дальше этого от края экрана, враг вылезает из земли у края
 const BOSS_TOUCH := 2  ## урон вожака при ударе вблизи
@@ -186,21 +186,53 @@ func tune_boss(boss: Boss) -> void:
 
 ## Откуда выходит вожак: из моря со стороны берега, а не из-за стены тьмы.
 ## Раньше он всегда появлялся над героем и мог выйти выше прохода, вне Берега.
-func boss_spawn() -> Vector2:
-	var best := Vector2.INF
-	for dir: Vector2 in [Vector2.DOWN, Vector2(-0.7, 0.7), Vector2(0.7, 0.7), Vector2.LEFT, Vector2.RIGHT]:
-		var at: Vector2 = main.spawn_point(dir)
-		if at.y > SortieIsland.GATE_Y + 140.0:
-			# Лучше всего — точка в воде у берега: вожак выходит из моря.
-			if not SortieIsland.on_land(at, -30.0):
+func boss_spawn(r := 70.0) -> Vector2:
+	var hero: Vector2 = main.player.global_position
+	# Сначала подальше и со стороны моря (снизу), потом ближе и с любой стороны.
+	for dist: float in [560.0, 460.0, 360.0, 260.0]:
+		for k in 16:
+			# 0 — прямо вниз, дальше веером влево и вправо до самого верха.
+			var turn := (k + 1) / 2 * (TAU / 16.0) * (1.0 if k % 2 == 0 else -1.0)
+			var at: Vector2 = hero + Vector2.DOWN.rotated(turn) * dist
+			if at.y > SortieIsland.GATE_Y + 140.0 and _boss_fits(at, r) and _clear_way(at, hero, r):
 				return at
-			if best == Vector2.INF:
-				best = at
-	if best != Vector2.INF:
-		return best
-	var p: Vector2 = main.spawn_point(Vector2.DOWN)
-	p.y = maxf(p.y, SortieIsland.GATE_Y + 140.0)
-	return p
+	return SortieIsland.start()  # причал у берега: до него всегда есть дорога
+
+
+## Вожаку здесь есть где стоять: суша с запасом от воды и не внутри препятствия.
+func _boss_fits(at: Vector2, r: float) -> bool:
+	return SortieIsland.sdf(at) <= -r * 0.6 and SortieIsland.walkable(at, r)
+
+
+## По прямой от at до героя можно пройти посуху.
+func _clear_way(at: Vector2, hero: Vector2, r: float) -> bool:
+	var steps := int(at.distance_to(hero) / 30.0)
+	for i in range(1, steps):
+		if not SortieIsland.walkable(at.lerp(hero, float(i) / steps), r * 0.7):
+			return false
+	return true
+
+
+var _boss_was := Vector2.INF
+var _boss_still := 0.0
+
+## Запасной выход: вожак далеко от героя и 4 с топчется на месте (упёрся) — переставляем его на берег рядом.
+func _unstick_boss(delta: float) -> void:
+	var boss: Boss = main.boss
+	if boss == null or not is_instance_valid(boss):
+		_boss_was = Vector2.INF
+		return
+	if _boss_was == Vector2.INF or boss.global_position.distance_to(_boss_was) > 40.0 \
+			or boss.global_position.distance_to(main.player.global_position) < 300.0:
+		_boss_was = boss.global_position
+		_boss_still = 0.0
+		return
+	_boss_still += delta
+	if _boss_still >= 4.0:
+		boss.global_position = boss_spawn(boss.radius)
+		Fx.ring(boss.global_position, Color(1.0, 0.45, 0.35), 160.0, 0.5, 10.0)
+		_boss_was = boss.global_position
+		_boss_still = 0.0
 
 
 ## Строка под сердцами: сколько осталось до вожака.
@@ -216,9 +248,10 @@ func task_line() -> String:
 
 # --- Твёрдые тела ------------------------------------------------------
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if main == null or main._over or resting or get_tree().paused:
 		return
+	_unstick_boss(delta)
 	var player: Player = main.player
 	var list: Array[Enemy] = []
 	var bosses: Array[Enemy] = []
