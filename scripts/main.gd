@@ -165,7 +165,7 @@ func _ready() -> void:
 		sortie = SortieRun.new()
 		sortie.main = self
 		add_child(sortie)
-		hud.show_night_banner(tr("Вылазка · %s") % tr(sortie.info().title), tr("Маяк острова погашен. Тьма сгущается с каждой минутой"),
+		hud.show_intro(tr("Вылазка · %s") % tr(sortie.info().title), tr("Маяк острова погашен. Тьма сгущается с каждой минутой"),
 				tr("победите %d врагов, и выйдет вожак") % int(sortie.info().kills))
 	elif endless:
 		hud.show_night_banner(tr("Бесконечная ночь"), tr("Каждые 2 минуты событие, каждые 5 — спрут"),

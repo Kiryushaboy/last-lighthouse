@@ -2251,3 +2251,6 @@ msgstr "Quests"
 
 msgid "На островке горит фонарей: %d из 12"
 msgstr "Lanterns lit on the islet: %d of 12"
+
+msgid "нажмите, чтобы начать"
+msgstr "tap to start"
