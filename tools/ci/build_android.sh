@@ -66,7 +66,11 @@ if [ "${LIGHT:-0}" = 1 ]; then
 	sed -i 's|^architectures/armeabi-v7a=true|architectures/armeabi-v7a=false|' export_presets.cfg
 	DROP="art/mobs/boss_octopus.png, art/mobs/boss_whale.png, art/mobs/boss_kraken.png, art/mobs/boss_jelly_queen.png, art/mobs/boss_ghost_ship.png, art/mobs/boss_lava_turtle.png, art/mobs/boss_hydra.png, art/mobs/boss_leviathan.png"
 	sed -i "s|^exclude_filter=\"tests/\*, tools/\*, android/\*\"|exclude_filter=\"tests/*, tools/*, android/*, $DROP\"|" export_presets.cfg
-	grep -n '^exclude_filter\|armeabi' export_presets.cfg
+	# Отдельное приложение «Маяк тест»: ставится рядом с версией из Google Play и прежними сборками,
+	# конфликт подписей или номеров версий установке не мешает. Сохранение у него своё.
+	sed -i 's|^package/unique_name="io.github.kiryushaboy.lastlighthouse"|package/unique_name="io.github.kiryushaboy.lastlighthouse.test"|' export_presets.cfg
+	sed -i 's|^package/name=""|package/name="Маяк тест"|' export_presets.cfg
+	grep -n '^exclude_filter\|armeabi\|^package/' export_presets.cfg
 fi
 
 # --install-android-build-template работает только вместе с экспортом (сам по себе запускает игру).
