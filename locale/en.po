@@ -2254,3 +2254,42 @@ msgstr "Lanterns lit on the islet: %d of 12"
 
 msgid "нажмите, чтобы начать"
 msgstr "tap to start"
+
+msgid "Берег пройден"
+msgstr "Shore cleared"
+
+msgid "Глубь пройдена"
+msgstr "Depths cleared"
+
+msgid "%s. Впереди привал у костра"
+msgstr "%s. A campfire rest lies ahead"
+
+msgid "В глуби острова тесно и темно. Здесь твари крупнее"
+msgstr "The island's depths are cramped and dark. The creatures here are bigger"
+
+msgid "Дальше: маяк"
+msgstr "Next: the lighthouse"
+
+msgid "Маяк и Кракен — в следующей сборке"
+msgstr "The lighthouse and the Kraken come in the next build"
+
+msgid "Суперверсия!"
+msgstr "Super weapon!"
+
+msgid "Шквал гарпунов: два залпа подряд, пробивают ещё двоих"
+msgstr "Harpoon Squall: two volleys in a row, each pierces two more"
+
+msgid "★ С амулетом «Рог»: Шквал гарпунов"
+msgstr "★ With the Horn amulet: Harpoon Squall"
+
+msgid "★ С гарпунами 5 ур.: Шквал гарпунов"
+msgstr "★ With level 5 harpoons: Harpoon Squall"
+
+msgid "Вылазка не закончена"
+msgstr "Expedition unfinished"
+
+msgid "Вы остановились на привале: %s, уровень %d. Продолжить с костра?"
+msgstr "You stopped at a rest: %s, level %d. Continue from the campfire?"
+
+msgid "Продолжить с привала"
+msgstr "Continue from the rest"

@@ -38,6 +38,9 @@ var test_mode := false
 var chest_day := ""  ## день, к которому относится chest_count, ГГГГ-ММ-ДД
 var chest_count := 0  ## сколько сундуков за рекламу открыто в chest_day (до Ads.CHESTS_PER_DAY)
 var daily := {}  ## задания дня и серия входов, см. scripts/daily.gd
+## Вылазка, сохранённая на привале (scripts/main.gd save_camp): пусто — продолжать нечего.
+var sortie_run := {}
+var resume_sortie := false  ## меню просит продолжить с привала (не сохраняется, main берёт один раз)
 var tutorial_done := false  ## обучение пройдено (или игрок уже играл до его появления)
 var _test_backup := {}  ## бонусы и герой до включения режима, чтобы вернуть при выключении
 const TEST_CODE_HASH := "4021a7b089496e8071def7586497ef50876068d4de9a7b9b53f22ee3348baca7"
@@ -61,6 +64,7 @@ func _ready() -> void:
 		# До 0.29: chest_day — день единственного сундука. Он уже открыт, считаем его первым.
 		chest_count = cfg.get_value("shop", "chest_count", 1 if chest_day != "" else 0)
 		daily = cfg.get_value("daily", "state", {})
+		sortie_run = cfg.get_value("sortie", "run", {})
 		_refund_removed_heroes()
 		_drop_removed_heroes()
 
@@ -196,6 +200,23 @@ func choose_hero(id: String, cost: int) -> bool:
 	return true
 
 
+func save_sortie(state: Dictionary) -> void:
+	sortie_run = state
+	_save()
+
+
+func clear_sortie() -> void:
+	if sortie_run.is_empty():
+		return
+	sortie_run = {}
+	_save()
+
+
+## Есть ли вылазка, которую можно продолжить с привала (её герой должен быть по-прежнему открыт).
+func can_resume_sortie() -> bool:
+	return not sortie_run.is_empty() and int(sortie_run.get("v", 0)) == 1 and hero_owned(sortie_run.get("hero", ""))
+
+
 ## Тестовый режим: сундук дня снова можно открыть.
 func reset_chest() -> void:
 	chest_day = ""
@@ -228,5 +249,6 @@ func _save() -> void:
 	cfg.set_value("shop", "chest_day", chest_day)
 	cfg.set_value("shop", "chest_count", chest_count)
 	cfg.set_value("daily", "state", daily)
+	cfg.set_value("sortie", "run", sortie_run)
 	cfg.save(PATH)
 	changed.emit()

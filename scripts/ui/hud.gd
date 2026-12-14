@@ -180,6 +180,8 @@ func show_intro(title: String, modifier: String, task: String) -> void:
 	_intro.modulate.a = 0.0
 	get_tree().paused = true
 	await get_tree().process_frame
+	if _intro == null:
+		return
 	var r := banner.get_global_rect().grow_individual(14, 30, 14, 30)
 	plate.global_position = r.position
 	plate.size = r.size

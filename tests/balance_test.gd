@@ -11,6 +11,10 @@ var hero := "keeper"
 var perks := ""
 var sortie := false
 var _boss_t := -1
+var _boss_at := {}  ## часть -> секунда, когда вышел вожак
+var _part_end := {}  ## часть -> секунда, когда вожак повержен
+var _part_lvl := {}
+var _part := 0
 var _hp_was := -1
 var _near := "?"
 var alive_max := {}
@@ -18,6 +22,7 @@ var hit_by := {}  ## кто ранил героя: имя сцены -> скол
 
 ## Каким улучшениям бот отдаёт предпочтение (как средний игрок: урон и выживание).
 ## Бот берёт первое из предложенного по этому списку: сначала общий урон, потом второе оружие.
+var prefer: Array = PREFER
 const PREFER := ["damage", "multishot", "fire_rate", "harpoon", "lightning", "lantern", "bats", "wave", "max_hp", "shield", "beam", "speed", "magnet"]
 
 
@@ -26,6 +31,9 @@ func _initialize() -> void:
 	sortie = OS.get_environment("NIGHT") == "sortie"  # NIGHT=sortie — вылазка на остров «Причал»
 	hero = OS.get_environment("HERO") if OS.get_environment("HERO") != "" else "keeper"
 	perks = OS.get_environment("PERKS")
+	# FIRST="harpoon,multishot" — что бот берёт в первую очередь (проверка, собирается ли суперверсия).
+	if OS.get_environment("FIRST") != "":
+		prefer = Array(OS.get_environment("FIRST").split(",", false)) + PREFER
 	var sd := root.get_node("SaveData")
 	sd._ready()
 	sd.levels = {}
@@ -80,9 +88,16 @@ func _process(_delta: float) -> bool:
 			dir = (dir * 0.5 + me.direction_to(best.global_position)).normalized()
 	if sortie:
 		# Держится середины Берега; на привале берёт предмет и идёт дальше.
-		dir += (Vector2(-75, 2340) - me) / 900.0 * 0.6
-		if is_instance_valid(main.boss) and _boss_t < 0:
+		dir += ((main.sortie.info().center as Vector2) - me) / 900.0 * 0.6
+		if is_instance_valid(main.boss) and not _boss_at.has(main.sortie.part):
+			_boss_at[main.sortie.part] = int(main.elapsed)
 			_boss_t = int(main.elapsed)
+		if main.sortie.resting and not _part_end.has(main.sortie.part):
+			_part_end[main.sortie.part] = int(main.elapsed)
+			_part_lvl[main.sortie.part] = main.level
+		if main.hud._intro != null:
+			main.hud._end_intro()
+		_part = main.sortie.part
 		if is_instance_valid(main.sortie._camp) and frames % 30 == 0:
 			main.sortie._camp._go()
 	else:
@@ -92,6 +107,10 @@ func _process(_delta: float) -> bool:
 		var sp: Vector2 = main.boss._slam_pos
 		if me.distance_to(sp) < main.boss.slam_radius + 40.0:
 			dir = (me - sp).normalized() if me != sp else Vector2.RIGHT
+	# Бросок вожака (Морской змей): он замер и целится — живой игрок уходит вбок с линии броска.
+	if is_instance_valid(main.boss) and main.boss._lunge >= 0.0 and me.distance_to(main.boss.global_position) < 460.0:
+		var side: Vector2 = me.direction_to(main.boss.global_position).orthogonal()
+		dir = side if main.sortie.island.walkable(me + side * 60.0) else -side
 	main.joystick.vector = dir.normalized() if dir.length() > 0.05 else Vector2.RIGHT.rotated(t * 0.5) * 0.3
 
 	if _hp_was >= 0 and main.player.hp < _hp_was:
@@ -124,7 +143,7 @@ func _process(_delta: float) -> bool:
 		if choices.size() == buttons.size():
 			var best_rank := 99
 			for i in choices.size():
-				var r := PREFER.find(choices[i].id)
+				var r := prefer.find(choices[i].id)
 				if r >= 0 and r < best_rank:
 					best_rank = r
 					pick = i
@@ -135,7 +154,8 @@ func _process(_delta: float) -> bool:
 			night_no, hero, perks if perks != "" else "-", "WIN" if main.won else "LOSE",
 			int(main.elapsed), main.level, main.kills, main.hits_taken, main.player.hp, main.player.max_hp,
 			main.shells_this_run], " by=", hit_by,
-			(" dark=%d boss_at=%d" % [main.sortie.darkness(), _boss_t]) if sortie else "", " alive=", alive_max)
+			(" dark=%d part=%d boss_at=%s part_end=%s lvl_at=%s super=%s" % [main.sortie.darkness(), _part, _boss_at, _part_end, _part_lvl,
+				main.player.weapon_slot("harpoon").get("super", false)]) if sortie else "", " alive=", alive_max)
 		return true
 	if frames > 60 * 600:
 		print("RESULT night=%d hero=%s TIMEOUT boss_hp=%s" % [night_no, hero,

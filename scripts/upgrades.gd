@@ -111,6 +111,15 @@ const WEAPON_STEPS := {
 }
 const WEAPON_RATE := 0.8  ## интервал оружия на уровне «rate» умножается на это
 
+## Суперверсии: оружие на последнем уровне вместе с амулетом превращается в усиленное.
+## Пока одна: гарпуны 5 уровня + «Рог» = «Шквал» (второй залп следом за первым, пробивает ещё двоих).
+const SUPERS := {
+	"harpoon": {"amulet": "multishot", "title": "Шквал гарпунов", "text": "Шквал гарпунов: два залпа подряд, пробивают ещё двоих",
+		"hint": "★ С амулетом «Рог»: Шквал гарпунов", "hint_amulet": "★ С гарпунами 5 ур.: Шквал гарпунов"},
+}
+const SUPER_PIERCE := 2
+const SUPER_DELAY := 0.13  ## через сколько секунд летит второй залп
+
 ## Амулеты: бывшие карточки улучшений, ставшие предметами. Урон, скорость атаки и снаряды
 ## действуют на всё оружие сразу.
 const AMULETS := [
@@ -130,6 +139,31 @@ const SHIELD_RECHARGE := [0.0, 12.0, 8.0, 5.0]
 const SPEED_PCT := [100, 115, 130, 145]
 const MAGNET_PCT := [100, 160, 220, 280]
 const BEAM_DEG := [30, 40, 53, 70]  ## полная ширина луча
+
+
+## Какое оружие сейчас готово стать суперверсией (и ещё не стало): его id или "".
+static func super_ready(taken: Dictionary, player: Player) -> String:
+	for id: String in SUPERS:
+		if int(taken.get(id, 0)) >= WEAPON_MAX and int(taken.get(SUPERS[id].amulet, 0)) >= 1 \
+				and player.has_weapon(id) and not player.weapon_slot(id).get("super", false):
+			return id
+	return ""
+
+
+static func super_text(id: String) -> String:
+	return SUPERS[id].text
+
+
+## Строка-подсказка на карточке: этот выбор соберёт суперверсию. Пусто — не соберёт.
+static func _super_hint(id: String, level: int, player: Player) -> String:
+	if player == null:
+		return ""
+	if SUPERS.has(id) and level + 1 == WEAPON_MAX and player.projectiles > 0:
+		return "\n" + Lang.t(SUPERS[id].hint)
+	for w: String in SUPERS:
+		if SUPERS[w].amulet == id and level == 0 and int(player.weapon_slot(w).get("level", 0)) >= WEAPON_MAX:
+			return "\n" + Lang.t(SUPERS[w].hint_amulet)
+	return ""
 
 
 static func is_weapon(id: String) -> bool:
@@ -198,6 +232,10 @@ static func apply(id: String, player: Player, level: int) -> void:
 
 ## Что изменится, если взять предмет ещё раз: «Урон: 1 → 2». level — сколько раз уже взят.
 static func describe(id: String, level: int, player: Player) -> String:
+	return _describe(id, level, player) + _super_hint(id, level, player)
+
+
+static func _describe(id: String, level: int, player: Player) -> String:
 	if is_weapon(id):
 		return _describe_weapon(id, level, player)
 	var n := level + 1

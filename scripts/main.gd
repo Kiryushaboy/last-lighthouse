@@ -96,6 +96,11 @@ func _ready() -> void:
 	tutorial = night.get("tutorial", false)
 	_pace = night.get("pace", 1.0)
 	Upgrades.banned = []
+	# Продолжение вылазки с привала: сохранение берём один раз, новая вылазка его стирает.
+	var saved: Dictionary = SaveData.sortie_run if (SaveData.resume_sortie and night.get("sortie", false)) else {}
+	SaveData.resume_sortie = false
+	if night.get("sortie", false) and saved.is_empty():
+		SaveData.clear_sortie()
 	if night.get("sortie", false):
 		# Вылазка: большой остров, маяк острова погашен (луча нет), ход ведёт SortieRun.
 		ARENA = Arena.bounds()
@@ -115,7 +120,10 @@ func _ready() -> void:
 	camera.limit_right = int(ARENA.end.x)
 	camera.limit_bottom = int(ARENA.end.y)
 
-	_apply_workshop()
+	if saved.is_empty():
+		_apply_workshop()
+	else:
+		_restore(saved)
 	player.died.connect(_on_player_died)
 	player.health_changed.connect(hud.set_health)
 	player.health_changed.connect(_count_hits)
@@ -140,9 +148,14 @@ func _ready() -> void:
 	if night.get("sortie", false):
 		sortie = SortieRun.new()
 		sortie.main = self
+		sortie._resume = saved
 		add_child(sortie)
-		hud.show_intro(tr("Вылазка · %s") % tr(sortie.info().title), tr("Маяк острова погашен. Тьма сгущается с каждой минутой"),
-				tr("победите %d врагов, и выйдет вожак") % int(sortie.info().kills))
+		if saved.is_empty():
+			hud.show_intro(tr("Вылазка · %s") % tr(sortie.info().title), tr(sortie.info().intro),
+					tr("победите %d врагов, и выйдет вожак") % int(sortie.info().kills))
+		else:
+			hud.set_xp(xp, xp_to_next, level)
+			hud.set_shells(shells_this_run)
 	elif tutorial:
 		# В обучении погибнуть трудно: запас сердец побольше.
 		player.max_hp += 4
@@ -188,6 +201,7 @@ func _apply_workshop() -> void:
 	Heroes.apply(Heroes.current(), player)
 	upgrades_taken[player.weapon] = 1  # оружие героя сразу в первом слоте, 1 уровень
 	player.max_hp += SaveData.level_of("hp")
+	_apply_perks()
 	# Ступени за покупку героев (неважно каких): каждый купленный делает всех чуть сильнее.
 	var bought := Heroes.bought_count()
 	if bought >= 1:
@@ -202,10 +216,6 @@ func _apply_workshop() -> void:
 			upgrades_taken[gift] = 1
 			Upgrades.apply(gift, player, 1)
 	player.hp = player.max_hp
-	player.crit_chance = 0.08 * SaveData.level_of("crit")
-	player.speed *= 1.0 + 0.05 * SaveData.level_of("speed")
-	player.damage += SaveData.level_of("power")
-	player.pickup_radius *= 1.0 + 0.15 * SaveData.level_of("pull")
 	if SaveData.level_of("bubble") > 0:
 		upgrades_taken["shield"] = 1
 		Upgrades.apply("shield", player, 1)
@@ -215,6 +225,72 @@ func _apply_workshop() -> void:
 			break
 		upgrades_taken[choice[0].id] = upgrades_taken.get(choice[0].id, 0) + 1
 		Upgrades.apply(choice[0].id, player, upgrades_taken[choice[0].id])
+
+
+## Бонусы мастерской, которые не предметы: шанс двойного урона, скорость, урон, радиус сбора.
+func _apply_perks() -> void:
+	player.crit_chance = 0.08 * SaveData.level_of("crit")
+	player.speed *= 1.0 + 0.05 * SaveData.level_of("speed")
+	player.damage += SaveData.level_of("power")
+	player.pickup_radius *= 1.0 + 0.15 * SaveData.level_of("pull")
+
+
+# --- Сохранение на привале ---------------------------------------------
+
+## Привал: записать вылазку, чтобы после выхода из игры продолжить с этого костра.
+## choices — три предмета этого привала: при возвращении они те же, перебрать их выходом нельзя.
+func save_camp(choices: Array) -> void:
+	SaveData.save_sortie({"v": 1, "hero": Upgrades._hero, "part": sortie.part, "dark_time": sortie.dark_time,
+		"elapsed": elapsed, "kills": kills, "hits": hits_taken, "bosses": _bosses_beaten,
+		"level": level, "xp": xp, "shells": shells_this_run, "taken": upgrades_taken.duplicate(),
+		"hp": player.hp, "max_hp": player.max_hp, "revive": _revive_offered,
+		"choices": choices.map(func(c): return c.id)})
+
+
+## Вернуть героя таким, каким он сел у костра: герой, предметы по порядку, сердца, опыт, счёт.
+func _restore(st: Dictionary) -> void:
+	Heroes.apply(Heroes.get_hero(st.get("hero", SaveData.hero)), player)
+	_apply_perks()
+	upgrades_taken = {}
+	var taken: Dictionary = st.get("taken", {})
+	for id: String in taken:
+		var n := int(taken[id])
+		for lvl in range(1, n + 1):
+			if not (lvl == 1 and id == player.weapon):  # оружие героя уже в первом слоте
+				Upgrades.apply(id, player, lvl)
+		upgrades_taken[id] = n
+	if not upgrades_taken.has(player.weapon):
+		upgrades_taken[player.weapon] = 1
+	player.max_hp = int(st.get("max_hp", player.max_hp))
+	player.hp = clampi(int(st.get("hp", player.max_hp)), 1, player.max_hp)
+	elapsed = float(st.get("elapsed", 0.0))
+	kills = int(st.get("kills", 0))
+	hits_taken = int(st.get("hits", 0))
+	_bosses_beaten = int(st.get("bosses", 0))
+	level = int(st.get("level", 1))
+	xp = int(st.get("xp", 0))
+	xp_to_next = int(xp_needed(level) * SortieRun.XP_COST)
+	shells_this_run = int(st.get("shells", 0))
+	_revive_offered = bool(st.get("revive", false))
+	check_super(true)
+
+
+## Суперверсия: гарпуны 5 уровня вместе с амулетом «Рог» становятся «Шквалом».
+## quiet — без надписи и вспышки (вылазка продолжена с привала, шквал уже был).
+func check_super(quiet := false) -> void:
+	var id := Upgrades.super_ready(upgrades_taken, player)
+	if id == "":
+		return
+	player.weapon_slot(id)["super"] = true
+	if quiet:
+		return
+	Sound.play("levelup")
+	Settings.vibrate(120, 0.8)
+	Fx.flash(Color(1, 0.85, 0.4, 0.6), 0.7)
+	Fx.ring(player.global_position, Color(1, 0.85, 0.4), 360.0, 0.8, 14.0)
+	Fx.burst(player.global_position, Color(1, 0.85, 0.4), 40, 460.0, 7.0)
+	hud.show_boss_banner(tr("Суперверсия!"), tr(Upgrades.super_text(id)))
+	Analytics.design("Sortie:Super:%s" % id.capitalize())
 
 
 # --- Пауза -------------------------------------------------------------
@@ -299,7 +375,7 @@ func _on_spawn_request(enemy_type: String, at: Vector2) -> void:
 		_spawn_enemy.call_deferred(elapsed, enemy_type, at.clamp(ARENA.position, ARENA.end))
 
 
-func _spawn_enemy(elapsed: float, enemy_type := "", at := Vector2.INF) -> void:
+func _spawn_enemy(elapsed: float, enemy_type := "", at := Vector2.INF, elite := false) -> void:
 	var scene: PackedScene = ENEMY_SCENES[enemy_type] if enemy_type != "" else _pick_enemy_type(elapsed)
 	var enemy := scene.instantiate() as Enemy
 	enemy.target = player
@@ -311,6 +387,8 @@ func _spawn_enemy(elapsed: float, enemy_type := "", at := Vector2.INF) -> void:
 	enemy.max_hp = maxi(1, roundi(enemy.max_hp * grow * night.hp))
 	# Обычные враги не быстрее героя без бонусов: от них всегда можно убежать.
 	enemy.speed = minf(enemy.speed * night.speed * (sortie.speed_mult() if sortie else 1.0), MAX_ENEMY_SPEED)
+	if elite:
+		enemy.make_elite()
 	if enemy is Squid:
 		(enemy as Squid).projectile_container = enemy_projectiles
 	elif enemy is Puffer:
@@ -425,7 +503,7 @@ func _add_shells(amount: int) -> void:
 ## Случайный тип врага с учётом весов среди уже открывшихся к этой секунде.
 func _pick_enemy_type(elapsed: float) -> PackedScene:
 	# Записи ночи: [тип, с какой секунды, вес].
-	var open: Array = night.enemies.filter(func(t): return elapsed >= t[1])
+	var open: Array = sortie.enemy_table() if sortie else night.enemies.filter(func(t): return elapsed >= t[1])
 	# Стрелков (кальмаров, рыб-ежей) одновременно немного: иначе экран тонет в чернилах.
 	var alive := {}
 	for e in enemies.get_children():
@@ -524,6 +602,7 @@ func _on_upgrade_chosen(id: String) -> void:
 	Upgrades.apply(id, player, upgrades_taken[id])
 	hud.set_health(player.hp, player.max_hp)
 	get_tree().paused = false
+	check_super()
 	if _tut:
 		_tut.on_upgrade_chosen()
 	if _pending_levels > 0:
@@ -587,6 +666,7 @@ func _finish(victory: bool) -> void:
 	get_tree().paused = true
 	var gift := 0
 	if sortie:
+		SaveData.clear_sortie()  # вылазка кончилась: продолжать с привала больше нечего
 		if victory:
 			SaveData.light_lantern()
 	else:
@@ -610,6 +690,7 @@ func _finish(victory: bool) -> void:
 		"won": victory, "title": night.title, "level": level, "tutorial": tutorial,
 		"survived": elapsed, "shells": shells_this_run, "gift": gift, "kills": kills, "daily": daily_done,
 		"sortie": sortie != null, "part": tr(sortie.info().title) if sortie else "",
+		"part_done": tr(sortie.info().done) if sortie else "",
 		"darkness": sortie.darkness() if sortie else 0,
 	})
 
@@ -636,6 +717,7 @@ func _report_quit(how: String) -> void:
 
 func _restart() -> void:
 	_report_quit("Restart")
+	SaveData.clear_sortie()  # «Заново» — это новая вылазка с причала
 	Fx.reset()
 	get_tree().paused = false
 	get_tree().reload_current_scene()
