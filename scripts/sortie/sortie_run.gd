@@ -12,23 +12,25 @@ extends Node
 ## Части вылазки. kills — сколько врагов победить, чтобы вышел вожак.
 ## enemies — кто нападает: [вид, с какой секунды части, вес]. ramp — темп в первую секунду части.
 ## elite_every — раз во столько секунд выходит элитный враг (0 — элитных нет).
+## hp — во сколько раз крепче враги этой части, count — во сколько раз их больше (14 дек: герой к Маяку
+## вырастает с 7-го до 13-го уровня, поэтому дальние части плотнее; Берег — мягкий вход).
 ## touch — урон вожака при ударе вблизи (Змей бьёт слабее, зато бросается); summon — кого и по сколько зовёт вожак; lunge — раз во столько секунд вожак бросается (0 — нет).
 ## slam — удар издалека с малым кругом: [раз во столько секунд, радиус круга] (только у Кракена, решено 12 дек).
 const PARTS := [
-	{"id": "bereg", "title": "Берег", "done": "Берег пройден", "kills": 200, "ramp": 0.3,
+	{"id": "bereg", "title": "Берег", "done": "Берег пройден", "kills": 200, "ramp": 0.3, "hp": 1.0, "count": 1.0,
 		"enemies": [["crab", 0, 1.0], ["jellyfish", 25, 0.6]], "elite_every": 0.0, "elites": [],
-		"boss": "crab_king", "touch": 2, "boss_hp": 3.0, "boss_speed": 1.7, "summon": ["crab", 5], "lunge": 0.0,
+		"boss": "crab_king", "touch": 1, "boss_hp": 2.5, "boss_speed": 1.4, "summon": ["crab", 5], "lunge": 0.0,
 		"intro": "Маяк острова погашен. Тьма сгущается с каждой минутой",
 		"camp": SortieIsland.CAMP1, "center": SortieIsland.C_B, "next": "Дальше: глубь острова"},
-	{"id": "glub", "title": "Глубь", "done": "Глубь пройдена", "kills": 400, "ramp": 0.55,
+	{"id": "glub", "title": "Глубь", "done": "Глубь пройдена", "kills": 300, "ramp": 0.55, "hp": 1.2, "count": 1.0,
 		"enemies": [["crab", 0, 1.0], ["jellyfish", 0, 0.6], ["squid", 8, 0.3], ["puffer", 45, 0.3], ["angler", 85, 0.45]],
 		"elite_every": 30.0, "elites": ["crab", "jellyfish", "angler"],
 		"boss": "serpent", "touch": 1, "boss_hp": 5.0, "boss_speed": 1.3, "summon": ["jellyfish", 3], "lunge": 6.5,
 		"intro": "В глуби острова тесно и темно. Здесь твари крупнее",
 		"camp": SortieIsland.CAMP2, "center": SortieIsland.C_G, "next": "Дальше: маяк"},
-	{"id": "mayak", "title": "Маяк", "done": "Маяк Причала горит", "kills": 150, "ramp": 0.7,
+	{"id": "mayak", "title": "Маяк", "done": "Маяк Причала горит", "kills": 250, "ramp": 0.7, "hp": 2.0, "count": 1.4,
 		"enemies": [["crab", 0, 1.0], ["jellyfish", 0, 0.6], ["squid", 0, 0.3], ["puffer", 20, 0.3], ["angler", 40, 0.45]],
-		"elite_every": 25.0, "elites": ["crab", "jellyfish", "angler"],
+		"elite_every": 12.0, "elites": ["crab", "jellyfish", "angler"],
 		"boss": "kraken", "touch": 1, "boss_hp": 8.0, "boss_speed": 1.0, "summon": ["squid", 3], "lunge": 0.0,
 		"slam": [3.0, 50.0],
 		"intro": "Кракен спит у погасшего маяка. Шум боя его разбудит",
@@ -215,7 +217,7 @@ func spawn_wave() -> void:
 	if resting:
 		return
 	var r := ramp()
-	var want: float = (1.0 + main.RAMP_COUNT * r) * float(main.night.spawn) * SPAWN * main.SPAWN_K * count_mult()
+	var want: float = float(info().count) * (1.0 + main.RAMP_COUNT * r) * float(main.night.spawn) * SPAWN * main.SPAWN_K * count_mult()
 	if is_instance_valid(main.boss):
 		want *= 0.5
 	_carry += want

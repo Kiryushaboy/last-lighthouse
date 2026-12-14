@@ -421,7 +421,7 @@ func _spawn_enemy(elapsed: float, enemy_type := "", at := Vector2.INF, elite := 
 	# Со временем враги плавно крепчают и чуть ускоряются.
 	var grow := 1.0 + RAMP_HP * r
 	enemy.speed *= 1.0 + RAMP_SPEED * r
-	enemy.max_hp = maxi(1, roundi(enemy.max_hp * grow * night.hp))
+	enemy.max_hp = maxi(1, roundi(enemy.max_hp * grow * night.hp * (float(sortie.info().hp) if sortie else 1.0)))
 	# Обычные враги не быстрее героя без бонусов: от них всегда можно убежать.
 	enemy.speed = minf(enemy.speed * night.speed * (sortie.speed_mult() if sortie else 1.0), MAX_ENEMY_SPEED)
 	if elite:
