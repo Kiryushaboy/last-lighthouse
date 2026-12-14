@@ -28,6 +28,9 @@ var _amulet_slots: HBoxContainer
 var _choices: VBoxContainer
 
 var _picking := false
+var hint_on := false  ## обучение: под предметами подсказка, а места оружия и амулетов светятся
+var _hint: VBoxContainer
+var _marks: _Marks
 var last_choices: Array = []  ## что предложено сейчас (читает бот проверки баланса)
 
 
@@ -89,6 +92,27 @@ func _ready() -> void:
 	_choices.name = "Choices"
 	_choices.add_theme_constant_override("separation", 0)
 	box.add_child(_choices)
+	# Подсказка первых выборов (обучение по ходу вылазки).
+	_hint = VBoxContainer.new()
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint.add_theme_constant_override("separation", 16)
+	box.add_child(_hint)
+	_hint.add_child(WatchUi.spacer(18))
+	var tag := Label.new()
+	tag.text = tr("ПЕРВОЕ УЛУЧШЕНИЕ")
+	tag.add_theme_font_size_override("font_size", 25)
+	tag.add_theme_color_override("font_color", MobIntro.CYAN)
+	_hint.add_child(tag)
+	_hint.add_child(MobIntro.line(tr("Выберите одно из трёх."), tr("Оно с вами до конца вылазки."), MobIntro.GOLD, "check", 29, false))
+	_hint.add_child(MobIntro.line(tr("Оружие"), tr("бьёт врагов само. Мест два."), MobIntro.CYAN, "weapon", 29, false))
+	_hint.add_child(MobIntro.line(tr("Амулет"), tr("помогает всё время. Мест три."), MobIntro.CYAN, "amulet", 29, false))
+	_hint.add_child(MobIntro.line(tr("Полоски"), tr("уровень предмета. Тот же предмет ещё раз делает его сильнее."), MobIntro.GOOD, "levels", 29))
+	_hint.hide()
+	_marks = _Marks.new()
+	_marks.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_marks)
+	_marks.hide()
 
 
 ## Подпись («ОРУЖИЕ» / «АМУЛЕТЫ») и ряд ячеек под ней. Амулеты прижаты вправо.
@@ -117,6 +141,9 @@ func show_choices(choices: Array, taken := {}, player: Player = null) -> void:
 	for i in choices.size():
 		_choices.add_child(_make_row(choices[i], taken.get(choices[i].id, 0), player, i < choices.size() - 1))
 	show()
+	_hint.visible = hint_on
+	_marks.visible = hint_on
+	_marks.rows = [_weapon_slots, _amulet_slots]
 	_dim.modulate.a = 0.0
 	create_tween().set_ignore_time_scale().tween_property(_dim, "modulate:a", 1.0, 0.2)
 	UiFx.bump(_title, 1.1)
@@ -265,6 +292,27 @@ static func _bold() -> FontVariation:
 	var ts := TextServerManager.get_primary_interface()
 	f.variation_opentype = {ts.name_to_tag("wght"): 600}
 	return f
+
+
+## Золотые рамки вокруг мест оружия и амулетов, пока висит подсказка обучения.
+class _Marks extends Control:
+	var rows: Array = []
+
+	func _process(_delta: float) -> void:
+		if visible:
+			queue_redraw()
+
+	func _draw() -> void:
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0, 0, 0, 0)
+		st.border_color = Color(1.0, 0.84, 0.4)
+		st.set_border_width_all(4)
+		st.set_corner_radius_all(26)
+		st.shadow_color = Color(1.0, 0.84, 0.4, 0.35)
+		st.shadow_size = 14
+		st.anti_aliasing = true
+		for r: Control in rows:
+			draw_style_box(st, r.get_global_rect().grow(12.0))
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -23,6 +23,29 @@ func _ready() -> void:
 	await _until_intro(12.0)
 	await _shot("2_crab")
 	await _close_intro()
+	# Первая искра: табличка «Опыт» с подсветкой полосы сверху.
+	for e in main.enemies.get_children():
+		e.queue_free()
+	main._spawn_gem(main.player.global_position + Vector2(70, -140), 1)
+	main._intro_next = 0.0
+	await _until_intro(6.0)
+	await _shot("2a_spark")
+	await _close_intro()
+	# Первый выбор улучшения с подсказкой, потом строка про ракушку.
+	main._add_xp(20)
+	await _wait_always(1.3)
+	await _shot("2b_upgrade")
+	var buttons: Array = main.upgrade_menu.get_node("Box/Choices").get_children()
+	(buttons[0] as Button).pressed.emit()
+	await _wait_always(0.5)
+	while main.upgrade_menu.visible:
+		buttons = main.upgrade_menu.get_node("Box/Choices").get_children()
+		(buttons[0] as Button).pressed.emit()
+		await _wait_always(0.5)
+	main._spawn_gem(main.player.global_position + Vector2(-80, -150), 1, true)
+	await _wait(1.0)
+	await _shot("2c_tip")
+	main._intro_next = 0.0
 	var p: Vector2 = main.player.global_position
 	main._spawn_enemy(main.elapsed, "jellyfish", p + Vector2(-90, -180))
 	await _until_intro(6.0)
@@ -37,6 +60,18 @@ func _ready() -> void:
 	await _close_intro()
 	await _wait_always(1.5)
 	await _shot("5_after")
+	# Первый привал: строка-подсказка у костра.
+	if is_instance_valid(main.boss):
+		main.boss.hit(99999)
+	var t := 0.0
+	while not is_instance_valid(main.sortie._camp) and t < 14.0:
+		if main.upgrade_menu.visible:
+			var rows: Array = main.upgrade_menu.get_node("Box/Choices").get_children()
+			(rows[0] as Button).pressed.emit()
+		await _wait_always(0.3)
+		t += 0.3
+	await _wait_always(2.2)
+	await _shot("5b_camp")
 	main._finish(false)
 	await _wait_always(2.5)
 	await _shot("6_end")

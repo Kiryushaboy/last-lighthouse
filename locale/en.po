@@ -2323,3 +2323,93 @@ msgstr "Crab"
 
 msgid "Медуза"
 msgstr "Jellyfish"
+
+msgid "ИСКРА СВЕТА"
+msgstr "SPARK OF LIGHT"
+
+msgid "Опыт"
+msgstr "Experience"
+
+msgid "Подбирайте искры"
+msgstr "Pick up sparks"
+
+msgid "они падают из побеждённых врагов."
+msgstr "defeated enemies drop them."
+
+msgid "Полоса сверху"
+msgstr "The bar at the top"
+
+msgid "заполнится, и вы выберете улучшение."
+msgstr "fills up, and you choose an upgrade."
+
+msgid "Это свет, который тварь унесла с собой."
+msgstr "This is the light the creature carried away."
+
+msgid "ПЕРВОЕ УЛУЧШЕНИЕ"
+msgstr "FIRST UPGRADE"
+
+msgid "Выберите одно из трёх."
+msgstr "Pick one of three."
+
+msgid "Оно с вами до конца вылазки."
+msgstr "It stays with you until the sortie ends."
+
+msgid "бьёт врагов само. Мест два."
+msgstr "strikes enemies on its own. Two slots."
+
+msgid "Амулет"
+msgstr "Amulet"
+
+msgid "помогает всё время. Мест три."
+msgstr "helps all the time. Three slots."
+
+msgid "Полоски"
+msgstr "Pips"
+
+msgid "уровень предмета. Тот же предмет ещё раз делает его сильнее."
+msgstr "the item's level. Picking the same item again makes it stronger."
+
+msgid "Ракушка."
+msgstr "A shell."
+
+msgid "Остаётся у вас после вылазки."
+msgstr "It stays with you after the sortie."
+
+msgid "На ракушки улучшают героя в мастерской"
+msgstr "Spend shells in the workshop to grow stronger"
+
+msgid "Сердце потеряно."
+msgstr "A heart is lost."
+
+msgid "Кончатся сердца, и вылазка окончена."
+msgstr "Run out of hearts and the sortie is over."
+
+msgid "Не давайте врагам подойти вплотную"
+msgstr "Don't let enemies get close"
+
+msgid "Тьма сгущается."
+msgstr "The dark thickens."
+
+msgid "Врагов больше с каждой минутой."
+msgstr "More enemies come every minute."
+
+msgid "Чем дольше бой, тем труднее"
+msgstr "The longer the fight, the harder it gets"
+
+msgid "До вожака."
+msgstr "To the leader."
+
+msgid "Побеждайте врагов: счёт в углу сверху."
+msgstr "Defeat enemies: the count is in the top corner."
+
+msgid "Вожак сторожит путь дальше"
+msgstr "The leader guards the way onward"
+
+msgid "Привал."
+msgstr "Camp."
+
+msgid "Сердце вернулось, тьма ждёт."
+msgstr "A heart is back, the dark waits."
+
+msgid "Возьмите один предмет и идите дальше"
+msgstr "Take one item and move on"

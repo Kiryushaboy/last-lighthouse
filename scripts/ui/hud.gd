@@ -252,3 +252,8 @@ func _fit_banner_title() -> void:
 	while fs > 34 and font.get_string_size(t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
 		fs -= 2
 	t.add_theme_font_size_override("font_size", fs)
+
+
+## Где на экране полоса опыта: обучение подсвечивает её вместе с первой искрой.
+func xp_rect() -> Rect2:
+	return _xp_bar.get_global_rect().grow(8.0)

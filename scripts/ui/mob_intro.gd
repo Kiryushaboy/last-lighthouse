@@ -2,7 +2,8 @@ class_name MobIntro
 extends CanvasLayer
 ## Обучение по ходу вылазки. Когда игрок впервые встречает врага, бой замирает, свет падает
 ## на этого врага, и рядом три короткие строки: чем опасен, чем слаб и строка истории.
-## Каждый враг показывается один раз за всю игру (SaveData.seen_mobs).
+## Так же рассказывает о вещах самой игры (TOPICS): первая искра опыта.
+## Каждая табличка показывается один раз за всю игру (SaveData.seen_mobs).
 ## Закрывается касанием, но не раньше MIN_TIME и не позже MAX_TIME секунд.
 
 signal closed
@@ -14,6 +15,7 @@ const GOLD := Color(1.0, 0.84, 0.4)
 const CYAN := Color(0.37, 0.9, 1.0)
 const BAD := Color(1.0, 0.48, 0.42)
 const GOOD := Color(0.44, 0.94, 0.78)
+const COLORS := {"bad": BAD, "good": GOOD, "gold": GOLD, "cyan": CYAN}
 
 ## Что сказать о враге. bad_word и good_word отдельно: «Опасна» и «Слаба» у медузы.
 const MOBS := {
@@ -31,18 +33,31 @@ const MOBS := {
 		"story": "Сторожит проход в Глубь с той ночи, как погас маяк."},
 }
 
+## Таблички не о врагах. lines: значок, цвет, выделенное слово, пояснение.
+const TOPICS := {
+	"spark": {"tag": "ИСКРА СВЕТА", "name": "Опыт",
+		"lines": [["gem", "good", "Подбирайте искры", "они падают из побеждённых врагов."],
+			["bar", "gold", "Полоса сверху", "заполнится, и вы выберете улучшение.", false]],
+		"story": "Это свет, который тварь унесла с собой."},
+}
+
 const SHADER := """shader_type canvas_item;
 uniform vec2 screen = vec2(720.0, 1560.0);
 uniform vec2 at = vec2(360.0, 600.0);
 uniform float r = 90.0;
+uniform vec4 box = vec4(-9999.0, -9999.0, 0.0, 0.0);
 uniform float open = 1.0;
 uniform vec4 glow : source_color = vec4(1.0, 0.84, 0.4, 1.0);
 void fragment() {
-	float d = length(UV * screen - at) - r;
-	float shade = smoothstep(0.0, 70.0, d) * 0.85;
+	vec2 px = UV * screen;
+	float d = length(px - at) - r;
+	// Второе светлое окно — скруглённая полоса (например, полоса опыта).
+	vec2 q = abs(px - box.xy) - box.zw + vec2(box.w);
+	float d2 = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - box.w;
+	float shade = min(smoothstep(0.0, 70.0, d), smoothstep(0.0, 26.0, d2)) * 0.85;
 	float pulse = 0.5 + 0.5 * sin(TIME * 3.0);
-	float line = smoothstep(3.4, 1.4, abs(d));
-	float halo = exp(-abs(d) * 0.07) * (0.22 + 0.14 * pulse);
+	float line = max(smoothstep(3.4, 1.4, abs(d)), smoothstep(3.4, 1.4, abs(d2)));
+	float halo = max(exp(-abs(d) * 0.07), exp(-abs(d2) * 0.12)) * (0.22 + 0.14 * pulse);
 	float light = clamp(line + halo, 0.0, 1.0);
 	vec3 col = mix(vec3(0.008, 0.02, 0.045), glow.rgb, light);
 	COLOR = vec4(col, max(shade, light * 0.95) * open);
@@ -61,12 +76,21 @@ var _below := true
 
 
 static func knows(kind: String) -> bool:
-	return MOBS.has(kind)
+	return MOBS.has(kind) or TOPICS.has(kind)
 
 
-## Нужно ли рассказать об этом враге: о нём есть что сказать и игрок его ещё не видел.
+## Нужно ли рассказать об этом: о нём есть что сказать и игрок этого ещё не видел.
 static func wanted(kind: String) -> bool:
-	return MOBS.has(kind) and not SaveData.seen_mobs.has(kind)
+	return knows(kind) and not SaveData.seen_mobs.has(kind)
+
+
+## Табличка в общем виде: пометка, имя, строки и история.
+static func _info_of(kind: String) -> Dictionary:
+	if TOPICS.has(kind):
+		return TOPICS[kind]
+	var m: Dictionary = MOBS[kind]
+	return {"tag": "ВОЖАК" if m.get("boss", false) else "НОВЫЙ ВРАГ", "name": m.name,
+		"lines": [["bad", "bad", m.bad_word, m.bad], ["good", "good", m.good_word, m.good]], "story": m.story}
 
 
 func _ready() -> void:
@@ -74,11 +98,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
-## Показать табличку. who — враг, radius — радиус светлого круга на экране.
-func open(kind: String, who: Node2D, radius: float) -> void:
+## Показать табличку. who — о ком или о чём речь, radius — радиус светлого круга на экране,
+## box — ещё одно светлое окно (прямоугольник на экране), если нужно.
+func open(kind: String, who: Node2D, radius: float, box_rect := Rect2()) -> void:
 	_who = who
 	var focus := who.get_global_transform_with_canvas().origin
-	var info: Dictionary = MOBS[kind]
+	var info := _info_of(kind)
 	var screen := get_viewport().get_visible_rect().size
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -94,6 +119,9 @@ func open(kind: String, who: Node2D, radius: float) -> void:
 	_mat.set_shader_parameter("screen", screen)
 	_mat.set_shader_parameter("at", focus)
 	_mat.set_shader_parameter("r", radius)
+	if box_rect.size.x > 0.0:
+		var c := box_rect.get_center()
+		_mat.set_shader_parameter("box", Vector4(c.x, c.y, box_rect.size.x / 2.0, box_rect.size.y / 2.0))
 	dim.material = _mat
 	_root.add_child(dim)
 
@@ -104,7 +132,7 @@ func open(kind: String, who: Node2D, radius: float) -> void:
 	box.size = Vector2(screen.x - 108.0, 0)
 	_root.add_child(box)
 	var tag := Label.new()
-	tag.text = tr("ВОЖАК") if info.get("boss", false) else tr("НОВЫЙ ВРАГ")
+	tag.text = tr(info.tag)
 	tag.add_theme_font_size_override("font_size", 25)
 	tag.add_theme_color_override("font_color", CYAN)
 	box.add_child(tag)
@@ -114,10 +142,9 @@ func open(kind: String, who: Node2D, radius: float) -> void:
 	name_l.add_theme_font_size_override("font_size", 64)
 	name_l.add_theme_color_override("font_color", GOLD)
 	box.add_child(name_l)
-	box.add_child(_gap(20))
-	box.add_child(_line(tr(info.bad_word), tr(info.bad), BAD, true))
-	box.add_child(_gap(20))
-	box.add_child(_line(tr(info.good_word), tr(info.good), GOOD, false))
+	for l: Array in info.lines:
+		box.add_child(_gap(20))
+		box.add_child(_line(tr(l[2]), tr(l[3]), COLORS[l[1]], l[0], 32, l.size() < 5))
 	box.add_child(_gap(26))
 	box.add_child(_story(tr(info.story)))
 
@@ -145,7 +172,7 @@ func open(kind: String, who: Node2D, radius: float) -> void:
 	tw.tween_property(_root, "modulate:a", 1.0, 0.25)
 	Sound.play("warning", -12.0)
 	SaveData.mark_seen(kind)
-	Analytics.design("Intro:Mob:%s" % kind.capitalize().replace(" ", ""))
+	Analytics.design("Intro:%s:%s" % ["Topic" if TOPICS.has(kind) else "Mob", kind.capitalize().replace(" ", "")])
 
 
 ## Текст встаёт туда, где врага нет: под кругом, а если враг внизу экрана — над ним.
@@ -205,13 +232,20 @@ func _gap(h: float) -> Control:
 	return c
 
 
-## Строка «значок + цветное слово + пояснение».
-func _line(word: String, text: String, color: Color, bad: bool) -> Control:
+## Строка «значок + цветное слово + пояснение» (её же берёт подсказка при выборе улучшения).
+static func line(word: String, text: String, color: Color, icon: String, font_size := 32, colon := true) -> Control:
+	var m := MobIntro.new()
+	var row := m._line(word, text, color, icon, font_size, colon)
+	m.free()
+	return row
+
+
+func _line(word: String, text: String, color: Color, icon: String, font_size := 32, colon := true) -> Control:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 18)
 	var ic := _Icon.new()
-	ic.bad = bad
+	ic.kind = icon
 	ic.color = color
 	ic.custom_minimum_size = Vector2(44, 44)
 	ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -223,9 +257,9 @@ func _line(word: String, text: String, color: Color, bad: bool) -> Control:
 	l.scroll_active = false
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.add_theme_font_size_override("normal_font_size", 32)
+	l.add_theme_font_size_override("normal_font_size", font_size)
 	l.add_theme_color_override("default_color", Color(0.9, 0.94, 0.98))
-	l.text = "[color=#%s]%s:[/color] %s" % [color.to_html(false), word, text]
+	l.text = "[color=#%s]%s%s[/color] %s" % [color.to_html(false), word, ":" if colon else "", text]
 	row.add_child(l)
 	return row
 
@@ -254,21 +288,59 @@ func _story(text: String) -> Control:
 	return row
 
 
-## Значок строки: треугольник с восклицанием или мишень.
+## Значок строки: треугольник с восклицанием, мишень, искра, полоса, галочка, ячейка, амулет, уровни.
 class _Icon extends Control:
-	var bad := true
+	var kind := "bad"
 	var color := Color.WHITE
 
 	func _draw() -> void:
-		if bad:
-			var pts := PackedVector2Array([Vector2(22, 4), Vector2(41, 38), Vector2(3, 38), Vector2(22, 4)])
-			draw_polyline(pts, color, 3.5, true)
-			draw_line(Vector2(22, 16), Vector2(22, 27), color, 4.0, true)
-			draw_circle(Vector2(22, 32.5), 2.4, color)
-		else:
-			draw_arc(Vector2(22, 22), 17.0, 0.0, TAU, 40, color, 3.5, true)
-			draw_arc(Vector2(22, 22), 8.0, 0.0, TAU, 24, color, 3.5, true)
-			draw_circle(Vector2(22, 22), 2.4, color)
+		match kind:
+			"bad":
+				draw_polyline(PackedVector2Array([Vector2(22, 4), Vector2(41, 38), Vector2(3, 38), Vector2(22, 4)]), color, 3.5, true)
+				draw_line(Vector2(22, 16), Vector2(22, 27), color, 4.0, true)
+				draw_circle(Vector2(22, 32.5), 2.4, color)
+			"good":
+				draw_arc(Vector2(22, 22), 17.0, 0.0, TAU, 40, color, 3.5, true)
+				draw_arc(Vector2(22, 22), 8.0, 0.0, TAU, 24, color, 3.5, true)
+				draw_circle(Vector2(22, 22), 2.4, color)
+			"gem":
+				var g := PackedVector2Array([Vector2(22, 4), Vector2(36, 22), Vector2(22, 40), Vector2(8, 22)])
+				draw_colored_polygon(g, Color(color, 0.2))
+				g.append(g[0])
+				draw_polyline(g, color, 3.5, true)
+			"bar":
+				draw_style_box(_frame(7, 3.5), Rect2(3, 15, 38, 14))
+				draw_style_box(_fill(3), Rect2(8, 19, 17, 6))
+			"check":
+				draw_arc(Vector2(22, 22), 17.0, 0.0, TAU, 40, color, 3.5, true)
+				draw_polyline(PackedVector2Array([Vector2(14, 22), Vector2(20, 28), Vector2(31, 16)]), color, 4.0, true)
+			"weapon":
+				draw_style_box(_frame(9, 3.5), Rect2(5, 5, 34, 34))
+				draw_line(Vector2(14, 30), Vector2(30, 14), color, 3.5, true)
+				draw_polyline(PackedVector2Array([Vector2(21, 14), Vector2(30, 14), Vector2(30, 23)]), color, 3.5, true)
+			"amulet":
+				for i in 10:
+					draw_arc(Vector2(22, 22), 17.0, TAU * i / 10.0, TAU * (i + 0.55) / 10.0, 6, color, 3.5, true)
+				draw_circle(Vector2(22, 22), 6.0, color)
+			"levels":
+				draw_style_box(_fill(4), Rect2(3, 18, 11, 8))
+				draw_style_box(_fill(4), Rect2(17, 18, 11, 8))
+				draw_style_box(_frame(4, 2.5), Rect2(31, 18, 11, 8))
+
+	func _frame(r: int, w: float) -> StyleBoxFlat:
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0, 0, 0, 0)
+		st.border_color = color
+		st.set_border_width_all(int(ceil(w)))
+		st.set_corner_radius_all(r)
+		st.anti_aliasing = true
+		return st
+
+	func _fill(r: int) -> StyleBoxFlat:
+		var st := StyleBoxFlat.new()
+		st.bg_color = color
+		st.set_corner_radius_all(r)
+		return st
 
 
 ## Тонкая золотая черта от круга к тексту.

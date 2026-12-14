@@ -113,6 +113,8 @@ func tick(delta: float) -> void:
 	island.set_dark(_dark_shown)
 	main.hud.set_time_text(main.tr("Тьма %d") % d)
 	if d != _shown_level:
+		if _shown_level >= 0 and d >= 1 and main.tips:
+			main.tips.push("dark")
 		if _shown_level >= 0 and not resting:
 			Sound.play("warning", -10.0)
 			Fx.flash(Color(0.25, 0.1, 0.45, 0.35), 0.5)
@@ -391,6 +393,8 @@ func _to_camp() -> void:
 	_camp = SortieCamp.new()
 	main.add_child(_camp)
 	_camp.open(main, self, Upgrades.pick_choices(main.upgrades_taken, 3))
+	if main.tips:
+		main.tips.push("camp")
 	_camp.done.connect(_on_camp_done)
 	var back := create_tween()
 	back.tween_property(_fade, "color:a", 0.0, 0.5)
