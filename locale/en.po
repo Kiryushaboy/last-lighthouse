@@ -1742,6 +1742,9 @@ msgstr "Reliable on any night"
 msgid "Бьёт только одну цель"
 msgstr "Hits only one target"
 
+msgid "Гарпун пробивает лишь одного врага"
+msgstr "Harpoon pierces just one enemy"
+
 msgid "Толпа легко окружает"
 msgstr "Easily surrounded by a crowd"
 
@@ -2249,6 +2252,9 @@ msgstr "Quests"
 msgid "На островке горит фонарей: %d из 12"
 msgstr "Lanterns lit on the islet: %d of 12"
 
+msgid "нажмите, чтобы начать"
+msgstr "tap to start"
+
 msgid "НОВЫЙ ВРАГ"
 msgstr "NEW ENEMY"
 
@@ -2282,8 +2288,8 @@ msgstr "Crabs used to fear the lighthouse. Now its light is out."
 msgid "быстрая, плывёт рывками."
 msgstr "fast, moves in sudden dashes."
 
-msgid "гибнет от одного попадания, а после рывка замирает."
-msgstr "dies from a single hit and freezes after each dash."
+msgid "хрупкая, а после рывка замирает."
+msgstr "fragile, and freezes after each dash."
 
 msgid "В её куполе тлеет украденный свет."
 msgstr "Stolen light smoulders inside its bell."

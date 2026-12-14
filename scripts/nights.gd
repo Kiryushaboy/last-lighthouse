@@ -10,7 +10,7 @@ const MAX_HITS_FOR_STAR := 2
 const SORTIE := 97
 const SORTIE_NIGHT := {"title": "Вылазка", "time": 0, "sortie": true,
 	"enemies": [["crab", 0, 1.0], ["jellyfish", 25, 0.6]],
-	"hp": 1.0, "speed": 1.0, "spawn": 1.0}
+	"hp": 1.5, "speed": 1.0, "spawn": 1.0}
 
 ## Цвета моря и острова «Причал».
 const THEME := {"deep": Color(0.0, 0.02, 0.06), "shallow": Color(0.02, 0.09, 0.17), "foam": Color(0.3, 0.9, 1.0), "island": Color(0.09, 0.11, 0.17), "island_top": Color(0.12, 0.14, 0.21), "rock": Color(0.17, 0.2, 0.29), "rim": Color(0.3, 0.9, 1.0), "bg": Color(0.06, 0.08, 0.12), "fog": Color(0.22, 0.27, 0.36)}

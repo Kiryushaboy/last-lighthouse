@@ -80,6 +80,7 @@ var shells_this_run := 0
 var boss: Boss
 var _last_hp := 0
 var _pace := 1.0  ## во сколько раз быстрее нарастает темп
+const REVIVE_PUSH := 700.0  ## толчок врагам при «втором шансе»: отлетают примерно на 270
 var _first_run := false  ## первая вылазка игрока: подсказка движения и подарок ракушек
 var _intro_open := false  ## на экране табличка нового врага, бой стоит
 var _intro_t := 0.0
@@ -145,7 +146,7 @@ func _ready() -> void:
 		sortie = SortieRun.new()
 		sortie.main = self
 		add_child(sortie)
-		hud.show_night_banner(tr("Вылазка · %s") % tr(sortie.info().title), tr("Маяк острова погашен. Тьма сгущается с каждой минутой"),
+		hud.show_intro(tr("Вылазка · %s") % tr(sortie.info().title), tr("Маяк острова погашен. Тьма сгущается с каждой минутой"),
 				tr("победите %d врагов, и выйдет вожак") % int(sortie.info().kills))
 		tips = TipLine.new()
 		tips.main = self
@@ -187,6 +188,19 @@ func _apply_workshop() -> void:
 	Heroes.apply(Heroes.current(), player)
 	upgrades_taken[player.weapon] = 1  # оружие героя сразу в первом слоте, 1 уровень
 	player.max_hp += SaveData.level_of("hp")
+	# Ступени за покупку героев (неважно каких): каждый купленный делает всех чуть сильнее.
+	var bought := Heroes.bought_count()
+	if bought >= 1:
+		player.max_hp += 1
+	if bought >= 2:
+		upgrades_taken[player.weapon] = 2
+		Upgrades.apply(player.weapon, player, 2)
+	if bought >= 3:
+		var gifts: Array = Upgrades.amulet_ids().filter(func(id): return not id in Upgrades.banned and not (id == "shield" and SaveData.level_of("bubble") > 0))
+		if not gifts.is_empty():
+			var gift: String = gifts.pick_random()
+			upgrades_taken[gift] = 1
+			Upgrades.apply(gift, player, 1)
 	player.hp = player.max_hp
 	player.crit_chance = 0.08 * SaveData.level_of("crit")
 	player.speed *= 1.0 + 0.05 * SaveData.level_of("speed")
@@ -635,8 +649,9 @@ func _on_revive_ad(ok: bool) -> void:
 	player._invulnerable = 2.5
 	_last_hp = player.hp
 	for e: Node2D in enemies.get_children():
-		if e.global_position.distance_to(player.global_position) < 420.0 and e.has_method("hit"):
-			e.hit(9999)
+		# Только отбрасывает: никого не убивает, вожак стоит где стоял.
+		if e is Enemy and not e is Boss and e.global_position.distance_to(player.global_position) < 420.0:
+			e._knock = player.global_position.direction_to(e.global_position) * REVIVE_PUSH
 	Fx.ring(player.global_position, Color(1.0, 0.9, 0.5), 420.0, 0.6, 14.0)
 	Fx.flash(Color(1, 0.95, 0.7, 0.6), 0.6)
 	Sound.play("levelup")
