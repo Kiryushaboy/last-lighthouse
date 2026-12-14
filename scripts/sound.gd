@@ -6,6 +6,7 @@ extends Node
 const VARIANTS := {
 	"shoot": [1, 2, 3], "hit": [0, 1, 2], "death": [0, 1, 2], "xp": [1, 2, 3], "shell": [1],
 	"levelup": [1], "hurt": [0, 1], "warning": [1], "slam": [1], "win": [1], "lose": [1], "click": [1],
+	"beacon": [1],  # свет маяка у Кракена: синтез tools/sound/make_beacon.py
 }
 const MUSIC := {"menu": "res://audio/music/menu.ogg", "map": "res://audio/music/map.ogg",
 		"battle": "res://audio/music/battle.ogg", "boss": "res://audio/music/boss.ogg",

@@ -68,6 +68,7 @@ var _slam_timer := 2.0
 var _slam_warning := -1.0
 var _slam_pos := Vector2.ZERO
 var _summon_timer := 5.0
+var slam_hits := 0  ## сколько раз удар по кругу попал (для бота баланса)
 ## Бросок вожака ближнего боя (Морской змей в вылазке): замирает и сжимается, потом летит по прямой
 ## туда, где стоял герой. Красного круга нет: это удар телом, предупреждение — сам замах.
 const LUNGE_WARN := 0.6
@@ -218,6 +219,7 @@ func _update_slam(delta: float) -> void:
 			Fx.ring(_slam_pos, Color(1, 0.4, 0.35), slam_radius * 1.3, 0.45, 12.0)
 			Fx.burst(_slam_pos, Color(0.6, 0.85, 1.0), 26, 420.0, 6.0)
 			if target.global_position.distance_to(_slam_pos) <= slam_radius:
+				slam_hits += 1
 				(target as Player).take_damage(SLAM_DAMAGE)
 		return
 	_slam_timer -= delta

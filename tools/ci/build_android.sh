@@ -59,12 +59,12 @@ else
 	HAVE_UPLOAD_KEY=0
 fi
 
-# LIGHT=1: облегчённый APK для проверки вылазки (Берег и Глубь): только arm64, без листов
+# LIGHT=1: облегчённый APK для проверки вылазки (Берег, Глубь, Маяк): только arm64, без листов
 # боссов, которых в вылазке пока нет (игра без них не падает: босс рисуется по-старому),
 # без AAB. В Google Play такая сборка не идёт.
 if [ "${LIGHT:-0}" = 1 ]; then
 	sed -i 's|^architectures/armeabi-v7a=true|architectures/armeabi-v7a=false|' export_presets.cfg
-	DROP="art/mobs/boss_octopus.png, art/mobs/boss_whale.png, art/mobs/boss_kraken.png, art/mobs/boss_jelly_queen.png, art/mobs/boss_ghost_ship.png, art/mobs/boss_lava_turtle.png, art/mobs/boss_hydra.png, art/mobs/boss_leviathan.png"
+	DROP="art/mobs/boss_octopus.png, art/mobs/boss_whale.png, art/mobs/boss_jelly_queen.png, art/mobs/boss_ghost_ship.png, art/mobs/boss_lava_turtle.png, art/mobs/boss_hydra.png, art/mobs/boss_leviathan.png"
 	sed -i "s|^exclude_filter=\"tests/\*, tools/\*, android/\*\"|exclude_filter=\"tests/*, tools/*, android/*, $DROP\"|" export_presets.cfg
 	# Отдельное приложение «Маяк тест»: ставится рядом с версией из Google Play и прежними сборками,
 	# конфликт подписей или номеров версий установке не мешает. Сохранение у него своё.

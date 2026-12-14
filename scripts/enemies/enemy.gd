@@ -20,6 +20,9 @@ signal spawn_request(enemy_type: String, at: Vector2)
 
 var target: Node2D
 var beam: Beam
+## Маяк острова горит (вылазка, третья фаза Кракена): светло везде, все враги как в луче —
+## двойной урон и −40% скорости (решено 12 дек: свет без луча).
+static var lit := false
 var hp := 0
 
 var _flash := 0.0
@@ -177,7 +180,7 @@ func on_screen(margin := 15.0) -> bool:
 
 
 func in_beam() -> bool:
-	return is_instance_valid(beam) and beam.contains(global_position)
+	return lit or (is_instance_valid(beam) and beam.contains(global_position))
 
 
 func hit(amount: int) -> void:

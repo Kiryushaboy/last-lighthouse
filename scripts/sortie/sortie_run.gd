@@ -1,7 +1,7 @@
 class_name SortieRun
 extends Node
-## Ход вылазки на остров «Причал». Берег (Краб-король) → привал → Глубь (Морской змей) → привал.
-## Маяк с Кракеном придёт следующей сборкой: пока вылазка кончается на втором привале.
+## Ход вылазки на остров «Причал». Берег (Краб-король) → привал → Глубь (Морской змей) → привал → Маяк (Кракен).
+## Победа над Кракеном — конец вылазки: маяк острова снова горит.
 ## Создаёт main.gd, когда ночь помечена "sortie". Таймера нет: часть кончается победой над вожаком.
 ## Правила (утверждены 12 декабря):
 ## - тьма +1 за минуту боя, каждый уровень даёт +8% врагов и +2% их скорости; обзор не трогает,
@@ -13,6 +13,7 @@ extends Node
 ## enemies — кто нападает: [вид, с какой секунды части, вес]. ramp — темп в первую секунду части.
 ## elite_every — раз во столько секунд выходит элитный враг (0 — элитных нет).
 ## touch — урон вожака при ударе вблизи (Змей бьёт слабее, зато бросается); summon — кого и по сколько зовёт вожак; lunge — раз во столько секунд вожак бросается (0 — нет).
+## slam — удар издалека с малым кругом: [раз во столько секунд, радиус круга] (только у Кракена, решено 12 дек).
 const PARTS := [
 	{"id": "bereg", "title": "Берег", "done": "Берег пройден", "kills": 200, "ramp": 0.3,
 		"enemies": [["crab", 0, 1.0], ["jellyfish", 25, 0.6]], "elite_every": 0.0, "elites": [],
@@ -25,7 +26,20 @@ const PARTS := [
 		"boss": "serpent", "touch": 1, "boss_hp": 5.0, "boss_speed": 1.3, "summon": ["jellyfish", 3], "lunge": 6.5,
 		"intro": "В глуби острова тесно и темно. Здесь твари крупнее",
 		"camp": SortieIsland.CAMP2, "center": SortieIsland.C_G, "next": "Дальше: маяк"},
+	{"id": "mayak", "title": "Маяк", "done": "Маяк Причала горит", "kills": 150, "ramp": 0.7,
+		"enemies": [["crab", 0, 1.0], ["jellyfish", 0, 0.6], ["squid", 0, 0.3], ["puffer", 20, 0.3], ["angler", 40, 0.45]],
+		"elite_every": 25.0, "elites": ["crab", "jellyfish", "angler"],
+		"boss": "kraken", "touch": 1, "boss_hp": 8.0, "boss_speed": 1.0, "summon": ["squid", 3], "lunge": 0.0,
+		"slam": [3.0, 50.0],
+		"intro": "Кракен спит у погасшего маяка. Шум боя его разбудит",
+		"camp": SortieIsland.CAMP2, "center": SortieIsland.C_M + Vector2(0, 300), "next": ""},
 ]
+## Фазы Кракена (доля здоровья): ниже KRAKEN_2 он зовёт кальмаров и бьёт щупальцем чаще,
+## ниже KRAKEN_3 загорается маяк — один раз и до конца боя: на свету урон по врагам ×2, их скорость −40%.
+const KRAKEN_2 := 0.6
+const KRAKEN_3 := 0.3
+const KRAKEN_SLAM_2 := 2.2  ## удар щупальцем во второй и третьей фазе
+const KRAKEN_SUMMON := 9.0
 const DARK_COUNT := 0.08  ## врагов больше за уровень тьмы
 const DARK_SPEED := 0.02  ## враги быстрее за уровень тьмы
 const DARK_MAX := 10
@@ -66,10 +80,13 @@ var _camp: SortieCamp
 var _pack_t := 0.0
 var _elite_t := 0.0
 var _resume := {}  ## сохранение привала, с которого продолжаем (пусто — вылазка с начала)
+var kraken_phase := 0  ## 0 — Кракена нет, 1..3 — фаза боя
+var lit := false  ## маяк загорелся (третья фаза Кракена)
 
 
 func _ready() -> void:
 	island = (main.get_node("World/Arena") as Arena).island
+	Enemy.lit = false  # свет маяка — только в третьей фазе Кракена этой вылазки
 	# Тьма по краям экрана: под интерфейсом, над боем.
 	var cl := CanvasLayer.new()
 	cl.layer = 1
@@ -126,8 +143,10 @@ func tick(delta: float) -> void:
 		part_time += delta
 	var d := darkness()
 	_dark_shown = move_toward(_dark_shown, clampf(d / float(DARK_MAX), 0.0, 1.0), delta * 0.25)
-	_dark_mat.set_shader_parameter("d", _dark_shown)
-	island.set_dark(_dark_shown)
+	# Маяк горит: тьма по краям отступает, хотя счёт тьмы идёт дальше.
+	var shown := _dark_shown * (1.0 - 0.6 * island.beacon)
+	_dark_mat.set_shader_parameter("d", shown)
+	island.set_dark(shown)
 	main.hud.set_time_text(main.tr("Тьма %d") % d)
 	if d != _shown_level:
 		if _shown_level >= 0 and d >= 1 and main.tips:
@@ -224,12 +243,55 @@ func tune_boss(boss: Boss) -> void:
 	boss.summon_type = info().summon[0]
 	boss.summon_count = info().summon[1]
 	boss.lunge_every = info().lunge
+	var slam: Array = info().get("slam", [])
+	if not slam.is_empty():
+		boss.slam_every = slam[0]
+		boss.slam_radius = slam[1]
+	if boss.kind == "kraken":
+		# Первая фаза: только щупальца. Подмогу зовёт со второй.
+		boss.summon_every = 0.0
+		kraken_phase = 1
+		boss.health_changed.connect(_on_kraken_health.bind(boss))
+
+
+## Фазы Кракена по здоровью.
+func _on_kraken_health(hp: int, max_hp: int, boss: Boss) -> void:
+	var k := float(hp) / float(maxi(max_hp, 1))
+	if kraken_phase == 1 and k <= KRAKEN_2:
+		kraken_phase = 2
+		boss.slam_every = KRAKEN_SLAM_2
+		boss.summon_every = KRAKEN_SUMMON
+		boss._summon_timer = 0.8
+		Sound.play("warning", -4.0)
+		Fx.ring(boss.global_position, boss.color.lightened(0.3), 420.0, 0.6, 10.0)
+		Fx.shake(0.35)
+	if kraken_phase == 2 and k <= KRAKEN_3 and hp > 0:
+		kraken_phase = 3
+		light_beacon()
+
+
+## Маяк загорается один раз и горит до конца боя. Луча нет: светит на всё вокруг.
+func light_beacon() -> void:
+	if lit:
+		return
+	lit = true
+	Enemy.lit = true
+	Sound.play("beacon")
+	Fx.flash(Color(1.0, 0.9, 0.6, 0.75), 1.0)
+	Fx.shake(0.4)
+	Fx.ring(SortieIsland.C_M, Color(1.0, 0.85, 0.5), 900.0, 1.0, 16.0)
+	Settings.vibrate(250, 0.8)
+	create_tween().tween_property(island, "beacon", 1.0, 1.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	main.hud.show_boss_banner(main.tr("Маяк зажёгся!"), main.tr("На свету враги слабее: урон ×2"))
+	Analytics.design("Sortie:Beacon", int(dark_time))
 
 
 ## Откуда выходит вожак: из моря со стороны берега, а не из-за стены тьмы.
 ## Раньше он всегда появлялся над героем и мог выйти выше прохода, вне Берега.
 func boss_spawn(r := 70.0) -> Vector2:
 	var hero: Vector2 = main.player.global_position
+	if info().boss == "kraken":
+		return _kraken_spawn(hero, r)
 	# Сначала подальше и со стороны моря (снизу), потом ближе и с любой стороны.
 	for dist: float in [560.0, 460.0, 360.0, 260.0]:
 		for k in 16:
@@ -240,6 +302,18 @@ func boss_spawn(r := 70.0) -> Vector2:
 				return at
 	# Запас: причал у берега или костёр первого привала — до них всегда есть дорога.
 	return SortieIsland.start() if part == 0 else SortieIsland.CAMP1 + Vector2(0, -70)
+
+
+## Кракен спал у башни маяка: просыпается с её дальней от героя стороны.
+func _kraken_spawn(hero: Vector2, r: float) -> Vector2:
+	var away := SortieIsland.C_M.direction_to(hero) * -1.0 if hero != SortieIsland.C_M else Vector2.UP
+	for dist: float in [190.0, 240.0, 300.0]:
+		for k in 12:
+			var turn := (k + 1) / 2 * (TAU / 12.0) * (1.0 if k % 2 == 0 else -1.0)
+			var at := SortieIsland.C_M + away.rotated(turn) * dist
+			if _boss_fits(at, r) and at.distance_to(hero) > 200.0:
+				return at
+	return SortieIsland.C_M + Vector2(0, -200)
 
 
 ## Вожаку здесь есть где стоять: суша с запасом от воды и не внутри препятствия.
@@ -388,8 +462,14 @@ func on_boss_killed() -> void:
 	Fx.flash(Color(1, 0.95, 0.75, 0.7), 0.8)
 	Fx.shake(0.5)
 	Sound.play("levelup")
-	main.hud.show_boss_banner(main.tr("%s повержен!") % main.tr(Boss.KINDS[info().boss].title),
-			main.tr("%s. Впереди привал у костра") % main.tr(info().done))
+	var last := part + 1 >= PARTS.size()
+	if last:
+		light_beacon()  # маяк горит наверняка, даже если Кракена добили одним залпом
+		main.hud.show_boss_banner(main.tr("%s повержен!") % main.tr(Boss.KINDS[info().boss].title),
+				main.tr("Вдали темнеет следующий маяк"))
+	else:
+		main.hud.show_boss_banner(main.tr("%s повержен!") % main.tr(Boss.KINDS[info().boss].title),
+				main.tr("%s. Впереди привал у костра") % main.tr(info().done))
 	# Опыт и ракушки с поля сами летят к герою: за ними не надо возвращаться.
 	for g in main.gems.get_children():
 		if g is XpGem:
@@ -398,6 +478,10 @@ func on_boss_killed() -> void:
 	while main.upgrade_menu.visible or main._pending_levels > 0:
 		await _wait(0.3)
 	if main._over:
+		return
+	if last:
+		await _wait(1.2)
+		main._finish(true)
 		return
 	await _to_camp()
 
@@ -477,16 +561,13 @@ func _on_camp_done(id: String) -> void:
 	_camp.queue_free()
 	_camp = null
 	main.check_super()
-	if part + 1 >= PARTS.size():
-		# Сборка 2 кончается здесь: маяк и Кракен придут в следующей сборке.
-		main._finish(true)
-		return
 	_start_part(part + 1)
 
 
 ## Следующая часть: счёт побед с нуля, вожака нет, тьма идёт дальше с того же уровня.
 func _start_part(i: int) -> void:
 	part = i
+	kraken_phase = 0
 	part_time = 0.0
 	part_kills = 0
 	boss_out = false

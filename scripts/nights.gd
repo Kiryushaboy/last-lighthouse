@@ -5,7 +5,7 @@ extends RefCounted
 
 ## «Победить, потеряв не больше 2 сердец» в заданиях дня.
 const MAX_HITS_FOR_STAR := 2
-## Вылазка на остров «Причал» (пока одна часть: Берег).
+## Вылазка на остров «Причал»: Берег, Глубь, Маяк с Кракеном.
 ## Ход вылазки (тьма, вожаки, привалы) ведёт scripts/sortie/sortie_run.gd.
 const SORTIE := 97
 const SORTIE_NIGHT := {"title": "Вылазка", "time": 0, "sortie": true,

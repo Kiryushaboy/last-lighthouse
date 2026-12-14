@@ -2270,8 +2270,6 @@ msgstr "The island's depths are cramped and dark. The creatures here are bigger"
 msgid "Дальше: маяк"
 msgstr "Next: the lighthouse"
 
-msgid "Маяк и Кракен — в следующей сборке"
-msgstr "The lighthouse and the Kraken come in the next build"
 
 msgid "Суперверсия!"
 msgstr "Super weapon!"
@@ -2497,3 +2495,28 @@ msgstr "A heart is back, the dark waits."
 
 msgid "Возьмите один предмет и идите дальше"
 msgstr "Take one item and move on"
+
+msgid "Маяк Причала горит"
+msgstr "The Pier lighthouse burns"
+
+
+msgid "Кракен спит у погасшего маяка. Шум боя его разбудит"
+msgstr "The Kraken sleeps by the dark lighthouse. The noise of battle will wake it"
+
+msgid "Маяк зажёгся!"
+msgstr "The lighthouse is lit!"
+
+msgid "На свету враги слабее: урон ×2"
+msgstr "In the light, enemies are weaker: damage ×2"
+
+msgid "Вдали темнеет следующий маяк"
+msgstr "Far off, the next lighthouse is dark"
+
+msgid "бьёт щупальцем издалека, а ослабев, зовёт кальмаров."
+msgstr "strikes with a tentacle from afar, and when weakened, calls squids."
+
+msgid "круг удара маленький: шаг в сторону, и щупальце мимо."
+msgstr "the strike circle is small: one step aside and the tentacle misses."
+
+msgid "Спал, обвив погасший маяк. Это он унёс свет Причала."
+msgstr "It slept coiled around the dark lighthouse. It took the Pier's light."
