@@ -78,3 +78,5 @@ renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.06, 0.08, 0.12, 1)
 textures/vram_compression/import_etc2_astc=true
 textures/canvas_textures/default_texture_filter=2
+textures/webp_compression/compression_method=6
+textures/webp_compression/lossless_compression_factor=100

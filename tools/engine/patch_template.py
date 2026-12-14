@@ -1,4 +1,5 @@
-"""Подставляет облегчённый движок в шаблон сборки Android (android_source.zip).
+"""Подставляет облегчённый движок в шаблон сборки Android (android_source.zip)
+и включает R8 (ужимает Java-код Android и библиотек рекламы).
 
 python3 patch_template.py <android_source.zip> <libgodot_android.so>
 
@@ -31,6 +32,23 @@ def patch_aar(data: bytes, so: bytes) -> bytes:
 	return out.getvalue()
 
 
+# Код Godot и плагинов (org.godotengine.*) вызывается из движка по именам через JNI: его R8 не трогает.
+# Имена не переименовываем вовсе (-dontobfuscate): выигрыш маленький, а отчёты о падениях читаемее.
+PROGUARD = """-keep class org.godotengine.** { *; }
+-keepclassmembers class * { @org.godotengine.godot.plugin.UsedByGodot *; }
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
+-dontobfuscate
+-ignorewarnings
+"""
+
+GRADLE_FROM = """        release {
+            // Signing and zip-aligning are skipped for prebuilt builds, but"""
+GRADLE_TO = """        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-godot.pro'
+            // Signing and zip-aligning are skipped for prebuilt builds, but"""
+
+
 def main() -> None:
 	zpath, so_path = sys.argv[1], sys.argv[2]
 	so = open(so_path, "rb").read()
@@ -39,16 +57,28 @@ def main() -> None:
 	dst = zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED)
 	done = 0
 	for info in src.infolist():
+		if info.filename == "proguard-godot.pro":
+			continue
 		data = src.read(info.filename)
+		if info.filename == "build.gradle":
+			text = data.decode()
+			if GRADLE_TO in text:
+				text = text.replace(GRADLE_TO, GRADLE_FROM, 1)  # шаблон уже правили: правим заново
+			if GRADLE_FROM not in text:
+				sys.exit("в build.gradle шаблона не найден блок release")
+			data = text.replace(GRADLE_FROM, GRADLE_TO, 1).encode()
+			done += 1
+			print("R8 включён в build.gradle")
 		if info.filename.startswith("libs/release/") and info.filename.endswith(".aar"):
 			data = patch_aar(data, so)
 			done += 1
 			print("движок подставлен в", info.filename)
 		dst.writestr(info, data)
+	dst.writestr("proguard-godot.pro", PROGUARD)
 	dst.close()
 	src.close()
-	if done == 0:
-		sys.exit("в шаблоне нет libs/release/*.aar")
+	if done != 2:
+		sys.exit("шаблон не тот: ждали build.gradle и libs/release/*.aar")
 	open(zpath, "wb").write(out.getvalue())
 
 
