@@ -2261,8 +2261,6 @@ msgstr "Shore cleared"
 msgid "Глубь пройдена"
 msgstr "Depths cleared"
 
-msgid "%s. Впереди привал у костра"
-msgstr "%s. A campfire rest lies ahead"
 
 msgid "В глуби острова тесно и темно. Здесь твари крупнее"
 msgstr "The island's depths are cramped and dark. The creatures here are bigger"
@@ -2370,8 +2368,8 @@ msgstr "keeps its distance and spits ink."
 msgid "хрупкий. Подойдите ближе, и он не успеет отплыть."
 msgstr "fragile. Close in and it won't swim away in time."
 
-msgid "Его чернила — та самая тьма, что погасила маяк."
-msgstr "Its ink is the very darkness that put out the lighthouse."
+msgid "Чернилами он гасит то, что ещё светится."
+msgstr "Its ink puts out whatever still glows."
 
 msgid "Рыба-ёж"
 msgstr "Pufferfish"
@@ -2382,8 +2380,8 @@ msgstr "scatters spikes in every direction when it dies."
 msgid "медленная. Бейте издалека и не стойте рядом."
 msgstr "slow. Hit it from afar and don't stand close."
 
-msgid "Отрастила колючки, пока пряталась во тьме."
-msgstr "Grew its spines while hiding in the dark."
+msgid "Раздулась от света, который проглотила."
+msgstr "Swollen with the light it swallowed."
 
 msgid "Удильщик"
 msgstr "Anglerfish"
@@ -2394,8 +2392,8 @@ msgstr "nearly invisible in the dark, only its lure glows."
 msgid "рядом с вами проявляется, и бить его легко."
 msgstr "shows itself when close, and then it's easy to hit."
 
-msgid "Его огонёк когда-то был искрой маяка."
-msgstr "Its lure was once a spark of the lighthouse."
+msgid "Свой огонёк он тоже у кого-то отнял."
+msgstr "Its little light was taken from someone, too."
 
 msgid "замирает, сжимается и бросается по прямой."
 msgstr "freezes, coils up and lunges in a straight line."
@@ -2403,8 +2401,8 @@ msgstr "freezes, coils up and lunges in a straight line."
 msgid "бросок виден заранее. Отойдите вбок, и он промахнётся."
 msgstr "you can see the lunge coming. Step aside and it misses."
 
-msgid "Стережёт дорогу к маяку из самой глубины."
-msgstr "Guards the road to the lighthouse from the very depths."
+msgid "Свернулся вокруг пути к башне и не спит."
+msgstr "Coiled around the way to the tower, never asleep."
 
 msgid "ИСКРА СВЕТА"
 msgstr "SPARK OF LIGHT"
@@ -2509,8 +2507,6 @@ msgstr "The lighthouse is lit!"
 msgid "На свету враги слабее: урон ×2"
 msgstr "In the light, enemies are weaker: damage ×2"
 
-msgid "Вдали темнеет следующий маяк"
-msgstr "Far off, the next lighthouse is dark"
 
 msgid "бьёт щупальцем издалека, а ослабев, зовёт кальмаров."
 msgstr "strikes with a tentacle from afar, and when weakened, calls squids."
@@ -2518,8 +2514,8 @@ msgstr "strikes with a tentacle from afar, and when weakened, calls squids."
 msgid "круг удара маленький: шаг в сторону, и щупальце мимо."
 msgstr "the strike circle is small: one step aside and the tentacle misses."
 
-msgid "Спал, обвив погасший маяк. Это он унёс свет Причала."
-msgstr "It slept coiled around the dark lighthouse. It took the Pier's light."
+msgid "Спал на погасшем огне. Вы его разбудили."
+msgstr "It slept upon the dead flame. You woke it."
 
 msgid "Выживание"
 msgstr "Survival"
@@ -2529,3 +2525,60 @@ msgstr "Power"
 
 msgid "Добыча"
 msgstr "Loot"
+
+msgid "Маяки держали тьму под водой."
+msgstr "The lighthouses kept the dark beneath the waves."
+
+msgid "За одну ночь они погасли. Все, кроме нашего."
+msgstr "In one night they went out. All but ours."
+
+msgid "Ближайший стоит на Причале. Его можно зажечь."
+msgstr "The nearest stands on the Pier. It can be lit again."
+
+msgid "Зажечь Причал"
+msgstr "Light the Pier"
+
+msgid "Взял огонь из нашего маяка в фонарь. Пока он горит, я найду дорогу назад."
+msgstr "I took a flame from our lighthouse in my lantern. While it burns, I can find my way back."
+
+msgid "Из тварей сыплются искры. Это не их свет. Это наш."
+msgstr "Sparks spill from the creatures. It is not their light. It is ours."
+
+msgid "На Берегу тихо. Крабы ушли в воду и ждут, когда костёр погаснет."
+msgstr "The Shore is quiet. The crabs slid into the water, waiting for the fire to die."
+
+msgid "Тьма не гасит огонь. Она уносит его с собой, по искре."
+msgstr "The dark does not put fire out. It carries it away, spark by spark."
+
+msgid "В Глуби слышно, как дышит башня. Или тот, кто на ней спит."
+msgstr "In the Deep you can hear the tower breathe. Or whatever sleeps upon it."
+
+msgid "У иных тварей на спине золотая печать. Кто-то их отметил."
+msgstr "Some creatures bear a golden seal. Someone marked them."
+
+msgid "С каждой минутой их больше. Долго сидеть у костра нельзя."
+msgstr "Every minute there are more of them. I cannot sit by the fire for long."
+
+msgid "Маяки погасли в одну ночь. Сами так не гаснут."
+msgstr "The lighthouses went out in a single night. Lights do not do that on their own."
+
+msgid "Проход в Глубь открыт. Тьма впереди гуще."
+msgstr "The way to the Deep is open. The dark ahead is thicker."
+
+msgid "Змей ушёл на дно. Башня уже видна."
+msgstr "The Serpent sank to the bottom. The tower is in sight."
+
+msgid "Маяк Причала горит."
+msgstr "The Pier light burns again."
+
+msgid "В его свете на севере видна ещё одна башня. Тёмная."
+msgstr "In its glow, another tower shows to the north. Dark."
+
+msgid "Фонарь погас. Но наш маяк ещё горит."
+msgstr "The lantern went out. But our lighthouse still burns."
+
+msgid "Журнал смотрителя · запись %d"
+msgstr "Keeper's log · entry %d"
+
+msgid "Причал"
+msgstr "The Pier"

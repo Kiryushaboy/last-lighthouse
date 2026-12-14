@@ -175,7 +175,7 @@ func _close_intros(m) -> void:
 	if not is_instance_valid(m):
 		return
 	for n in m.get_children():
-		if n.get_script() and String(n.get_script().resource_path).ends_with("mob_intro.gd") and n._t > 1.2:
+		if n.get_script() and String(n.get_script().resource_path).get_file() in ["mob_intro.gd", "story_card.gd"] and n._t > 1.2:
 			n.close()
 	if m.hud._intro != null and Time.get_ticks_msec() - m.hud._intro_since > 1200:
 		m.hud._end_intro()
