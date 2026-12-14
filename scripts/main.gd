@@ -372,6 +372,8 @@ func _count_hits(hp: int, _max_hp: int) -> void:
 		hits_taken += 1
 		if tips:
 			tips.push("hearts")
+			if hp == 1 and player.max_hp > 1:
+				tips.say("low_hp")
 		_update_task()
 	_last_hp = hp
 
@@ -571,6 +573,8 @@ func _on_enemy_killed(at: Vector2, xp_value: int, shell_chance: float, _enemy_ty
 	kills += 1
 	if sortie:
 		sortie.on_enemy_killed()
+		if kills == 100 and tips:
+			tips.say("kills_100")
 	_update_task()
 	# Враг погиб во время расчёта физики, поэтому предметы создаём чуть позже.
 	_spawn_gem.call_deferred(at, xp_value)
@@ -617,6 +621,8 @@ func _watch_new_mobs(delta: float) -> void:
 	_intro_t -= delta
 	if elapsed >= GOAL_TIP_AT and not boss:
 		tips.push("goal")
+	if elapsed >= 2.5:
+		tips.say("hello", false, true)  # Анемоня знакомится один раз за всю игру
 	if _intro_t > 0.0 or elapsed < maxf(INTRO_AFTER, _intro_next) or not can_tutor():
 		return
 	_intro_t = 0.25
@@ -810,6 +816,7 @@ func _finish(victory: bool) -> void:
 		"sortie": sortie != null, "part": tr(sortie.info().title) if sortie else "",
 		"part_done": tr(sortie.info().done) if sortie else "",
 		"darkness": sortie.darkness() if sortie else 0,
+		"anya": Mascot.line("win" if victory else "lose") if sortie else "",
 	})
 
 

@@ -52,6 +52,7 @@ const PACK_EVERY := 20.0  ## раз во столько секунд с одно
 const PACK_SIZE := 5  ## крабов в стае; с каждым уровнем тьмы на одного больше
 const XP_COST := 1.5  ## уровень в вылазке дороже: врагов больше, а рост героя должен идти по плану
 const LAND_SPAWN := 260.0  ## если вода дальше этого от края экрана, враг вылезает из земли у края
+const PEEK_CHANCE := 0.12  ## в каждой части вылазки: шанс, что выглянет Анемоня (AnyaPeek)
 const NEAR := 950.0  ## препятствия ближе этого к герою считаются в бою (остальные далеко за экраном)
 
 const DARK_SHADER := """shader_type canvas_item;
@@ -84,6 +85,8 @@ var _elite_t := 0.0
 var _resume := {}  ## сохранение привала, с которого продолжаем (пусто — вылазка с начала)
 var kraken_phase := 0  ## 0 — Кракена нет, 1..3 — фаза боя
 var lit := false  ## маяк загорелся (третья фаза Кракена)
+var _peek_at := -1.0  ## на какой секунде части выглянет Анемоня (-1 — не в этой части)
+static var force_peek := false  ## снимки и проверки: Анемоня выглядывает в каждой части
 
 
 func _ready() -> void:
@@ -109,8 +112,42 @@ func _ready() -> void:
 	_fade.color = Color(0.0, 0.0, 0.02, 0.0)
 	cl.add_child(_fade)
 	_refresh_near()
+	_roll_peek()
 	if not _resume.is_empty():
 		_enter_saved_camp.call_deferred()
+
+
+## Жребий пасхалки: выглянет ли в этой части Анемоня и когда (до выхода вожака).
+func _roll_peek() -> void:
+	_peek_at = randf_range(35.0, 110.0) if (force_peek or randf() < PEEK_CHANCE) else -1.0
+	if force_peek:
+		_peek_at = 6.0
+
+
+func _try_peek() -> void:
+	var hero: Vector2 = main.player.global_position
+	# Только там, где её видно: на экране, но не у самого края и не под плашками сверху и снизу.
+	var view: Rect2 = (main.camera as GameCamera).world_view()
+	view = Rect2(view.position + Vector2(50, view.size.y * 0.18), view.size - Vector2(100, view.size.y * 0.42))
+	var spots: Array[Vector2] = []
+	# Лучше всего — из-за камня или домика рядом, с дальней от героя стороны.
+	for o in Arena.obstacles:
+		var p: Vector2 = o.p
+		if not view.grow(80.0).has_point(p):
+			continue
+		for a: float in [0.5, -0.5, 0.0]:
+			spots.append(p + hero.direction_to(p).rotated(a) * ((o.r as float) + 40.0))
+	for i in 16:
+		spots.append(hero + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(170.0, 300.0))
+	for p in spots:
+		var d := p.distance_to(hero)
+		if d > 160.0 and view.has_point(p) and SortieIsland.walkable(p, 34.0):
+			var peek := AnyaPeek.new()
+			peek.main = main
+			peek.global_position = p
+			main.gems.add_child(peek)
+			_peek_at = -1.0
+			return
 
 
 func info() -> Dictionary:
@@ -155,6 +192,8 @@ func tick(delta: float) -> void:
 	if d != _shown_level:
 		if _shown_level >= 0 and d >= 1 and main.tips:
 			main.tips.push("dark")
+			if d >= 3:
+				main.tips.say("dark")
 		if _shown_level >= 0 and not resting:
 			Sound.play("warning", -10.0)
 			Fx.flash(Color(0.25, 0.1, 0.45, 0.35), 0.5)
@@ -165,6 +204,9 @@ func tick(delta: float) -> void:
 	_near_t -= delta
 	if _near_t <= 0.0:
 		_refresh_near()
+	if _peek_at >= 0.0 and part_time >= _peek_at and not resting and not boss_out and main.can_tutor():
+		_peek_at += 2.0  # не нашлось места — попробуем чуть позже
+		_try_peek()
 	if not resting and not boss_out:
 		_pack_t += delta
 		if _pack_t >= PACK_EVERY:
@@ -543,6 +585,7 @@ func _to_camp(saved := {}) -> void:
 	main.add_child(_camp)
 	_camp.open(main, self, choices)
 	if main.tips:
+		main.tips.say("boss_down" if saved.is_empty() else "camp", true)
 		main.tips.push("camp")
 	# У костра — следующая запись журнала смотрителя (по одной за привал, по порядку).
 	var page := Story.next_journal()
@@ -601,6 +644,7 @@ func _start_part(i: int) -> void:
 	_carry = 0.0
 	_pack_t = 0.0
 	_elite_t = 0.0
+	_roll_peek()
 	_shown_level = darkness()
 	main._boss_down = false
 	main.spawn_timer.start()

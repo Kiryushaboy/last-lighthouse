@@ -15,6 +15,8 @@ var _caption: Label
 var _title: Label
 var _checks: VBoxContainer
 var _story: Label  ## строка сюжета под заголовком (при поражении в вылазке)
+var _anya: HBoxContainer  ## Анемоня подбадривает или радуется
+var _anya_text: RichTextLabel
 var _shell_row: HBoxContainer
 var _shells: Label
 var _stats: Label
@@ -62,6 +64,21 @@ func _build() -> void:
 	_checks = VBoxContainer.new()
 	_checks.add_theme_constant_override("separation", 10)
 	_box.add_child(_checks)
+	_anya = HBoxContainer.new()
+	_anya.alignment = BoxContainer.ALIGNMENT_CENTER
+	_anya.add_theme_constant_override("separation", 14)
+	_anya.add_child(Mascot.Face.new(88.0))
+	_anya_text = RichTextLabel.new()
+	_anya_text.bbcode_enabled = true
+	_anya_text.fit_content = true
+	_anya_text.scroll_active = false
+	_anya_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_anya_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_anya_text.add_theme_font_size_override("normal_font_size", 25)
+	_anya_text.add_theme_color_override("default_color", Color(0.9, 0.94, 0.98))
+	_anya.add_child(_anya_text)
+	_anya.hide()
+	_box.add_child(_anya)
 	_box.add_child(WatchUi.line())
 
 	_shell_row = HBoxContainer.new()
@@ -153,6 +170,9 @@ func _show_sortie(r: Dictionary) -> void:
 	_checks.add_child(WatchUi.goal(true, tr("Тьма дошла до %d · в бою %d:%02d") % [r.darkness, s / 60, s % 60], false))
 	_checks.add_child(WatchUi.goal(true, tr("Собранные ракушки остаются у вас"), false))
 	_stats.text = tr("Уровень %d") % r.level
+	var anya: String = r.get("anya", "")
+	_anya.visible = anya != ""
+	_anya_text.text = "[color=#%s]%s:[/color] %s" % [Mascot.PINK.to_html(false), tr(Mascot.NAME), tr(anya)]
 	if r.get("gift", 0) != 0:
 		_stats.text += "\n" + tr("%d ракушек в подарок за первую вылазку") % r.gift
 	_next_mode = false

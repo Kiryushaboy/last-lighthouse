@@ -166,6 +166,10 @@ func open(kind: String, who: Node2D, radius: float, box_rect := Rect2()) -> void
 		box.add_child(_line(tr(l[2]), tr(l[3]), COLORS[l[1]], l[0], 32, l.size() < 5))
 	box.add_child(_gap(26))
 	box.add_child(_story(tr(info.story)))
+	# Анемоня шепчет своё про этого врага: коротко и смешно.
+	if Mascot.QUIPS.has(kind):
+		box.add_child(_gap(22))
+		box.add_child(_anya(tr(Mascot.QUIPS[kind])))
 
 	var tap := Label.new()
 	tap.text = tr("Коснитесь, чтобы продолжить")
@@ -277,6 +281,26 @@ func _line(word: String, text: String, color: Color, icon: String, font_size := 
 	l.add_theme_font_size_override("normal_font_size", font_size)
 	l.add_theme_color_override("default_color", Color(0.9, 0.94, 0.98))
 	l.text = "[color=#%s]%s%s[/color] %s" % [color.to_html(false), word, ":" if colon else "", text]
+	row.add_child(l)
+	return row
+
+
+## Реплика маскота Анемони: портрет и розовое имя.
+func _anya(text: String) -> Control:
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 14)
+	row.add_child(Mascot.Face.new(84.0))
+	var l := RichTextLabel.new()
+	l.bbcode_enabled = true
+	l.fit_content = true
+	l.scroll_active = false
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.add_theme_font_size_override("normal_font_size", 28)
+	l.add_theme_color_override("default_color", Color(0.9, 0.94, 0.98))
+	l.text = "[color=#%s]%s:[/color] %s" % [Mascot.PINK.to_html(false), tr(Mascot.NAME), text]
 	row.add_child(l)
 	return row
 

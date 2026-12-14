@@ -3,8 +3,11 @@ extends CanvasLayer
 ## Строка-подсказка обучения: бой не останавливает, висит несколько секунд и уходит.
 ## Каждая подсказка показывается один раз за всю игру (SaveData.seen_mobs, ключ "tip_<имя>").
 ## Подсказки не накладываются: ждут своей очереди, а при табличке врага и выборе улучшения прячутся.
+## Та же плашка — голос маскота Анемони (say): портрет вместо значка, реплика момента вылазки.
 
 const SHOW_TIME := 5.0
+const SAY_GAP := 22.0  ## Анемоня говорит не чаще, чем раз во столько секунд (кроме «поймал» в прятках)
+const SAY_STALE := 8.0  ## реплика к моменту боя, не сказанная за это время, уже не к месту
 const GOLD := Color(1.0, 0.84, 0.4)
 
 ## Значок, выделенное начало, продолжение, вторая строка тише.
@@ -24,6 +27,11 @@ var _pill: PanelContainer
 var _icon: _TipIcon
 var _text: RichTextLabel
 var _small: Label
+var _face: Mascot.Face
+var _said := {}  ## моменты, о которых Анемоня уже сказала в этой вылазке
+var _say := {}  ## момент -> {line, camp, at}
+var _say_cd := 0.0
+var _clock := 0.0
 
 
 static func key_of(tip: String) -> String:
@@ -57,6 +65,9 @@ func _ready() -> void:
 	_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(_icon)
+	_face = Mascot.Face.new(92.0)
+	_face.hide()
+	row.add_child(_face)
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -85,17 +96,53 @@ func push(tip: String) -> void:
 	_queue.append(tip)
 
 
+## Анемоня говорит о моменте вылазки (Mascot.LINES). Каждый момент — раз за вылазку;
+## once — раз за всю игру. camp — реплика для привала (у костра), иначе для боя.
+func say(moment: String, camp := false, once := false) -> void:
+	var key := key_of("anya_" + moment)
+	var id := "say:" + moment
+	if _said.has(moment) or _queue.has(id) or _now == id or (once and SaveData.seen_mobs.has(key)):
+		return
+	var text := Mascot.line(moment)
+	if text == "":
+		return
+	_said[moment] = true
+	_say[moment] = {"line": text, "camp": camp, "at": _clock, "once": once}
+	if moment.begins_with("peek"):
+		_queue.push_front(id)  # прятки — сейчас, а не в очередь за подсказками
+		if _now.begins_with("say:peek"):
+			_left = 0.0  # «поймал!» сменяет «ку-ку» сразу
+	else:
+		_queue.append(id)
+
+
+func _is_camp(tip: String) -> bool:
+	if tip.begins_with("say:"):
+		return _say[tip.substr(4)].camp
+	return tip == "camp"
+
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(main):
 		return
+	_clock += delta
+	_say_cd -= delta
 	var camp: bool = main.sortie != null and main.sortie.resting
 	# У костра говорит только подсказка привала, в бою — остальные.
-	var blocked: bool = main._over or main._intro_open or main.upgrade_menu.visible or main.pause_menu.visible
+	var blocked: bool = main._over or main._intro_open or main.upgrade_menu.visible or main.pause_menu.visible \
+			or _story_open()
 	if _now == "":
+		# Реплики боя, которые так и не прозвучали вовремя, выбрасываем.
+		for q in _queue.duplicate():
+			if q.begins_with("say:") and not _say[q.substr(4)].camp and not _say[q.substr(4)].once \
+					and _clock - float(_say[q.substr(4)].at) > SAY_STALE:
+				_queue.erase(q)
 		if blocked or _queue.is_empty():
 			return
 		var next := _queue[0]
-		if (next == "camp") != camp or (get_tree().paused and not camp):
+		if _is_camp(next) != camp or (get_tree().paused and not camp):
+			return
+		if next.begins_with("say:") and _say_cd > 0.0 and not camp and not next.begins_with("say:peek"):
 			return
 		_queue.remove_at(0)
 		_show(next, camp)
@@ -104,21 +151,42 @@ func _process(delta: float) -> void:
 	if blocked:
 		return
 	_left -= delta
-	if _left <= 0.0 or ((_now == "camp") != camp):
+	if _left <= 0.0 or (_is_camp(_now) != camp):
 		_hide()
+
+
+## Открыта запись журнала или сюжет: плашка подождёт, чтобы не лечь под их текст.
+func _story_open() -> bool:
+	for c in main.get_children():
+		if c is StoryCard:
+			return true
+	return false
 
 
 func _show(tip: String, camp: bool) -> void:
 	_now = tip
 	_left = SHOW_TIME * (1.6 if camp else 1.0)
-	var t: Array = TIPS[tip]
-	_icon.kind = t[0]
-	_icon.queue_redraw()
-	_text.text = "[color=#%s]%s[/color] %s" % [GOLD.to_html(false), tr(t[1]), tr(t[2])]
-	_small.text = tr(t[3])
+	var anya := tip.begins_with("say:")
+	_icon.visible = not anya
+	_face.visible = anya
+	_small.visible = not anya
+	if anya:
+		var moment := tip.substr(4)
+		_say_cd = SAY_GAP
+		_left = SHOW_TIME * 0.8 * (1.4 if camp else 1.0)
+		_text.text = "[color=#%s]%s:[/color] %s" % [Mascot.PINK.to_html(false), tr(Mascot.NAME), tr(_say[moment].line)]
+		if _say[moment].once:
+			SaveData.mark_seen(key_of("anya_" + moment))
+		Analytics.design("Mascot:Say:%s" % moment.capitalize().replace(" ", ""))
+	else:
+		var t: Array = TIPS[tip]
+		_icon.kind = t[0]
+		_icon.queue_redraw()
+		_text.text = "[color=#%s]%s[/color] %s" % [GOLD.to_html(false), tr(t[1]), tr(t[2])]
+		_small.text = tr(t[3])
+		SaveData.mark_seen(key_of(tip))
+		Analytics.design("Intro:Tip:%s" % tip.capitalize())
 	var screen := get_viewport().get_visible_rect().size
-	SaveData.mark_seen(key_of(tip))
-	Analytics.design("Intro:Tip:%s" % tip.capitalize())
 	_pill.custom_minimum_size = Vector2(screen.x - 80.0, 0)
 	_pill.position = Vector2(40.0, screen.y * (0.64 if camp else 0.72))
 	_pill.modulate.a = 0.0
