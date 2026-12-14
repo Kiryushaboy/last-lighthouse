@@ -6,6 +6,7 @@ extends CanvasLayer
 ## Строки выезжают по очереди; выбранная вспыхивает, остальные гаснут.
 
 signal chosen(id: String)
+signal reroll_pressed  ## «Перебор» из мастерской: сменить все варианты
 
 const BG := Color("#040914")
 const BG_TOP := Color("#0b1a33")
@@ -31,6 +32,9 @@ var _picking := false
 var hint_on := false  ## обучение: под предметами подсказка, а места оружия и амулетов светятся
 var _hint: VBoxContainer
 var _marks: _Marks
+var heading := ""  ## надпись над заголовком: «Новый уровень!» или «Сборы в дорогу»
+var rerolls := 0  ## сколько переборов осталось (кнопка видна, если больше нуля)
+var _reroll: Button
 var last_choices: Array = []  ## что предложено сейчас (читает бот проверки баланса)
 
 
@@ -92,6 +96,12 @@ func _ready() -> void:
 	_choices.name = "Choices"
 	_choices.add_theme_constant_override("separation", 0)
 	box.add_child(_choices)
+	box.add_child(WatchUi.spacer(22))
+	_reroll = WatchUi.pill("", WatchUi.CYAN)
+	_reroll.pressed.connect(func() -> void:
+		if not _picking:
+			reroll_pressed.emit())
+	box.add_child(_reroll)
 	# Подсказка первых выборов (обучение по ходу вылазки).
 	_hint = VBoxContainer.new()
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -138,6 +148,9 @@ func show_choices(choices: Array, taken := {}, player: Player = null) -> void:
 	for child in _choices.get_children():
 		child.queue_free()
 	_fill_slots(taken)
+	_level.text = heading if heading != "" else tr("Новый уровень!")
+	_reroll.visible = rerolls > 0
+	_reroll.text = tr("Сменить варианты · осталось %d") % rerolls
 	for i in choices.size():
 		_choices.add_child(_make_row(choices[i], taken.get(choices[i].id, 0), player, i < choices.size() - 1))
 	show()

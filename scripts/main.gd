@@ -61,7 +61,6 @@ var night_index := 0
 var night: Dictionary
 var run_time := 180.0  ## сколько длится ночь
 var time_left := 180.0
-var _regen_t := 0.0
 var _boss_down := false  ## вожак повержен, идёт привал: погибнуть уже нельзя
 var _bosses_beaten := 0  ## для задания дня «Победить босса»
 var elapsed := 0.0  ## сколько секунд идёт ночь
@@ -74,6 +73,9 @@ var xp_to_next := xp_needed(1)
 var upgrades_taken := {}  ## id улучшения -> сколько раз взято
 
 var _pending_levels := 0
+var _pack_left := 0  ## «Сборы в дорогу»: сколько предметов ещё выбрать перед вылазкой
+var rerolls_left := 0  ## «Перебор»: сколько раз ещё можно сменить варианты в этой вылазке
+var _xp_frac := 0.0  ## «Яркая искра»: дробная часть опыта, чтобы +8% не терялись на мелких искрах
 var _over := false
 var won := false
 var shells_this_run := 0
@@ -134,6 +136,7 @@ func _ready() -> void:
 	player.health_changed.connect(_count_hits)
 	spawn_timer.timeout.connect(_on_spawn_timer)
 	upgrade_menu.chosen.connect(_on_upgrade_chosen)
+	upgrade_menu.reroll_pressed.connect(_on_reroll)
 	end_screen.restart_pressed.connect(_restart)
 	# «Мастерская» в итогах ведёт в домик с улучшениями; из него вкладкой «Магазин» — к героям и сундуку.
 	var house := HouseScreen.new()
@@ -190,6 +193,16 @@ func _sortie_intro() -> void:
 		await card.closed
 	hud.show_intro(tr("Вылазка · %s") % tr(sortie.info().title), tr(sortie.info().intro),
 			tr("победите %d врагов, и выйдет вожак") % int(sortie.info().kills))
+	# «Сборы в дорогу»: сразу после таблички задания выбрать предметы из трёх.
+	var pack := SaveData.level_of("pack")
+	if pack > 0:
+		await hud.intro_done
+		if _over:
+			return
+		_pack_left = pack
+		_pending_levels += pack
+		if not upgrade_menu.visible:
+			_offer_upgrade()
 
 
 ## Табличка сюжета поверх боя (lines переводятся здесь). pause — остановить бой, пока открыта.
@@ -209,7 +222,6 @@ func _process(delta: float) -> void:
 		_watch_new_mobs(delta)
 		sortie.tick(delta)
 		return
-	_update_regen(delta)
 	time_left = maxf(run_time - elapsed, 0.0)
 	hud.set_time(time_left)
 	if time_left <= 0.0:
@@ -222,12 +234,12 @@ func _notification(what: int) -> void:
 		_open_pause()
 
 
-## Вечные бонусы из мастерской действуют с первой секунды забега.
+## Мастерская действует с первой секунды забега: сердца, переборы. «Сборы в дорогу» — после таблички задания.
 func _apply_workshop() -> void:
 	Heroes.apply(Heroes.current(), player)
 	upgrades_taken[player.weapon] = 1  # оружие героя сразу в первом слоте, 1 уровень
-	player.max_hp += SaveData.level_of("hp")
-	_apply_perks()
+	player.max_hp += SaveData.level_of("heart")
+	rerolls_left = SaveData.level_of("reroll")
 	# Ступени за покупку героев (неважно каких): каждый купленный делает всех чуть сильнее.
 	var bought := Heroes.bought_count()
 	if bought >= 1:
@@ -236,29 +248,28 @@ func _apply_workshop() -> void:
 		upgrades_taken[player.weapon] = 2
 		Upgrades.apply(player.weapon, player, 2)
 	if bought >= 3:
-		var gifts: Array = Upgrades.amulet_ids().filter(func(id): return not id in Upgrades.banned and not (id == "shield" and SaveData.level_of("bubble") > 0))
+		var gifts: Array = Upgrades.amulet_ids().filter(func(id): return not id in Upgrades.banned)
 		if not gifts.is_empty():
 			var gift: String = gifts.pick_random()
 			upgrades_taken[gift] = 1
 			Upgrades.apply(gift, player, 1)
 	player.hp = player.max_hp
-	if SaveData.level_of("bubble") > 0:
-		upgrades_taken["shield"] = 1
-		Upgrades.apply("shield", player, 1)
-	for i in SaveData.level_of("start"):
-		var choice := Upgrades.pick_choices(upgrades_taken, 1)
-		if choice.is_empty():
-			break
-		upgrades_taken[choice[0].id] = upgrades_taken.get(choice[0].id, 0) + 1
-		Upgrades.apply(choice[0].id, player, upgrades_taken[choice[0].id])
 
 
-## Бонусы мастерской, которые не предметы: шанс двойного урона, скорость, урон, радиус сбора.
-func _apply_perks() -> void:
-	player.crit_chance = 0.08 * SaveData.level_of("crit")
-	player.speed *= 1.0 + 0.05 * SaveData.level_of("speed")
-	player.damage += SaveData.level_of("power")
-	player.pickup_radius *= 1.0 + 0.15 * SaveData.level_of("pull")
+## Сколько предметов предлагать на выбор: 3, с «Четвёртым вариантом» 4.
+static func choice_count() -> int:
+	return 3 + mini(SaveData.level_of("fourth"), 1)
+
+
+## «Перебор»: сменить все варианты. Возвращает новые или пусто, если переборов не осталось.
+func reroll_choices(old: Array) -> Array:
+	if rerolls_left <= 0:
+		return []
+	var fresh := Upgrades.pick_choices(upgrades_taken, choice_count(), old.map(func(c): return c.id))
+	if fresh.is_empty():
+		return []
+	rerolls_left -= 1
+	return fresh
 
 
 # --- Сохранение на привале ---------------------------------------------
@@ -269,14 +280,14 @@ func save_camp(choices: Array) -> void:
 	SaveData.save_sortie({"v": 1, "hero": Upgrades._hero, "part": sortie.part, "dark_time": sortie.dark_time,
 		"elapsed": elapsed, "kills": kills, "hits": hits_taken, "bosses": _bosses_beaten,
 		"level": level, "xp": xp, "shells": shells_this_run, "taken": upgrades_taken.duplicate(),
-		"hp": player.hp, "max_hp": player.max_hp, "revive": _revive_offered,
+		"hp": player.hp, "max_hp": player.max_hp, "revive": _revive_offered, "rerolls": rerolls_left,
 		"choices": choices.map(func(c): return c.id)})
 
 
 ## Вернуть героя таким, каким он сел у костра: герой, предметы по порядку, сердца, опыт, счёт.
 func _restore(st: Dictionary) -> void:
 	Heroes.apply(Heroes.get_hero(st.get("hero", SaveData.hero)), player)
-	_apply_perks()
+	rerolls_left = int(st.get("rerolls", SaveData.level_of("reroll")))
 	upgrades_taken = {}
 	var taken: Dictionary = st.get("taken", {})
 	for id: String in taken:
@@ -527,19 +538,6 @@ func _on_boss_killed(_at: Vector2, _xp: int) -> void:
 		sortie.on_boss_killed()
 
 
-## «Второе дыхание» из мастерской: раз в N секунд лечит одно сердце.
-func _update_regen(delta: float) -> void:
-	var lvl := SaveData.level_of("regen")
-	if lvl == 0 or player.hp >= player.max_hp:
-		_regen_t = 0.0
-		return
-	_regen_t += delta
-	if _regen_t >= float(SaveData.REGEN_EVERY[lvl]):
-		_regen_t = 0.0
-		player.heal(1)
-		Fx.ring(player.global_position, Color(1.0, 0.4, 0.5))
-
-
 func _add_shells(amount: int) -> void:
 	shells_this_run += amount
 	hud.set_shells(shells_this_run)
@@ -674,7 +672,11 @@ func _on_intro_closed() -> void:
 func _add_xp(amount: int) -> void:
 	if _over:
 		return
-	xp += amount
+	# «Яркая искра»: +8% опыта за уровень, дробная часть копится.
+	_xp_frac += amount * (1.0 + SaveData.XP_STEP * SaveData.level_of("xp"))
+	var whole := int(_xp_frac)
+	_xp_frac -= whole
+	xp += whole
 	while xp >= xp_to_next:
 		xp -= xp_to_next
 		level += 1
@@ -686,9 +688,10 @@ func _add_xp(amount: int) -> void:
 
 
 func _offer_upgrade() -> void:
-	var choices := Upgrades.pick_choices(upgrades_taken, 3)
+	var choices := Upgrades.pick_choices(upgrades_taken, choice_count())
 	if choices.is_empty():
 		_pending_levels = 0
+		_pack_left = 0
 		return
 	_pending_levels -= 1
 	joystick.reset()
@@ -705,10 +708,22 @@ func _offer_upgrade() -> void:
 			SaveData.mark_seen(key)
 			upgrade_menu.hint_on = true
 			break
+	upgrade_menu.heading = tr("Сборы в дорогу") if _pack_left > 0 else tr("Новый уровень!")
+	upgrade_menu.rerolls = rerolls_left
 	upgrade_menu.show_choices(choices, upgrades_taken, player)
 
 
+func _on_reroll() -> void:
+	var fresh := reroll_choices(upgrade_menu.last_choices)
+	if fresh.is_empty():
+		return
+	Sound.play("levelup")
+	upgrade_menu.rerolls = rerolls_left
+	upgrade_menu.show_choices(fresh, upgrades_taken, player)
+
+
 func _on_upgrade_chosen(id: String) -> void:
+	_pack_left = maxi(_pack_left - 1, 0)
 	upgrades_taken[id] = upgrades_taken.get(id, 0) + 1
 	Upgrades.apply(id, player, upgrades_taken[id])
 	hud.set_health(player.hp, player.max_hp)
@@ -781,7 +796,7 @@ func _finish(victory: bool) -> void:
 	# Бонус за выживание: ракушка за каждые 20 секунд боя.
 	shells_this_run += int(elapsed / 20.0) + gift
 	# «Удачливый ныряльщик»: +10% за уровень.
-	shells_this_run = int(round(shells_this_run * (1.0 + 0.1 * SaveData.level_of("luck"))))
+	shells_this_run = int(round(shells_this_run * (1.0 + 0.1 * SaveData.level_of("diver"))))
 	SaveData.add_shells(shells_this_run)
 	_report_end(victory)
 	var daily_done: Array = Daily.report({"kills": kills, "shells": shells_this_run, "levels": level - 1,

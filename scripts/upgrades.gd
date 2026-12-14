@@ -342,7 +342,8 @@ static func held(taken: Dictionary) -> Array:
 
 ## Выбирает до count случайных карточек: усиления взятого, новое оружие, если есть свободное место,
 ## и новые амулеты, если есть свободное место. taken: id → уровень (оружие героя уже 1).
-static func pick_choices(taken: Dictionary, count: int) -> Array:
+## avoid — что было в прошлых вариантах («Перебор»): его ставим в конец, если хватает другого.
+static func pick_choices(taken: Dictionary, count: int, avoid: Array = []) -> Array:
 	var h := held(taken)
 	var available: Array = []
 	for id in WEAPON_ORDER:
@@ -356,4 +357,6 @@ static func pick_choices(taken: Dictionary, count: int) -> Array:
 		if (lvl > 0 and lvl < AMULET_MAX) or (lvl == 0 and h[1].size() < AMULET_SLOTS):
 			available.append(id)
 	available.shuffle()
-	return available.slice(0, count).map(func(id): return info(id))
+	var fresh: Array = available.filter(func(id): return not id in avoid)
+	var rest: Array = available.filter(func(id): return id in avoid)
+	return (fresh + rest).slice(0, count).map(func(id): return info(id))

@@ -11,6 +11,8 @@ const MINT := Color("#7ff5c8")
 const MEDAL := 149.0
 ## Где лежат предметы относительно середины экрана (костёр чуть ниже середины).
 const SPOTS := [Vector2(0, -250), Vector2(-215, -95), Vector2(215, -95)]
+## Четыре предмета («Четвёртый вариант» из мастерской): два сверху, два по бокам.
+const SPOTS4 := [Vector2(-125, -265), Vector2(125, -265), Vector2(-240, -60), Vector2(240, -60)]
 
 var _main: Node
 var _run: SortieRun
@@ -62,7 +64,7 @@ func _build() -> void:
 	hearts.position = Vector2(39, 62)
 	hearts.size = Vector2(160, 50)
 	_root.add_child(hearts)
-	var plus := WatchUi.text("+1", 26, MINT)
+	var plus := WatchUi.text("+%d" % SortieRun.camp_heal(), 26, MINT)
 	plus.add_theme_font_override("font", UpgradeMenu._bold())
 	plus.position = Vector2(39 + hearts.content_width() + 12.0, 66)
 	_root.add_child(plus)
@@ -97,7 +99,8 @@ func _build() -> void:
 	sub.add_theme_font_size_override("bold_font_size", 25)
 	sub.add_theme_font_override("bold_font", UpgradeMenu._bold())
 	sub.add_theme_color_override("default_color", TEXT)
-	sub.text = tr("Сердце вернулось · тьма стоит на [b][color=#%s]%d[/color][/b]") % [MINT.to_html(false), _run.darkness()]
+	var healed := tr("Сердце вернулось") if SortieRun.camp_heal() == 1 else tr("Сердца вернулись")
+	sub.text = healed + tr(" · тьма стоит на [b][color=#%s]%d[/color][/b]") % [MINT.to_html(false), _run.darkness()]
 	sub.position = Vector2(39, 240)
 	sub.size = Vector2(642, 36)
 	_root.add_child(sub)
@@ -121,7 +124,8 @@ func _build() -> void:
 		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 			b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 		b.size = Vector2(230, 250)
-		b.position = SPOTS[i] - Vector2(115, 100)
+		var spot: Vector2 = (SPOTS4 if _choices.size() > 3 else SPOTS)[i]
+		b.position = spot - Vector2(115, 100)
 		b.pivot_offset = Vector2(115, 100)
 		mid.add_child(b)
 		var stone := Stone.new()
@@ -193,6 +197,13 @@ func _build() -> void:
 	_bars_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	foot.add_child(_bars_box)
 	foot.add_child(WatchUi.spacer(14))
+	# «Перебор» из мастерской: сменить все предметы у костра.
+	var left: int = _main.rerolls_left
+	if left > 0 and not _choices.is_empty():
+		foot.offset_top = -540
+		var again := WatchUi.pill(tr("Сменить предметы · осталось %d") % left, WatchUi.CYAN)
+		again.pressed.connect(_reroll)
+		foot.add_child(again)
 	_cta = WatchUi.cta(tr("Взять и в путь"), tr(_run.info().next))
 	_cta.pressed.connect(_go)
 	foot.add_child(_cta)
@@ -200,6 +211,21 @@ func _build() -> void:
 		_name.text = tr("Всё собрано")
 		_stat.text = "[center]%s[/center]" % tr("Отдохните у огня и идите дальше")
 		WatchUi.set_cta(_cta, tr("В путь"), tr(_run.info().next))
+
+
+func _reroll() -> void:
+	if _closing:
+		return
+	var fresh: Array = _main.reroll_choices(_choices)
+	if fresh.is_empty():
+		return
+	_choices = fresh
+	_main.save_camp(fresh)  # выход из игры не вернёт прежние предметы и не даст лишний перебор
+	_items.clear()
+	_rings.clear()
+	_root.queue_free()
+	_build()
+	_select(0)
 
 
 func _tag_text(id: String, level: int) -> String:
