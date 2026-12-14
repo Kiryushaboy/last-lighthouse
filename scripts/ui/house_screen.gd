@@ -314,10 +314,10 @@ func _buy(id: String, b: Button) -> void:
 	if not SaveData.buy(id):
 		# Не хватает ракушек: кнопка вздрагивает, покупки нет.
 		UiFx.bump(b, 1.12)
-		Sound.play("shell", -10.0)
+		Sound.play("nope")  # мягкий глухой стук
 		return
 	Analytics.design("Economy:Perk:%s:L%d" % [id.capitalize().replace(" ", ""), SaveData.level_of(id)])
-	Sound.play("levelup", -4.0)
+	Sound.play("buy")
 	Settings.vibrate(50, 0.6)
 	_after_change(id)
 

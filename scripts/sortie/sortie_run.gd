@@ -148,6 +148,8 @@ func tick(delta: float) -> void:
 	# Маяк горит: тьма по краям отступает, хотя счёт тьмы идёт дальше.
 	var shown := _dark_shown * (1.0 - 0.6 * island.beacon)
 	_dark_mat.set_shader_parameter("d", shown)
+	# Музыка растёт с тьмой; в Глуби слоёв не меньше, чем на середине Берега.
+	Sound.set_darkness(maxf(_dark_shown, 0.35 * part))
 	island.set_dark(shown)
 	main.hud.set_time_text(main.tr("Тьма %d") % d)
 	if d != _shown_level:
@@ -264,7 +266,7 @@ func _on_kraken_health(hp: int, max_hp: int, boss: Boss) -> void:
 		boss.slam_every = KRAKEN_SLAM_2
 		boss.summon_every = KRAKEN_SUMMON
 		boss._summon_timer = 0.8
-		Sound.play("warning", -4.0)
+		Sound.play("phase")
 		Fx.ring(boss.global_position, boss.color.lightened(0.3), 420.0, 0.6, 10.0)
 		Fx.shake(0.35)
 	if kraken_phase == 2 and k <= KRAKEN_3 and hp > 0:
@@ -279,6 +281,7 @@ func light_beacon() -> void:
 	lit = true
 	Enemy.lit = true
 	Sound.play("beacon")
+	Sound.play_music("kraken_lit")  # маяк зажёгся: музыка боя светлеет
 	Fx.flash(Color(1.0, 0.9, 0.6, 0.75), 1.0)
 	Fx.shake(0.4)
 	Fx.ring(SortieIsland.C_M, Color(1.0, 0.85, 0.5), 900.0, 1.0, 16.0)
@@ -527,7 +530,7 @@ func _to_camp(saved := {}) -> void:
 	else:
 		choices = (saved.get("choices", []) as Array).map(func(id): return Upgrades.info(id)).filter(func(c): return not c.is_empty())
 	main._last_hp = player.hp
-	Sound.play_music(Nights.music_of(main.night_index))
+	Sound.play_music("camp")  # у костра тихо: море, огонь и тема маяка
 	# Привал — живая сцена: бой не на паузе, просто герой сидит у огня и врагов нет.
 	player._invulnerable = 0.0
 	player.joystick_vector = Vector2.ZERO
@@ -602,6 +605,7 @@ func _start_part(i: int) -> void:
 	main._boss_down = false
 	main.spawn_timer.start()
 	main._update_task()
+	Sound.play_music(Nights.music_of(main.night_index))
 	Analytics.design("Sortie:Part:%s" % str(info().id).capitalize())
 	main.hud.show_intro(main.tr("Вылазка · %s") % main.tr(info().title), main.tr(info().intro),
 			main.tr("победите %d врагов, и выйдет вожак") % int(info().kills))

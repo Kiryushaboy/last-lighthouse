@@ -26,6 +26,7 @@ func _ready() -> void:
 ## tag — пометка сверху («Журнал смотрителя · запись 3»), lines — строки сюжета (уже переведённые),
 ## go — надпись внизу вместо «Коснитесь, чтобы продолжить», pause — остановить бой, пока открыта.
 func open(key: String, tag: String, lines: Array, go := "", pause := true) -> void:
+	Sound.play("story")
 	_pause = pause
 	if pause:
 		_was_paused = get_tree().paused
