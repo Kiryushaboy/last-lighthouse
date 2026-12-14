@@ -22,7 +22,7 @@ func _run() -> void:
 	await get_tree().create_timer(1.4).timeout
 	menu._on_tab("shop")
 	await get_tree().create_timer(1.3).timeout
-	for t in ["heroes", "chest", "perks", "heroes"]:
+	for t in ["heroes", "chest", "heroes"]:
 		menu._workshop._switch(t)
 		await get_tree().create_timer(1.1).timeout
 	menu._on_tab("home")
