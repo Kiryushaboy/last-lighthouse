@@ -1,7 +1,8 @@
 class_name Workshop
 extends CanvasLayer
-## Магазин: три вкладки сверху. «Улучшения» — вечные бонусы за ракушки (SaveData.PERKS),
-## «Герои» — выбор и покупка героя (Heroes.LIST), «Сундуки» — сундук дня за ролик. Покупок за деньги в игре нет.
+## Магазин: две вкладки сверху. «Герои» — выбор и покупка героя (Heroes.LIST),
+## «Сундуки» — сундук дня за ролик. Покупок за деньги в игре нет.
+## Вечные улучшения за ракушки живут отдельно, в домике: scripts/ui/house_screen.gd.
 ## Внизу общая панель «Маяк · Магазин».
 ## Всё собирается кодом.
 
@@ -11,16 +12,13 @@ const SHELL := preload("res://art/sprites/seashell.svg")
 const GLOW := preload("res://art/fx/glow.tres")
 const WEAPON_TEXT := {"harpoon": "Гарпуны", "lightning": "Цепная молния", "lantern": "Фонари с жгучим светом", "bats": "Летучие мыши", "wave": "Песня-волна"}
 
-var _tab := "perks"
+var _tab := "heroes"
 var _shells: Label
 var _scroll: ScrollContainer
 var _content: Control
 var _root: Control
 var _title: Label
-var _hint: Label
 var _nav: NavBar
-var _tiles: Control  ## откуда брать плитку, чтобы подсветить её после покупки
-var _perk := ""  ## выбранный бонус на вкладке «Бонусы»
 var _hero_shown := ""  ## герой на сцене вкладки «Герои»
 var _stage: HeroStage
 var _seg_pill: TabPill
@@ -30,8 +28,8 @@ var _parts: Array[Control] = []  ## всё, кроме нижней панели
 var _chest: ChestStage
 var _seg := {}  ## кнопки вкладок Магазина по id
 
-const TABS := ["perks", "heroes", "chest"]
-const TAB_INFO := {"perks": ["Улучшения", "res://art/menu/icon_bonus.png"], "heroes": ["Герои", "res://art/menu/icon_hero.png"],
+const TABS := ["heroes", "chest"]
+const TAB_INFO := {"heroes": ["Герои", "res://art/menu/icon_hero.png"],
 	"chest": ["Сундуки", "res://art/menu/icon_chest_gold.png"]}
 
 
@@ -119,13 +117,6 @@ func _build() -> void:
 	head.add_child(chip)
 	_shells = chip.get_meta("label")
 	box.add_child(_make_seg(56 if low else 70))
-	_hint = _label("", 23, WatchUi.MUTED)
-	_hint.add_theme_constant_override("outline_size", 0)
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var hint_box := MarginContainer.new()
-	hint_box.add_theme_constant_override("margin_left", 20)
-	hint_box.add_child(_hint)
-	box.add_child(hint_box)
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -230,15 +221,10 @@ func _switch(tab: String) -> void:
 func _rebuild() -> void:
 	_shells.text = str(SaveData.shells)
 	_title.text = tr("Магазин")
-	_hint.text = tr("Улучшения навсегда. Действуют каждую ночь.")
 	_paint_seg()
-	# На невысоком экране подсказку под названием «Бонусы» прячем: место нужно кнопке.
-	(_hint.get_parent() as Control).visible = _tab == "perks" and get_viewport().get_visible_rect().size.y >= 1420.0
 	if _content:
 		_content.queue_free()
-	if _tab == "perks":
-		_content = _make_perks()
-	elif _tab == "heroes":
+	if _tab == "heroes":
 		_content = _make_heroes()
 		_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	else:
@@ -262,227 +248,6 @@ func _tile(col: Color, strong := false) -> PanelContainer:
 	card.add_theme_stylebox_override("panel", style)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return card
-
-
-# --- Бонусы --------------------------------------------------------------
-
-const NIGHT_INCOME := 60  ## примерно столько ракушек приносит одна ночь: для подсказки «ещё N ночей»
-
-
-## Вкладка «Бонусы»: девять медальонов без рамок, под ними выбранный бонус и одна золотая кнопка.
-func _make_perks() -> Control:
-	var ids := SaveData.PERKS.map(func(p: Dictionary) -> String: return p.id)
-	# Самый дешёвый из доступных — «выгодно»; он же выбран, пока игрок не нажал на другой.
-	var best := ""
-	for p in SaveData.PERKS:
-		var c := SaveData.next_cost(p.id)
-		if c >= 0 and c <= SaveData.shells and (best == "" or c < SaveData.next_cost(best)):
-			best = p.id
-	if not ids.has(_perk):
-		_perk = best
-		if _perk == "":
-			var open := SaveData.PERKS.filter(func(p: Dictionary) -> bool: return SaveData.next_cost(p.id) >= 0)
-			_perk = (open[0] if not open.is_empty() else SaveData.PERKS[0]).id
-
-	var compact := get_viewport().get_visible_rect().size.y < 1420.0
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6 if compact else 14)
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 0)
-	grid.add_theme_constant_override("v_separation", 0 if compact else 6)
-	for p in SaveData.PERKS:
-		var m := PerkMedal.new()
-		m.perk = p
-		m.selected = p.id == _perk
-		m.best = p.id == best and not SaveData.test_mode
-		m.best_text = tr("ВЫГОДНО")
-		m.max_text = tr("Макс.").to_upper()
-		m.compact = compact
-		m.pressed.connect(func() -> void:
-			if not UiFx.tap_ok(_scroll) or _perk == p.id:
-				return
-			_perk = p.id
-			Sound.play("shell", -8.0)
-			var pos := _scroll.scroll_vertical
-			_rebuild()
-			await get_tree().process_frame
-			_scroll.scroll_vertical = pos)
-		grid.add_child(m)
-	_tiles = grid
-	box.add_child(grid)
-	box.add_child(WatchUi.line())
-	box.add_child(_make_perk_detail(SaveData.perk(_perk)))
-	return box
-
-
-## Выбранный бонус: название, уровень, что он даёт сейчас и после покупки, кнопка.
-func _make_perk_detail(p: Dictionary) -> Control:
-	var lvl := SaveData.level_of(p.id)
-	var cost := SaveData.next_cost(p.id)
-	var max_lvl: int = p.costs.size()
-	var col := UpgradeIcon.color_of(p.id).lightened(0.15)
-	var wrap := MarginContainer.new()
-	wrap.add_theme_constant_override("margin_left", 24)
-	wrap.add_theme_constant_override("margin_right", 24)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
-	wrap.add_child(box)
-
-	var head := HBoxContainer.new()
-	box.add_child(head)
-	var title := WatchUi.title(p.title, 36, col)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	var level := WatchUi.caption(tr("ур. %d из %d") % [lvl, max_lvl], 19, WatchUi.MUTED)
-	level.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(level)
-
-	# «Урон: +2 → +3»: подпись спокойная, числа ярко.
-	var parts := _change_text(p.id, lvl, cost < 0).split(": ", true, 1)
-	var change := RichTextLabel.new()
-	change.bbcode_enabled = true
-	change.fit_content = true
-	change.scroll_active = false
-	change.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	change.add_theme_font_size_override("normal_font_size", 29)
-	change.add_theme_color_override("default_color", WatchUi.SOFT)
-	change.add_theme_constant_override("outline_size", 0)
-	change.text = parts[0] if parts.size() < 2 else "%s  [color=#%s]%s[/color]" % [parts[0], WatchUi.MINT.to_html(false), parts[1]]
-	box.add_child(change)
-
-	var pips := Pips.new()
-	pips.bars = true
-	pips.level = lvl
-	pips.max_level = max_lvl
-	pips.color = col
-	box.add_child(pips)
-	if get_viewport().get_visible_rect().size.y >= 1420.0:
-		box.add_child(WatchUi.spacer(10))
-
-	if SaveData.test_mode:
-		# Тестовый режим: уровень бонуса можно свободно убавлять и прибавлять.
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		for step in [-1, 1]:
-			var b := Button.new()
-			b.text = "−" if step < 0 else "+"
-			b.focus_mode = Control.FOCUS_NONE
-			b.custom_minimum_size = Vector2(0, 96)
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b.theme_type_variation = &"PrimaryButton" if step > 0 else &""
-			b.disabled = (lvl <= 0) if step < 0 else (lvl >= max_lvl)
-			b.pressed.connect(_shift.bind(p.id, step))
-			row.add_child(b)
-		box.add_child(row)
-		return wrap
-
-	var buy := WatchUi.cta("")
-	if cost < 0:
-		WatchUi.set_cta(buy, tr("Прокачано до конца"), "", false)
-	elif SaveData.shells >= cost:
-		WatchUi.set_cta(buy, tr("Улучшить за %d") % cost, tr("ракушек хватает"), true, true)
-	else:
-		var missing := cost - SaveData.shells
-		var nights := ceili(float(missing) / NIGHT_INCOME)
-		var sub := tr("не хватает %d") % missing
-		if nights <= 5:
-			sub += " · " + tr("примерно %d %s") % [nights, WatchUi.plural(nights, tr("ночь"), tr("ночи"), tr("ночей"))]
-		WatchUi.set_cta(buy, tr("Улучшить за %d") % cost, sub, false, true)
-	buy.pressed.connect(_buy.bind(p.id))
-	box.add_child(buy)
-	return wrap
-
-
-## Медальон бонуса: значок в кольце (кольцо показывает купленные уровни), название и цена.
-class PerkMedal extends Button:
-	var perk: Dictionary
-	var selected := false
-	var best := false
-	var best_text := ""
-	var max_text := ""
-	var compact := false  ## невысокий экран: медальоны меньше, чтобы кнопка осталась на виду
-	var _tex: Texture2D
-
-	func _init() -> void:
-		flat = true
-		focus_mode = Control.FOCUS_NONE
-		custom_minimum_size = Vector2(0, 250)
-		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-			add_theme_stylebox_override(st, StyleBoxEmpty.new())
-		UiFx.add_press_feedback(self)
-
-	func _ready() -> void:
-		if compact:
-			custom_minimum_size.y = 196
-		_tex = UpgradeIcon.texture_of(perk.id)
-		var name_l := Label.new()
-		name_l.text = perk.title
-		name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		name_l.add_theme_font_size_override("font_size", 22)
-		name_l.add_theme_constant_override("outline_size", 0)
-		name_l.add_theme_constant_override("line_spacing", -3)
-		name_l.set_anchors_preset(Control.PRESET_TOP_WIDE)
-		name_l.offset_left = 4
-		name_l.offset_right = -4
-		name_l.offset_top = 112 if compact else 148
-		name_l.offset_bottom = 162 if compact else 206
-		name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(name_l)
-
-	func _draw() -> void:
-		var lvl := SaveData.level_of(perk.id)
-		var max_lvl: int = perk.costs.size()
-		var cost := SaveData.next_cost(perk.id)
-		var maxed := cost < 0
-		var can := not maxed and cost <= SaveData.shells
-		var col := WatchUi.GOLD if maxed else UpgradeIcon.color_of(perk.id).lightened(0.1)
-		var c := Vector2(size.x / 2.0, 58.0 if compact else 76.0)
-		var r := 50.0 if compact else 62.0
-		if selected or maxed:
-			draw_texture_rect(preload("res://art/fx/glow.tres"), Rect2(c - Vector2(110, 110), Vector2(220, 220)), false,
-					Color(col, 0.38 if selected else 0.2))
-		draw_circle(c, r + 4.0, Color(0.03, 0.065, 0.14, 0.94))
-		draw_arc(c, r, 0.0, TAU, 64, Color(1, 1, 1, 0.11), 8.0, true)
-		if lvl > 0:
-			var to := -PI / 2.0 + TAU * float(lvl) / max_lvl
-			draw_arc(c, r, -PI / 2.0, to, 64, Color(col, 0.25), 14.0, true)
-			draw_arc(c, r, -PI / 2.0, to, 64, col, 8.0, true)
-		if selected:
-			draw_arc(c, r + 10.0, 0.0, TAU, 64, Color.WHITE, 4.0, true)
-		if _tex:
-			var s := 68.0 if compact else 84.0
-			draw_texture_rect(_tex, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false,
-					Color(1, 1, 1, 1.0 if lvl > 0 or can else 0.55))
-		var font := ThemeDB.get_project_theme().default_font
-		var y := 188.0 if compact else 236.0
-		if maxed:
-			var w := font.get_string_size(max_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-			draw_string(font, Vector2(c.x - w / 2.0, y), max_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, WatchUi.GOLD)
-		else:
-			var text := str(cost)
-			var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-			# Ракушка ростом с цифру и вплотную к числу, пара стоит по центру медальона.
-			var x := c.x - (w + 6.0 + ShellMark.width_for(font, 26)) / 2.0
-			draw_string(font, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26,
-					Color.WHITE if can else Color(0.44, 0.51, 0.66))
-			draw_texture_rect(WatchUi.SHELL, ShellMark.rect_at(x + w + 6.0, y, font, 26), false,
-					Color(1, 1, 1, 1.0 if can else 0.45))
-		if best:
-			var bw := font.get_string_size(best_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 22.0
-			var st := StyleBoxFlat.new()
-			st.bg_color = WatchUi.MINT
-			st.set_corner_radius_all(13)
-			st.shadow_color = Color(0.31, 0.89, 0.69, 0.5)
-			st.shadow_size = 8
-			var rect := Rect2(c.x + r - bw * 0.62, 2.0, bw, 26.0)
-			draw_style_box(st, rect)
-			draw_string(font, rect.position + Vector2(11, 19), best_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("03271c"))
 
 
 ## Кнопка цены в стекле: янтарная кромка и прозрачная янтарная заливка.
@@ -563,58 +328,6 @@ func _label(t: String, font_size: int, color: Color) -> Label:
 	return l
 
 
-## Что именно даст следующий уровень, в цифрах.
-func _change_text(id: String, lvl: int, maxed: bool) -> String:
-	var now := ""
-	var next := ""
-	match id:
-		"hp":
-			return (tr("Сердец: %d") % (5 + lvl)) if maxed else tr("Сердец: %d → %d") % [5 + lvl, 6 + lvl]
-		"power":
-			return (tr("Урон: +%d") % lvl) if maxed else tr("Урон: +%d → +%d") % [lvl, lvl + 1]
-		"crit":
-			now = "%d%%" % (lvl * 8); next = "%d%%" % ((lvl + 1) * 8)
-			return (tr("Двойной урон: %s") % now) if maxed else tr("Двойной урон: %s → %s") % [now, next]
-		"speed":
-			now = "+%d%%" % (lvl * 5); next = "+%d%%" % ((lvl + 1) * 5)
-			return (tr("Скорость: %s") % now) if maxed else tr("Скорость: %s → %s") % [now, next]
-		"start":
-			return (tr("Улучшений сразу: %d") % lvl) if maxed else tr("Улучшений сразу: %d → %d") % [lvl, lvl + 1]
-		"bubble":
-			return tr("Щит уже на старте") if maxed else tr("Щит с первой секунды")
-		"regen":
-			if maxed:
-				return tr("Сердце раз в %d с") % SaveData.REGEN_EVERY[lvl]
-			if lvl == 0:
-				return tr("Сердце раз в %d с") % SaveData.REGEN_EVERY[1]
-			return tr("Сердце раз в %d → %d с") % [SaveData.REGEN_EVERY[lvl], SaveData.REGEN_EVERY[lvl + 1]]
-		"pull":
-			now = "+%d%%" % (lvl * 15); next = "+%d%%" % ((lvl + 1) * 15)
-			return (tr("Радиус сбора: %s") % now) if maxed else tr("Радиус сбора: %s → %s") % [now, next]
-		"luck":
-			now = "+%d%%" % (lvl * 10); next = "+%d%%" % ((lvl + 1) * 10)
-			return (tr("Ракушек: %s") % now) if maxed else tr("Ракушек: %s → %s") % [now, next]
-	return ""
-
-
-func _buy(id: String) -> void:
-	if not UiFx.tap_ok(_scroll) or not SaveData.buy(id):
-		return
-	Analytics.design("Economy:Perk:%s:L%d" % [id.capitalize().replace(" ", ""), SaveData.level_of(id)])
-	Sound.play("levelup", -4.0)
-	Settings.vibrate(50, 0.6)
-	var index := SaveData.PERKS.map(func(p): return p.id).find(id)
-	_rebuild_keep_scroll(index)
-
-
-func _shift(id: String, step: int) -> void:
-	if not UiFx.tap_ok(_scroll):
-		return
-	SaveData.shift_level(id, step)
-	Sound.play("levelup" if step > 0 else "shell", -6.0)
-	_rebuild_keep_scroll(SaveData.PERKS.map(func(p): return p.id).find(id))
-
-
 func _choose(id: String) -> void:
 	if not UiFx.tap_ok(_scroll):
 		return
@@ -674,18 +387,10 @@ func _play_chest(result: Dictionary) -> void:
 		_paint_seg(), true)
 
 
-## Пересобрать вкладку, не сбивая прокрутку, и подсветить изменившуюся плитку.
-func _rebuild_keep_scroll(index: int) -> void:
+## Пересобрать вкладку, не сбивая прокрутку.
+func _rebuild_keep_scroll(_index: int) -> void:
 	var pos := _scroll.scroll_vertical
 	_rebuild()
 	UiFx.bump(_shells, 1.3)
 	await get_tree().process_frame
 	_scroll.scroll_vertical = pos
-	if index >= 0 and index < _tiles.get_child_count():
-		var tile := _tiles.get_child(index) as Control
-		tile.pivot_offset = tile.size / 2.0
-		tile.modulate = Color(1.8, 1.6, 1.2)
-		tile.scale = Vector2(1.06, 1.06)
-		var tw := tile.create_tween().set_ignore_time_scale().set_parallel()
-		tw.tween_property(tile, "modulate", Color.WHITE, 0.5)
-		tw.tween_property(tile, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

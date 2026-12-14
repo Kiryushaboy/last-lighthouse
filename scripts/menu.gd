@@ -52,6 +52,7 @@ var _animated: Array[Control] = []
 
 @onready var _ui: Control = $UI/Root
 @onready var _workshop: Workshop = $Workshop
+var _house_screen: HouseScreen
 @onready var _settings: CanvasLayer = $SettingsLayer
 @onready var _settings_back: Button = $SettingsLayer/Card/Box/Back
 
@@ -76,6 +77,12 @@ func _ready() -> void:
 	SafeArea.apply(_ui)
 	_build()
 	_workshop.closed.connect(_show_menu)
+	_house_screen = HouseScreen.new()
+	add_child(_house_screen)
+	_house_screen.closed.connect(_show_menu)
+	_house_screen.shop_pressed.connect(func() -> void:
+		_house_screen.hide()
+		_workshop.open())
 	_daily = DailyPanel.new()
 	add_child(_daily)
 	_daily.closed.connect(_show_menu)
@@ -203,7 +210,7 @@ func _build() -> void:
 	head.add_child(_sub)
 
 	# Предметы островка нажимаются сами: над каждым прозрачная кнопка и короткая подпись.
-	_house = _spot(HavenScene.HOUSE, Vector2(170, 150), inset.x, func() -> void: _on_tab("perks"))
+	_house = _spot(HavenScene.HOUSE, Vector2(170, 150), inset.x, _open_house)
 	_hero = _spot(HavenScene.HERO, Vector2(110, 110), inset.x, func() -> void: _on_tab("heroes"))
 	_chest = _spot(HavenScene.CHEST, Vector2(100, 96), inset.x, func() -> void: _on_tab("chest"))
 	_buoy = _spot(HavenScene.BUOY, Vector2(110, 110), inset.x, _open_daily)
@@ -540,6 +547,7 @@ func _refresh_today() -> void:
 	_set_tag(_buoy_tag, tr("Задания"), "%d/%d" % [done, quests.size()], to_claim > 0)
 	var ready := Ads.chest_ready()
 	_set_tag(_chest_tag, tr("Сундук"), "", ready)
+	_set_tag(_house_tag, tr("Домик"), "", HouseScreen.can_buy_any())
 	_scene.chest.modulate = Color.WHITE if ready else Color(0.6, 0.65, 0.8, 0.85)
 	_nav.set_dot("shop", ready)
 
@@ -576,6 +584,11 @@ func _on_tab(id: String) -> void:
 		_workshop.open("" if id == "shop" else id)
 	elif id != "shop":
 		_workshop.show_tab(id)
+
+
+func _open_house() -> void:
+	_ui.hide()
+	_house_screen.open()
 
 
 func _open_daily() -> void:
@@ -644,6 +657,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_settings_back.pressed.emit()
 		elif _workshop.visible:
 			_workshop.close()
+		elif _house_screen.visible:
+			_house_screen.close()
 		elif _daily.visible:
 			_daily.close()
 		elif _ui.visible:

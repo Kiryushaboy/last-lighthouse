@@ -411,14 +411,14 @@ msgstr "Strong Health"
 msgid "+1 жизнь на старте"
 msgstr "+1 heart at the start"
 
-msgid "Закалённые гарпуны"
-msgstr "Tempered Harpoons"
+msgid "Сила оружия"
+msgstr "Weapon Power"
 
-msgid "+1 к урону оружия"
-msgstr "+1 weapon damage"
+msgid "+1 к урону любого оружия"
+msgstr "+1 damage for any weapon"
 
-msgid "Острые гарпуны"
-msgstr "Sharp Harpoons"
+msgid "Меткий удар"
+msgstr "Precise Strike"
 
 msgid "+8% шанс двойного урона"
 msgstr "+8% chance of double damage"
@@ -438,8 +438,8 @@ msgstr "+1 random upgrade at the start"
 msgid "Запасной пузырь"
 msgstr "Spare Bubble"
 
-msgid "Щит с самого начала ночи"
-msgstr "Shield from the very start of the night"
+msgid "Щит с самого начала вылазки"
+msgstr "Shield from the very start of the sortie"
 
 msgid "Второе дыхание"
 msgstr "Second Wind"
@@ -456,8 +456,8 @@ msgstr "+15% pickup radius"
 msgid "Удачливый ныряльщик"
 msgstr "Lucky Diver"
 
-msgid "+10% ракушек за ночь"
-msgstr "+10% shells per night"
+msgid "+10% ракушек за вылазку"
+msgstr "+10% shells per sortie"
 
 msgid "Горсть ракушек"
 msgstr "Handful of Shells"
@@ -2323,3 +2323,12 @@ msgstr "Crab"
 
 msgid "Медуза"
 msgstr "Jellyfish"
+
+msgid "Выживание"
+msgstr "Survival"
+
+msgid "Сила"
+msgstr "Power"
+
+msgid "Добыча"
+msgstr "Loot"
