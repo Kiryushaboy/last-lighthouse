@@ -14,7 +14,6 @@ const SORTIE_NIGHT := {"title": "Вылазка", "time": 0, "sortie": true,
 
 ## Цвета моря и острова «Причал».
 const THEME := {"deep": Color(0.0, 0.02, 0.06), "shallow": Color(0.02, 0.09, 0.17), "foam": Color(0.3, 0.9, 1.0), "island": Color(0.09, 0.11, 0.17), "island_top": Color(0.12, 0.14, 0.21), "rock": Color(0.17, 0.2, 0.29), "rim": Color(0.3, 0.9, 1.0), "bg": Color(0.06, 0.08, 0.12), "fog": Color(0.22, 0.27, 0.36)}
-const BOSS_MUSIC := "boss"
 const BOSS := "crab_king"
 
 
@@ -23,4 +22,4 @@ static func get_night(_i: int) -> Dictionary:
 
 
 static func music_of(_i: int) -> String:
-	return "chapter1"
+	return "sortie"  # слои вылазки, Sound.SORTIE

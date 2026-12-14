@@ -283,7 +283,7 @@ func _hand(at: Vector2, w: Dictionary) -> Vector2:
 func fire_from(from: Vector2, target: Node2D, flare: Color, w := {}, look := "") -> void:
 	if w.is_empty():
 		w = weapon_slot("harpoon")
-	Sound.play("shoot", -10.0)
+	Sound.play("harpoon", -6.0)
 	var base_dir := from.direction_to(target.global_position)
 	var spread := deg_to_rad(12.0)
 	for i in weapon_shots(w):
@@ -331,7 +331,7 @@ func _hit_damage(w: Dictionary) -> int:
 
 ## Молния Механика: бьёт цель мгновенно и перескакивает на ближайших врагов рядом.
 func _zap(first: Node2D, w: Dictionary) -> void:
-	Sound.play("shoot", -12.0)
+	Sound.play("zap", -8.0)
 	_facing = global_position.direction_to(first.global_position).angle()
 	_aim_hold = 0.5
 	_recoil = 1.0
@@ -423,7 +423,7 @@ func _update_bats(delta: float, w: Dictionary) -> void:
 		b["hunt"] = en != null and b.target != null
 		if en and b.target and (b.pos as Vector2).distance_to(en.global_position) <= en.radius + 8.0:
 			en.hit(_hit_damage(w))
-			Sound.play("shoot", -18.0)
+			Sound.play("squeak", -10.0)
 			if sheet:
 				var mine := companion_kind() != "bats"
 				Fx.ring(en.global_position, companion_color().lightened(0.25) if mine else Color(1.0, 0.55, 0.85), 30.0, 0.2, 3.0)
@@ -442,7 +442,7 @@ func _update_waves(delta: float, w: Dictionary) -> void:
 	if w.cooldown <= 0.0 and _nearest_from(global_position, wave_radius() + 80.0, {}) != null:
 		w.cooldown = weapon_interval(w)
 		_waves.append({"r": 20.0, "hit": {}})
-		Sound.play("shoot", -8.0)
+		Sound.play("song", -4.0)
 		_recoil = 1.0
 		_atk = ATK_TIME
 	var top := wave_radius()

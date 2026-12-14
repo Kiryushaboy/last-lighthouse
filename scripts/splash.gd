@@ -99,11 +99,15 @@ static func _radial(color: Color) -> GradientTexture2D:
 	return tex
 
 
+var _sfx_player: AudioStreamPlayer  ## звук заставки: по нему музыка меню ждёт конца хвоста
+
+
 ## Звук заставки живёт в корне дерева: доигрывает хвост уже над меню.
 func _play_sound() -> void:
 	if not Settings.sound_on:
 		return
 	var p := AudioStreamPlayer.new()
+	_sfx_player = p
 	p.stream = SFX
 	p.finished.connect(p.queue_free)
 	get_tree().root.add_child.call_deferred(p)
@@ -190,6 +194,9 @@ func _pulse(t: float, at: float, len: float) -> float:
 ## Меню встаёт под заставку, а она гаснет поверх него.
 func _go() -> void:
 	set_process(false)
+	# Музыка гавани вступает мягко, когда хвост звука заставки доиграл: без наложения и обрыва.
+	if is_instance_valid(_sfx_player) and _sfx_player.playing:
+		Sound.hold_music(maxf(0.0, SFX.get_length() - _sfx_player.get_playback_position()) + 0.1)
 	var tree := get_tree()
 	var layer := CanvasLayer.new()
 	layer.layer = 90

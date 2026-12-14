@@ -357,9 +357,10 @@ func _fill_detail(p: Dictionary) -> void:
 
 func _buy(id: String) -> void:
 	if not SaveData.buy(id):
+		Sound.play("nope")  # ракушек не хватает: мягкий глухой стук
 		return
 	Analytics.design("Economy:Perk:%s:L%d" % [id.capitalize().replace(" ", ""), SaveData.level_of(id)])
-	Sound.play("levelup", -4.0)
+	Sound.play("buy")
 	Settings.vibrate(50, 0.6)
 	_after_change()
 

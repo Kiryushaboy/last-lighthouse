@@ -344,10 +344,12 @@ func _take_hero(id: String) -> void:
 	var bought: bool = not SaveData.hero_owned(id)
 	var price := Heroes.price()
 	if not SaveData.choose_hero(id, price):
+		if bought:
+			Sound.play("nope")  # ракушек не хватает
 		return
 	if bought:
 		Analytics.design("Economy:Hero:%s" % id.capitalize().replace(" ", ""), price)
-	Sound.play("levelup" if bought else "shell", -4.0)
+	Sound.play("buy" if bought else "shell", 0.0 if bought else -4.0)
 	_hero_shown = id
 	_shells.text = str(SaveData.shells)
 	UiFx.bump(_shells, 1.3)
