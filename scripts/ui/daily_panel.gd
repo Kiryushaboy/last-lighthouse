@@ -54,7 +54,7 @@ func _process(delta: float) -> void:
 func _build() -> void:
 	# Сцена главы остаётся под окном: тёмная и приглушённая.
 	var bg := TextureRect.new()
-	bg.texture = load("res://art/menu/bg_ch%d.jpg" % clampi(UiTheme.chapter, 0, 9))
+	bg.texture = load("res://art/menu/bg_ch0.jpg")
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)

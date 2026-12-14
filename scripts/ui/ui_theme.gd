@@ -1,19 +1,18 @@
 class_name UiTheme
 extends RefCounted
-## Интерфейс в цветах главы: рамки, свечение и фон окон берут цвета из Nights.CHAPTERS[].theme.
+## Цвета интерфейса: рамки, свечение и фон окон берут цвета из Nights.THEME.
 ## Меняем общую тему проекта, поэтому перекрашиваются сразу все кнопки и окна.
 
-static var chapter := -1
+static var _done := false
 static var accent := Color(0.3, 0.85, 1.0)
 
 
-## Перекрасить интерфейс под главу. Повторный вызов с той же главой ничего не делает.
-static func apply(ch: int) -> void:
-	ch = clampi(ch, 0, Nights.CHAPTERS.size() - 1)
-	if ch == chapter:
+## Покрасить интерфейс. Повторный вызов ничего не делает.
+static func apply() -> void:
+	if _done:
 		return
-	chapter = ch
-	var th: Dictionary = Nights.CHAPTERS[ch].theme
+	_done = true
+	var th: Dictionary = Nights.THEME
 	accent = th.rim
 	var base: Color = th.bg
 	# Фон окон всегда тёмный, чтобы текст читался и в светлых главах (Ледяной север).

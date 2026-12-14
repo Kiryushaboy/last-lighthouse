@@ -14,10 +14,8 @@ const LAYERS := {
 	"keeper": [["gull0", 417.8, 186.0, 93, 49], ["gull1", 475.5, 168.8, 52, 38], ["gull2", 463.5, 229.5, 56, 37], ["s0", 210.8, 152.2, 49, 50], ["s1", 197.2, 181.5, 38, 40], ["s2", 158.2, 441.8, 52, 55], ["s3", 186.0, 422.2, 37, 38], ["s4", 423.8, 425.2, 41, 43]],
 	"mechanic": [["b0", 146.2, 111.0, 62, 80], ["b1", 135.8, 389.2, 61, 85], ["b2", 430.5, 448.5, 70, 77], ["n0", 195.8, 144.8, 57, 56], ["n1", 435.0, 408.8, 59, 58], ["n2", 144.0, 479.2, 45, 46], ["s0", 127.5, 162.0, 48, 47], ["s1", 185.2, 373.5, 47, 44], ["s2", 480.8, 396.0, 47, 47]],
 	"lamp": [["f0", 177.0, 269.2, 52, 65], ["f1", 471.8, 210.8, 66, 81], ["f2", 210.0, 675.8, 54, 74], ["s0", 465.0, 188.2, 46, 50], ["s2", 186.8, 393.0, 42, 44], ["s3", 378.0, 409.5, 43, 45], ["s4", 495.8, 526.5, 52, 56]],
-	"twins": [["heart", 267.8, 183.8, 108, 97], ["s0", 286.5, 86.2, 44, 50], ["s1", 318.0, 118.5, 35, 38], ["s4", 314.2, 600.0, 44, 48], ["s5", 293.2, 699.0, 37, 40]],
 }
 const SPARK := {"witch": [Color(0.75, 0.6, 1.0), Color(1.0, 0.45, 0.85)], "siren": [Color(0.35, 0.95, 0.85), Color(0.35, 0.95, 0.85)],
-	"twins": [Color(1.0, 0.35, 0.78), Color(0.62, 0.82, 1.0)],
 	"keeper": [Color(1.0, 0.78, 0.35), Color(0.31, 0.94, 0.82)], "mechanic": [Color(0.43, 0.84, 1.0), Color(1.0, 0.6, 0.3)],
 	"lamp": [Color(1.0, 0.63, 0.19), Color(0.71, 1.0, 0.35)]}
 
@@ -92,7 +90,7 @@ func _draw_fx() -> void:
 		var u := fposmod(_t / 3.0 + s[2], 1.0)
 		var at := Vector2(float(FOUNT.get(hero, [318.0])[0]) + cos(s[0]) * s[1] * float(FOUNT.get(hero, [0, 235.0])[1]) + sin(ph + s[5]) * 8.0, 866.0 + sin(s[0]) * s[1] * 38.0 - u * s[3])
 		var al := pow(sin(u * PI), 1.3) * 0.8
-		var col: Color = cols[0] if (at.x < 318.0 or hero != "twins") and (i % 3 != 0 or hero == "siren" or hero == "twins") else cols[1]
+		var col: Color = cols[0] if i % 3 != 0 or hero == "siren" else cols[1]
 		if hero == "siren":
 			_fx.draw_arc(r.position + at * k, (2.0 + s[4] * 1.6) * k, 0.0, TAU, 12, Color(col, al), 1.2, true)
 		else:
@@ -165,7 +163,7 @@ func _draw_fx() -> void:
 			sc = Vector2.ONE * (1.0 + 0.16 * beat)
 			reps = 2
 		else:
-			var si := i if hero == "twins" else i - (_layers.size() - _stars)
+			var si := i - (_layers.size() - _stars)
 			var tw := 0.5 + 0.5 * sin(ph * (1 + si % 2) + si * 1.7)
 			sc = Vector2.ONE * ((0.6 + 0.6 * tw) if hero == "lamp" else (0.5 + 0.8 * tw))
 			rot = tw * (0.5 if hero == "lamp" else 0.6)

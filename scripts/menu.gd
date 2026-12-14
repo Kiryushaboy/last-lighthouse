@@ -58,7 +58,7 @@ var _animated: Array[Control] = []
 
 func _ready() -> void:
 	get_tree().paused = false
-	UiTheme.apply(0)
+	UiTheme.apply()
 	Sound.play_music("menu")
 	var layer := CanvasLayer.new()
 	layer.layer = -1
@@ -584,15 +584,8 @@ func _open_daily() -> void:
 
 
 func _on_play() -> void:
-	# Первый запуск: короткая учебная ночь, а перед ней — кат-сцена начала истории.
-	if not SaveData.tutorial_done:
-		SaveData.current_night = Nights.TUTORIAL
-		if not Settings.intro_seen:
-			StoryScene.go(get_tree(), [Story.PROLOGUE], GAME_SCENE, "")
-		else:
-			get_tree().change_scene_to_file(GAME_SCENE)
-		return
-	SaveData.current_night = Nights.SORTIE
+	# Первый запуск: короткая учебная «Первая вахта», дальше — вылазка.
+	SaveData.current_night = Nights.SORTIE if SaveData.tutorial_done else Nights.TUTORIAL
 	get_tree().change_scene_to_file(GAME_SCENE)
 
 

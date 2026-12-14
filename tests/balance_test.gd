@@ -38,9 +38,9 @@ func _initialize() -> void:
 	sd.test_mode = false
 	sd.tutorial_done = true
 	sd._save()
-	sd.current_night = 98 if night_no == 0 else night_no - 1
-	if sortie:
-		sd.current_night = 97
+	# NIGHT=0 — обучение, иначе вылазка (ночей кампании в игре больше нет).
+	sd.current_night = 98 if night_no == 0 and not sortie else 97
+	sortie = sd.current_night == 97
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 
@@ -130,11 +130,10 @@ func _process(_delta: float) -> bool:
 		print("RESULT night=%d hero=%s perks=%s %s t=%d lvl=%d kills=%d hits=%d hp=%d/%d shells=%d" % [
 			night_no, hero, perks if perks != "" else "-", "WIN" if main.won else "LOSE",
 			int(main.elapsed), main.level, main.kills, main.hits_taken, main.player.hp, main.player.max_hp,
-			main.shells_this_run], " stars=", main.stars_got, " boss_in=", int(main.boss_beaten_in),
-			" types=", main.kills_by_type, " by=", hit_by,
+			main.shells_this_run], " by=", hit_by,
 			(" dark=%d boss_at=%d" % [main.sortie.darkness(), _boss_t]) if sortie else "", " alive=", alive_max)
 		return true
-	if frames > 60 * (1500 if main.endless else 600):
+	if frames > 60 * 600:
 		print("RESULT night=%d hero=%s TIMEOUT boss_hp=%s" % [night_no, hero,
 			str(main.boss.hp) if is_instance_valid(main.boss) else "-"])
 		return true

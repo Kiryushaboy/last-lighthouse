@@ -25,14 +25,15 @@ const PERKS := [
 
 var shells := 0
 var levels := {}  ## id бонуса -> купленный уровень
-var stars := {}  ## номер ночи -> лучший результат в звёздах (0..3)
+var stars := {}  ## звёзды старой кампании: в игре не нужны, из файла не стираем
+## Ступень наград 0..9: до 0.50 сундук и задания дня росли с главой кампании. Глав больше нет,
+## ступень закреплена по главе, до которой игрок дошёл; у новых игроков 0.
+var reward_tier := 0
 var lanterns := 0  ## сколько фонарей «Тихой гавани» зажжено: по одному за победу в вылазке (до 12)
-var current_night := 0  ## какую ночь сейчас играем (не сохраняется)
+var current_night := Nights.SORTIE  ## что играем: вылазку или обучение (не сохраняется)
 var hero := "keeper"  ## выбранный герой
 var heroes := ["keeper"]  ## открытые герои
-var best_time := 0.0  ## рекорд бесконечной ночи: секунд
-var best_kills := 0  ## рекорд бесконечной ночи: врагов
-## Тестовый режим (секретный код в меню): все ночи и герои открыты, бонусы меняются свободно.
+## Тестовый режим (секретный код в меню): все герои открыты, бонусы меняются свободно.
 var test_mode := false
 var chest_day := ""  ## день, к которому относится chest_count, ГГГГ-ММ-ДД
 var chest_count := 0  ## сколько сундуков за рекламу открыто в chest_day (до Ads.CHESTS_PER_DAY)
@@ -49,10 +50,9 @@ func _ready() -> void:
 		levels = cfg.get_value("progress", "levels", {})
 		stars = cfg.get_value("progress", "stars", {})
 		lanterns = cfg.get_value("progress", "lanterns", 0)
-		best_time = cfg.get_value("endless", "best_time", 0.0)
+		reward_tier = cfg.get_value("progress", "reward_tier", _tier_from_stars())
 		hero = cfg.get_value("heroes", "current", "keeper")
 		heroes = cfg.get_value("heroes", "owned", ["keeper"])
-		best_kills = cfg.get_value("endless", "best_kills", 0)
 		test_mode = cfg.get_value("test", "on", false)
 		# У тех, кто уже играл, обучение считаем пройденным.
 		tutorial_done = cfg.get_value("progress", "tutorial_done", not stars.is_empty())
@@ -62,10 +62,7 @@ func _ready() -> void:
 		chest_count = cfg.get_value("shop", "chest_count", 1 if chest_day != "" else 0)
 		daily = cfg.get_value("daily", "state", {})
 		_refund_removed_heroes()
-		_swap_lamp()
-	# Меню сразу показывает главу, на которой игрок остановился.
-	if current_night == 0:
-		current_night = Nights.progress_night()
+		_drop_removed_heroes()
 
 
 ## Героев Боцмана и Фонарщицу убрали в 0.13: кто их купил, получает ракушки обратно.
@@ -85,13 +82,24 @@ func _refund_removed_heroes() -> void:
 
 
 ## Фонарщицу в 0.48.5 заменила Сирена. Купленная Фонарщица просто пропадает, без возмещения (решение автора игры).
-func _swap_lamp() -> void:
-	if not "lamp" in heroes and hero != "lamp":
-		return
-	heroes.erase("lamp")
-	if hero == "lamp":
-		hero = "keeper"
-	_save()
+func _drop_removed_heroes() -> void:
+	var touched := false
+	for id in ["lamp", "twins"]:
+		if id in heroes or hero == id:
+			heroes.erase(id)
+			if hero == id:
+				hero = "keeper"
+			touched = true
+	if touched:
+		_save()
+
+
+## Глава старой кампании (0..9), до которой дошёл игрок: по первой не пройденной ночи, по 6 ночей в главе.
+func _tier_from_stars() -> int:
+	var night := 0
+	while night < 59 and int(stars.get(night, 0)) > 0:
+		night += 1
+	return clampi(night / 6, 0, 9)
 
 
 func level_of(id: String) -> int:
@@ -163,26 +171,6 @@ func hero_owned(id: String) -> bool:
 	return test_mode or id in heroes
 
 
-func stars_of(night: int) -> int:
-	return stars.get(night, 0)
-
-
-func total_stars() -> int:
-	var t := 0
-	for k in stars:
-		t += stars[k]
-	return t
-
-
-## Записать результат ночи. Возвращает, сколько звёзд получено впервые (за них награда).
-func record_stars(night: int, got: int) -> int:
-	var before := stars_of(night)
-	if got > before:
-		stars[night] = got
-		_save()
-	return maxi(got - before, 0)
-
-
 ## Победа в вылазке зажигает ещё один фонарь на островке. Возвращает true, если фонарь новый.
 func light_lantern() -> bool:
 	if lanterns >= 12:
@@ -190,15 +178,6 @@ func light_lantern() -> bool:
 	lanterns += 1
 	_save()
 	return true
-
-
-## Записать результат бесконечной ночи. Возвращает [новый рекорд времени?, новый рекорд врагов?].
-func record_endless(time: float, kills: int) -> Array:
-	var r := [time > best_time, kills > best_kills]
-	best_time = maxf(best_time, time)
-	best_kills = maxi(best_kills, kills)
-	_save()
-	return r
 
 
 ## Купить героя за ракушки (или просто выбрать, если уже открыт).
@@ -240,10 +219,9 @@ func _save() -> void:
 	cfg.set_value("progress", "levels", levels)
 	cfg.set_value("progress", "stars", stars)
 	cfg.set_value("progress", "lanterns", lanterns)
-	cfg.set_value("endless", "best_time", best_time)
+	cfg.set_value("progress", "reward_tier", reward_tier)
 	cfg.set_value("heroes", "current", hero)
 	cfg.set_value("heroes", "owned", heroes)
-	cfg.set_value("endless", "best_kills", best_kills)
 	cfg.set_value("test", "on", test_mode)
 	cfg.set_value("progress", "tutorial_done", tutorial_done)
 	cfg.set_value("test", "backup", _test_backup)

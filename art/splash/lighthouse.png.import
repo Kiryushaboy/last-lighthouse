@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://gkmwvosachu7"
-path="res://.godot/imported/bg_ch9.jpg-c3dcf5ffaf2d7509b2a8dec7d4aeb366.ctex"
+uid="uid://bve4vu8x0fhuw"
+path="res://.godot/imported/lighthouse.png-74a3e8ec414df46b31ef95600587dcc9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/menu/abyss/bg_ch9.jpg"
-dest_files=["res://.godot/imported/bg_ch9.jpg-c3dcf5ffaf2d7509b2a8dec7d4aeb366.ctex"]
+source_file="res://art/splash/lighthouse.png"
+dest_files=["res://.godot/imported/lighthouse.png-74a3e8ec414df46b31ef95600587dcc9.ctex"]
 
 [params]
 

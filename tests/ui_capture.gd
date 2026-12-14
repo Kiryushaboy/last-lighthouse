@@ -18,8 +18,6 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute("user://ui")
 	SaveData.tutorial_done = true
 	SaveData.shells = 1340
-	for i in 8:
-		SaveData.stars[i] = 3 if i < 5 else 2
 	SaveData.daily = {}
 	Daily.claim_streak()
 	# Самый первый запуск: обучение ещё не пройдено.
@@ -64,7 +62,7 @@ func _run() -> void:
 	await _shot("05_daily")
 	menu.queue_free()
 	await get_tree().process_frame
-	SaveData.current_night = 8
+	SaveData.current_night = Nights.SORTIE
 	var game: Node = load("res://scenes/main.tscn").instantiate()
 	add_child(game)
 	await _shot("07_hud_banner", 1.0)

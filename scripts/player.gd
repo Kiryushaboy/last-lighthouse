@@ -24,7 +24,6 @@ var weapon := "harpoon"  ## оружие героя: harpoon | lightning | lante
 var weapons: Array[Dictionary] = []
 var tint := Color.WHITE  ## окраска героя
 var neon := Color(1.0, 0.75, 0.3)  ## цвет неонового контура
-var twin := false  ## Близняшки: вторая сестра зеркально от маяка, см. TwinSister
 var orbit := ""  ## кто кружит рядом с героем: gulls | nuts | flies
 var sheet: Texture2D  ## лист кадров героя (стоит, идёт, атакует); пусто — один рисунок texture
 
@@ -66,7 +65,6 @@ var _clock := 0.0
 var _waves: Array[Dictionary] = []  ## идущие волны песни: {r, hit}
 var _atk := 0.0  ## сколько ещё играть кадры атаки
 var _cast := 0.0  ## вспышка магического круга Ведьмы
-var _sister: TwinSister
 
 
 func _ready() -> void:
@@ -76,9 +74,6 @@ func _ready() -> void:
 	_body.material = Enemy.neon_material(neon, 5.0)
 	_body.draw.connect(_draw_sprite)
 	add_child(_body)
-	tree_exiting.connect(func():
-		if is_instance_valid(_sister):
-			_sister.queue_free())
 
 
 ## Герой с листом кадров: свечение уже в рисунке, контурный шейдер не нужен.
@@ -105,10 +100,6 @@ func _physics_process(delta: float) -> void:
 	_recoil = maxf(_recoil - delta * 8.0, 0.0)
 	_atk = maxf(_atk - delta, 0.0)
 	_cast = maxf(_cast - delta, 0.0)
-	if twin and not is_instance_valid(_sister) and get_parent():
-		_sister = TwinSister.new()
-		_sister.player = self
-		get_parent().add_child(_sister)
 	if _shield_recharge > 0.0 and not _shield_up:
 		_shield_timer -= delta
 		if _shield_timer <= 0.0:
@@ -269,14 +260,14 @@ func _shoot_at(target: Node2D, w: Dictionary) -> void:
 	_atk = ATK_TIME
 	_facing = global_position.direction_to(target.global_position).angle()
 	_aim_hold = 0.5
-	fire_from(_hand(Vector2(0, 17), w), target, Color(1.0, 0.35, 0.78) if twin else Color(0, 0, 0, 0), w,
+	fire_from(_hand(Vector2(0, 17), w), target, Color(0, 0, 0, 0), w,
 			"" if w.get("hero", false) else Upgrades.skin(w.id))
 
 
 ## Точка на рисунке героя (ствол, перчатка, шест) в мире: у его собственного оружия,
-## если у героя лист кадров (кроме Близняшек). Второе оружие бьёт из центра.
+## если у героя лист кадров. Второе оружие бьёт из центра.
 func _hand(at: Vector2, w: Dictionary) -> Vector2:
-	return global_position + (at.rotated(_facing) if sheet and not twin and w.get("hero", false) else Vector2.ZERO)
+	return global_position + (at.rotated(_facing) if sheet and w.get("hero", false) else Vector2.ZERO)
 
 
 ## Залп гарпунов из точки from по цели: им стреляет и герой, и сестра-близнец.
@@ -498,8 +489,6 @@ func _draw() -> void:
 		for i in 3:
 			var a := -_clock * (1.3 + i * 0.12) + TAU * i / 3.0
 			_draw_fx(1, int(_clock * 8.0 + i) % 4, Vector2.RIGHT.rotated(a) * (64.0 + 8.0 * sin(_clock * 1.3 + i * 2.0)), a - PI / 2.0, 30.0)
-	if twin:
-		draw_heart(self, _clock, 0.0)
 	if sheet and orbit != "" and not has_weapon("bats"):
 		_draw_orbit()
 	var moving := velocity.length() > 10.0
@@ -543,16 +532,6 @@ func _draw_fx(row: int, col: int, at: Vector2, angle: float, size: float, mod :=
 	draw_set_transform(at, angle, Vector2.ONE)
 	draw_texture_rect_region(TOP_FX, Rect2(-size / 2.0, -size / 2.0, size, size), Rect2(col * 64.0, row * 64.0, 64.0, 64.0), mod)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-## Золотое сердце на двоих кружит у каждой сестры и бьётся.
-static func draw_heart(on: CanvasItem, clock: float, phase: float) -> void:
-	var a := clock * 0.9 + phase
-	var beat := 1.0 + 0.18 * exp(-pow((fposmod(clock, 1.0) - 0.1) / 0.07, 2.0))
-	var s := 26.0 * beat
-	on.draw_set_transform(Vector2.RIGHT.rotated(a) * 44.0, 0.0, Vector2.ONE)
-	on.draw_texture_rect_region(TOP_FX, Rect2(-s / 2.0, -s / 2.0, s, s), Rect2(0, 128, 64, 64))
-	on.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Стая Ведьмы: магический круг в момент броска, мыши носом по полёту, за охотящейся — розовый след.
