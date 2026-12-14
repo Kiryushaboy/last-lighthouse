@@ -246,6 +246,19 @@ func _apply_workshop() -> void:
 	Heroes.apply(hero, player)
 	upgrades_taken[player.weapon] = 1  # оружие героя сразу в первом слоте, 1 уровень
 	player.max_hp += SaveData.level_of("hp")
+	# Ступени за покупку героев (неважно каких): каждый купленный делает всех чуть сильнее.
+	var bought := Heroes.bought_count()
+	if bought >= 1:
+		player.max_hp += 1
+	if bought >= 2:
+		upgrades_taken[player.weapon] = 2
+		Upgrades.apply(player.weapon, player, 2)
+	if bought >= 3:
+		var gifts: Array = Upgrades.amulet_ids().filter(func(id): return not id in Upgrades.banned and not (id == "shield" and SaveData.level_of("bubble") > 0))
+		if not gifts.is_empty():
+			var gift: String = gifts.pick_random()
+			upgrades_taken[gift] = 1
+			Upgrades.apply(gift, player, 1)
 	player.hp = player.max_hp
 	player.crit_chance = 0.08 * SaveData.level_of("crit")
 	player.speed *= 1.0 + 0.05 * SaveData.level_of("speed")

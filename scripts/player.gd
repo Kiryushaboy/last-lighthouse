@@ -38,7 +38,8 @@ const TOP_FX := preload("res://art/heroes/top_fx.png")  ## мелочь по 64 
 const POOL_RADIUS := 80.0  ## пятно жгучего света от фонаря Фонарщицы
 const CHAIN_RANGE := 150.0  ## на сколько перескакивает молния Механика
 const BAT_TEXTURE := preload("res://art/sprites/bat.svg")
-const BATS := 4  ## мышей в стае Ведьмы без улучшений
+const BATS := 1  ## спутников у буста «Спутники» на 1 уровне
+const BATS_HERO := 3  ## мышей в стае Ведьмы (её главное оружие) без улучшений
 const BAT_ORBIT := 70.0
 const BAT_HUNT := 320.0  ## как далеко от героя мыши замечают врагов
 const BAT_SPEED := 640.0
@@ -375,7 +376,8 @@ func _nearest_from(from: Vector2, max_dist: float, skip: Dictionary) -> Node2D:
 
 
 func bat_count() -> int:
-	return BATS + weapon_shots(weapon_slot("bats")) - 1
+	var w := weapon_slot("bats")
+	return (BATS_HERO if w.get("hero", false) else BATS) + weapon_shots(w) - 1
 
 
 ## Место мыши номер i в хороводе вокруг героя, когда ей некого кусать.

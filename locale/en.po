@@ -1742,6 +1742,9 @@ msgstr "Reliable on any night"
 msgid "Бьёт только одну цель"
 msgstr "Hits only one target"
 
+msgid "Гарпун пробивает лишь одного врага"
+msgstr "Harpoon pierces just one enemy"
+
 msgid "Толпа легко окружает"
 msgstr "Easily surrounded by a crowd"
 

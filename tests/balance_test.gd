@@ -35,6 +35,10 @@ func _initialize() -> void:
 	sd.hero = hero
 	if not sd.heroes.has(hero):
 		sd.heroes.append(hero)
+	# BOUGHT="mechanic,witch" — какие ещё герои куплены (ступени за покупку).
+	for id in OS.get_environment("BOUGHT").split(",", false):
+		if not sd.heroes.has(id):
+			sd.heroes.append(id)
 	sd.test_mode = false
 	sd.tutorial_done = true
 	sd._save()
