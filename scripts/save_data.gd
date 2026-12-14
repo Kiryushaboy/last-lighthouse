@@ -29,7 +29,6 @@ var stars := {}  ## звёзды старой кампании: в игре не
 ## Ступень наград 0..9: до 0.50 сундук и задания дня росли с главой кампании. Глав больше нет,
 ## ступень закреплена по главе, до которой игрок дошёл; у новых игроков 0.
 var reward_tier := 0
-var lanterns := 0  ## сколько фонарей «Тихой гавани» зажжено: по одному за победу в вылазке (до 12)
 var current_night := Nights.SORTIE  ## что играем: вылазку или обучение (не сохраняется)
 var hero := "keeper"  ## выбранный герой
 var heroes := ["keeper"]  ## открытые герои
@@ -53,7 +52,6 @@ func _ready() -> void:
 		shells = cfg.get_value("progress", "shells", 0)
 		levels = cfg.get_value("progress", "levels", {})
 		stars = cfg.get_value("progress", "stars", {})
-		lanterns = cfg.get_value("progress", "lanterns", 0)
 		reward_tier = cfg.get_value("progress", "reward_tier", _tier_from_stars())
 		hero = cfg.get_value("heroes", "current", "keeper")
 		heroes = cfg.get_value("heroes", "owned", ["keeper"])
@@ -191,15 +189,6 @@ func hero_owned(id: String) -> bool:
 	return test_mode or id in heroes
 
 
-## Победа в вылазке зажигает ещё один фонарь на островке. Возвращает true, если фонарь новый.
-func light_lantern() -> bool:
-	if lanterns >= 12:
-		return false
-	lanterns += 1
-	_save()
-	return true
-
-
 ## Купить героя за ракушки (или просто выбрать, если уже открыт).
 func choose_hero(id: String, cost: int) -> bool:
 	if test_mode:
@@ -255,7 +244,6 @@ func _save() -> void:
 	cfg.set_value("progress", "shells", shells)
 	cfg.set_value("progress", "levels", levels)
 	cfg.set_value("progress", "stars", stars)
-	cfg.set_value("progress", "lanterns", lanterns)
 	cfg.set_value("progress", "reward_tier", reward_tier)
 	cfg.set_value("heroes", "current", hero)
 	cfg.set_value("heroes", "owned", heroes)

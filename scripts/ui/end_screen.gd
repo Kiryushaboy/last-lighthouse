@@ -152,8 +152,6 @@ func _show_sortie(r: Dictionary) -> void:
 	_checks.add_child(WatchUi.goal(true, tr("Побеждено врагов: %d") % r.kills, false))
 	_checks.add_child(WatchUi.goal(true, tr("Тьма дошла до %d · в бою %d:%02d") % [r.darkness, s / 60, s % 60], false))
 	_checks.add_child(WatchUi.goal(true, tr("Собранные ракушки остаются у вас"), false))
-	if won:
-		_checks.add_child(WatchUi.goal(true, tr("На островке горит фонарей: %d из 12") % SaveData.lanterns, false))
 	_stats.text = tr("Уровень %d") % r.level
 	if r.get("gift", 0) != 0:
 		_stats.text += "\n" + tr("%d ракушек в подарок за первую вылазку") % r.gift

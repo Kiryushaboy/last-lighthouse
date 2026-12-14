@@ -31,15 +31,14 @@ func _run() -> void:
 	var menu: Node = load("res://scenes/menu.tscn").instantiate()
 	add_child(menu)
 	await _shot("01_menu", 2.0)
-	SaveData.lanterns = 5
 	SaveData.hero = "witch"
 	menu._show_menu()
-	await _shot("01b_menu_lanterns_5", 1.6)
-	SaveData.lanterns = 12
+	await _shot("01b_menu_witch", 1.6)
+	SaveData.seen_mobs.append("story_final")  # после первой победы над Кракеном
 	SaveData.hero = "siren"
 	menu._show_menu()
-	await _shot("01c_menu_lanterns_12", 1.6)
-	SaveData.lanterns = 0
+	await _shot("01c_menu_after_kraken", 1.6)
+	SaveData.seen_mobs.erase("story_final")
 	SaveData.hero = "keeper"
 	menu._show_menu()
 	if OS.get_environment("MENU_ONLY") == "1":
