@@ -28,7 +28,7 @@ SDKMANAGER="$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager | head -1)"
 python3 -m venv "$HOME/scons-env" && "$HOME/scons-env/bin/pip" install -q scons
 
 cd "$SRC"
-ANDROID_HOME="$SDK" "$HOME/scons-env/bin/scons" -j"$(nproc)" profile="$ROOT/tools/engine/custom.py" >&2
+ANDROID_HOME="$SDK" "$HOME/scons-env/bin/scons" -j"$(nproc)" swappy=no profile="$ROOT/tools/engine/custom.py" >&2
 SO="$SRC/platform/android/java/lib/libs/release/arm64-v8a/libgodot_android.so"
 "$SDK/ndk/$NDK_VER/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-unneeded "$SO"
 cp "$SO" "$OUT/libgodot_android.so"
