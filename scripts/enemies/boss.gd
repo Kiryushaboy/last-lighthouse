@@ -214,7 +214,8 @@ func _draw_sheet() -> void:
 		first = MobArt.BOSS_WALK + MobArt.BOSS_BAR
 		frame = first + clampi(int(p * MobArt.BOSS_SLAM), 0, MobArt.BOSS_SLAM - 1)
 	var tint := Color(1.25, 1.1, 1.4) if _barrage_warning >= 0.0 else Color.WHITE
-	_body.material = Enemy.flash_material() if _flash > 0.0 else null
+	if _flash > 0.0:
+		tint = Color(2.5, 2.5, 2.5)
 	MobArt.draw_frame(_body, art, frame, tint)
 
 

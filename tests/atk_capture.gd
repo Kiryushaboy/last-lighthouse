@@ -1,5 +1,5 @@
 extends Node
-## Снимок моба в миг попадания (вспышка) крупным планом: MOB=crab|jellyfish. Кадр: user://hit_<моб>.png
+## Снимок мобов в замахе крупным планом: MOB=crab|... Кадр: user://atk_<моб>.png
 
 func _ready() -> void:
 	var mob := OS.get_environment("MOB") if OS.get_environment("MOB") != "" else "crab"
@@ -18,18 +18,19 @@ func _ready() -> void:
 	for e in main.enemies.get_children():
 		e.queue_free()
 	for i in 3:
-		main._spawn_enemy(main.elapsed, mob, p.global_position + Vector2(-90 + 90 * i, -150))
+		main._spawn_enemy(main.elapsed, mob, p.global_position + Vector2(-110 + 110 * i, -150))
 	await get_tree().create_timer(0.6, false).timeout
-	for e in main.enemies.get_children():
+	var list: Array = main.enemies.get_children()
+	var at := [0.3, 0.5, 0.7]
+	var n := 0
+	for e in list:
 		if e is Enemy:
-			e.max_hp = 999
-			e.hp = 999
 			e.speed = 0.0
 			e.contact_damage = 0
-	var list: Array = main.enemies.get_children()
-	(list[1] as Enemy).hit(1)
-	(list[2] as Enemy).hit(1)
+			e.melee_attack = false
+			e._atk = at[n % 3]
+			n += 1
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("user://hit_%s.png" % mob)
+	get_viewport().get_texture().get_image().save_png("user://atk_%s.png" % mob)
 	get_tree().quit()

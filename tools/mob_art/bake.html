@@ -8,7 +8,8 @@ const RIGID={jellyfish:'jelly'};
 window.mobSheet=function(id,U,C,WALK,ATK,FPS){const fn=RIG2[RIGID[id]||id],n=WALK+ATK,R=Math.ceil(n/C);
  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${C*U}" height="${R*U}" viewBox="0 0 ${C*U} ${R*U}">`+mobDefs();
  for(let i=0;i<n;i++){const t=i<WALK?i/FPS:(i-WALK)*.06,a=i<WALK?null:(i-WALK+.5)/ATK;
-  s+=`<g transform="translate(${(i%C)*U+U/2},${Math.floor(i/C)*U+U/2})">${fn(t,a)}</g>`;}
+  // Каждый кадр обрезается своей клеткой: рисунок не должен залезать в соседний кадр.
+  s+=`<g transform="translate(${(i%C)*U+U/2},${Math.floor(i/C)*U+U/2})"><svg x="${-U/2}" y="${-U/2}" width="${U}" height="${U}" viewBox="${-U/2} ${-U/2} ${U} ${U}" overflow="hidden">${fn(t,a)}</svg></g>`;}
  document.getElementById('o').innerHTML=s+'</svg>';return [C*U,R*U];};
 window.bossSheet=function(kind,U,C,WALK,BAR,SLAM){const n=WALK+BAR+SLAM,R=Math.ceil(n/C);
  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${C*U}" height="${R*U}" viewBox="0 0 ${C*U} ${R*U}">`+mobDefs();
