@@ -174,6 +174,11 @@ func play_melee() -> void:
 
 
 func hit(amount: int) -> void:
+	# «Гроза вожаков» из мастерской: +8% урона за уровень; дробь добирается случайно, в среднем точно.
+	var lvl := SaveData.level_of("boss")
+	if lvl > 0 and amount > 0:
+		var exact := amount * (1.0 + SaveData.BOSS_STEP * lvl)
+		amount = int(exact) + (1 if randf() < exact - int(exact) else 0)
 	super.hit(amount)
 	health_changed.emit(maxi(hp, 0), max_hp)
 

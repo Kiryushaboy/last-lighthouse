@@ -31,15 +31,14 @@ func _run() -> void:
 	var menu: Node = load("res://scenes/menu.tscn").instantiate()
 	add_child(menu)
 	await _shot("01_menu", 2.0)
-	SaveData.lanterns = 5
 	SaveData.hero = "witch"
 	menu._show_menu()
-	await _shot("01b_menu_lanterns_5", 1.6)
-	SaveData.lanterns = 12
+	await _shot("01b_menu_witch", 1.6)
+	SaveData.seen_mobs.append("story_final")  # после первой победы над Кракеном
 	SaveData.hero = "siren"
 	menu._show_menu()
-	await _shot("01c_menu_lanterns_12", 1.6)
-	SaveData.lanterns = 0
+	await _shot("01c_menu_after_kraken", 1.6)
+	SaveData.seen_mobs.erase("story_final")
 	SaveData.hero = "keeper"
 	menu._show_menu()
 	if OS.get_environment("MENU_ONLY") == "1":
@@ -48,11 +47,12 @@ func _run() -> void:
 	menu._on_settings_pressed()
 	await _shot("01g_settings", 0.8)
 	menu._settings_back.pressed.emit()
-	SaveData.levels = {"hp": 2, "power": 1, "crit": 1, "speed": 1, "bubble": 1}
+	SaveData.levels = {"heart": 1, "xp": 1, "fourth": 1, "camp": 2}
+	SaveData.shells = 369
 	menu._open_house()
 	await _shot("02_house")
-	menu._house_screen._show("power", 1)
-	await _shot("02b_house_power")
+	menu._house_screen._buy("reroll", Button.new())
+	await _shot("02b_house_bought")
 	menu._house_screen.close()
 	await get_tree().create_timer(0.3).timeout
 	menu._workshop.open("heroes")
