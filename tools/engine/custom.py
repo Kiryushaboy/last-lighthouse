@@ -1,5 +1,6 @@
 # Облегчённый движок Godot для Android (только то, что нужно «Маяку»).
-# Собирает tools/engine/build_engine.sh, подставляет tools/ci/build_android.sh.
+# Собирает tools/engine/build_engine.sh (platform/target/arch/swappy ещё и в его командной строке:
+# флаги платформы Android перебивают профиль), подставляет tools/ci/build_android.sh.
 # Добавили в игру то, чего здесь нет (3D, RegEx, видео, сеть кроме HTTPS) — включить модуль тут.
 platform = "android"
 target = "template_release"
