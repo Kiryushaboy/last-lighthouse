@@ -103,7 +103,7 @@ func _notification(what: int) -> void:
 
 # --- Что зовёт игра ---------------------------------------------------------
 
-## Бой начался. level — "Sortie:Part01" или "Tutorial".
+## Бой начался. level — "Sortie:Part01".
 func level_start(level: String) -> void:
 	if not _open_level.is_empty():
 		_progression("Fail", _open_level)
@@ -128,7 +128,7 @@ func level_fail(level: String, score := -1) -> void:
 	_save_state()
 
 
-## Событие геймдизайна: до 5 частей через «:», например "Tutorial:Step:Move". value — число.
+## Событие геймдизайна: до 5 частей через «:», например "Intro:Mob:Crab". value — число.
 func design(event_id: String, value: Variant = null) -> void:
 	var e := {"category": "design", "event_id": _clean_id(event_id)}
 	if value != null:
@@ -144,8 +144,8 @@ func error(message: String, severity := "error") -> void:
 
 
 ## Имя уровня для статистики.
-static func level_name(night_index: int) -> String:
-	return "Tutorial" if night_index == Nights.TUTORIAL else "Sortie:Part01"
+static func level_name(_night_index: int) -> String:
+	return "Sortie:Part01"
 
 
 ## Игрок включил или выключил статистику в настройках.

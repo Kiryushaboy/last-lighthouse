@@ -42,6 +42,7 @@ var daily := {}  ## задания дня и серия входов, см. scri
 var sortie_run := {}
 var resume_sortie := false  ## меню просит продолжить с привала (не сохраняется, main берёт один раз)
 var tutorial_done := false  ## обучение пройдено (или игрок уже играл до его появления)
+var seen_mobs: Array = []  ## враги и вожаки, о которых уже рассказала табличка в вылазке
 var _test_backup := {}  ## бонусы и герой до включения режима, чтобы вернуть при выключении
 const TEST_CODE_HASH := "4021a7b089496e8071def7586497ef50876068d4de9a7b9b53f22ee3348baca7"
 
@@ -59,6 +60,7 @@ func _ready() -> void:
 		test_mode = cfg.get_value("test", "on", false)
 		# У тех, кто уже играл, обучение считаем пройденным.
 		tutorial_done = cfg.get_value("progress", "tutorial_done", not stars.is_empty())
+		seen_mobs = cfg.get_value("progress", "seen_mobs", [])
 		_test_backup = cfg.get_value("test", "backup", {})
 		chest_day = cfg.get_value("shop", "chest_day", "")
 		# До 0.29: chest_day — день единственного сундука. Он уже открыт, считаем его первым.
@@ -171,6 +173,20 @@ func set_tutorial_done(done: bool) -> void:
 	_save()
 
 
+## Табличка нового врага показана: больше о нём не рассказываем.
+func mark_seen(kind: String) -> void:
+	if not seen_mobs.has(kind):
+		seen_mobs.append(kind)
+		_save()
+
+
+## Тестовый режим: всё обучение по ходу вылазки покажется заново.
+func reset_intro() -> void:
+	seen_mobs = []
+	tutorial_done = false
+	_save()
+
+
 func hero_owned(id: String) -> bool:
 	return test_mode or id in heroes
 
@@ -245,6 +261,7 @@ func _save() -> void:
 	cfg.set_value("heroes", "owned", heroes)
 	cfg.set_value("test", "on", test_mode)
 	cfg.set_value("progress", "tutorial_done", tutorial_done)
+	cfg.set_value("progress", "seen_mobs", seen_mobs)
 	cfg.set_value("test", "backup", _test_backup)
 	cfg.set_value("shop", "chest_day", chest_day)
 	cfg.set_value("shop", "chest_count", chest_count)

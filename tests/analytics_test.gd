@@ -14,8 +14,7 @@ func _run() -> void:
 	# Пример из документации GameAnalytics.
 	var sig: String = a.sign('{"test": "test"}', SANDBOX_SECRET)
 	ok = ok and _check("подпись", sig == "slnR8CKJtKtFDaESSrqnqQeUvp5FaVV7d5XHxt50N5A=")
-	ok = ok and _check("имя ночи", a.level_name(8) == "Chapter02:Night03")
-	ok = ok and _check("обучение", a.level_name(98) == "Tutorial")
+	ok = ok and _check("имя вылазки", a.level_name(97) == "Sortie:Part01")
 	ok = ok and _check("чистка id", a._clean_id("Quit:Глава 1:Menu") == "Quit: 1:Menu")
 	ok = ok and _check("ОС", a._os_version().split(" ").size() == 2)
 
@@ -29,7 +28,7 @@ func _run() -> void:
 		a._queue.clear()
 		a._start_session()
 		a.level_start("Chapter01:Night01")
-		a.design("Tutorial:Step:Welcome")
+		a.design("Intro:Mob:Crab")
 		a.design("Ads:Revive:Rewarded")
 		a.level_complete("Chapter01:Night01", 3)
 		a._end_session_pending()

@@ -12,6 +12,7 @@ func _ready() -> void:
 	TranslationServer.set_locale("ru")
 	SaveData.tutorial_done = true
 	SaveData.clear_sortie()
+	SaveData.seen_mobs = []  # таблички новых врагов: Глубь и Змей тоже должны их показать
 	SaveData.current_night = Nights.SORTIE
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)

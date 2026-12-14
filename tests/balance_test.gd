@@ -50,9 +50,11 @@ func _initialize() -> void:
 	sd.test_mode = false
 	sd.tutorial_done = true
 	sd._save()
-	# NIGHT=0 — обучение, иначе вылазка (ночей кампании в игре больше нет).
-	sd.current_night = 98 if night_no == 0 and not sortie else 97
-	sortie = sd.current_night == 97
+	# Бот меряет баланс: таблички новых врагов ему не показываем.
+	sd.seen_mobs = ["crab", "jellyfish", "crab_king", "squid", "puffer", "angler", "serpent"]
+	sd._save()
+	sd.current_night = 97
+	sortie = true
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 
@@ -126,8 +128,6 @@ func _process(_delta: float) -> bool:
 			if n.has_meta("from"):
 				_near = "spike"
 	_hp_was = main.player.hp
-	if main._tut and main._tut.busy() and frames % 30 == 0:
-		main._tut.advance()
 	if main._reviving:
 		main._reviving = false
 		main._finish(false)
