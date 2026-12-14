@@ -47,6 +47,12 @@ GRADLE_TO = """        release {
             // Signing and zip-aligning are skipped for prebuilt builds, but"""
 
 
+# Языки ресурсов Android: только те, на которых есть название игры (project.godot, config/name_localized)
+# и английский. Переводы библиотек рекламы и AndroidX на остальные языки не нужны.
+LOCALES = ["en", "ru", "uk", "be", "kk", "uz", "ky", "tg", "hy", "az", "tk"]
+GRADLE_TAIL = "\nandroid { defaultConfig { resourceConfigurations += %s } }  // last-lighthouse\n" % str(LOCALES).replace("'", '"')
+
+
 def main() -> None:
 	zpath, so_path = sys.argv[1], sys.argv[2]
 	so = open(so_path, "rb").read()
@@ -64,9 +70,12 @@ def main() -> None:
 				text = text.replace(GRADLE_TO, GRADLE_FROM, 1)  # шаблон уже правили: правим заново
 			if GRADLE_FROM not in text:
 				sys.exit("в build.gradle шаблона не найден блок release")
-			data = text.replace(GRADLE_FROM, GRADLE_TO, 1).encode()
+			text = text.replace(GRADLE_FROM, GRADLE_TO, 1)
+			if GRADLE_TAIL not in text:
+				text += GRADLE_TAIL
+			data = text.encode()
 			done += 1
-			print("R8 включён в build.gradle")
+			print("R8 и языки ресурсов в build.gradle")
 		if info.filename.startswith("libs/release/") and info.filename.endswith(".aar"):
 			data = patch_aar(data, so)
 			done += 1
