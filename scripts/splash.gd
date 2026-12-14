@@ -7,6 +7,7 @@ const NEXT_SCENE := "res://scenes/menu.tscn"
 const TITLE_RU := preload("res://art/splash/neon_title.png")
 const TITLE_EN := preload("res://art/splash/neon_title_en.png")
 const BEAM := preload("res://art/menu/beam.png")
+const TOWER := preload("res://art/splash/lighthouse.png")
 const SIGN := preload("res://shaders/splash_sign.gdshader")
 const MIN_SHOW := 2.55  ## раньше не уходим: заставка кончается вместе со звуком
 const FADE_OUT := 0.4  ## уход в свет маяка; в конце звука финальный удар, под него открывается меню
@@ -48,29 +49,29 @@ func _ready() -> void:
 	_stage.add_child(back)
 	var full := get_viewport_rect().size
 	# Едва заметное синее зарево, чтобы чёрный не был плоским.
-	var haze := _pic(MenuScene._radial(Color(0.1, 0.2, 0.5, 0.2)), Vector2(1500, 1500), full / 2.0, null)
+	var haze := _pic(_radial(Color(0.1, 0.2, 0.5, 0.2)), Vector2(1500, 1500), full / 2.0, null)
 	haze.modulate.a = 0.8
 	# Крупный маяк и название одной группой по центру экрана: вода чуть ниже середины, название
 	# заходит под остров.
 	_k = 2.9
 	var water := full.y * 0.5 + 80.0
-	var ch := mini(Nights.progress_chapter(), Nights.CHAPTERS.size() - 1)
 	_eyes = Eyes.new()
+	_eyes._glow = _radial(Color(1, 1, 1, 0.5))
 	_eyes.centre = Vector2(360.0, water - 60.0)
 	_eyes.area = full
 	_stage.add_child(_eyes)
 	# Маяк: на картинке 290x176, вода на высоте 164, лампа в точке (134, 53).
 	_lamp = Vector2(360.0, water - 111.0 * _k)
 	_horizon = _pic(_line_tex(), Vector2(700, 3), Vector2(360.0, water + 2.0), _add)
-	_tower = _pic(load(AbyssScene.DIR + "lighthouse_ch%d.png" % ch), Vector2(290, 176) * _k, Vector2.ZERO, null)
+	_tower = _pic(TOWER, Vector2(290, 176) * _k, Vector2.ZERO, null)
 	_tower.position = Vector2(360.0 - 134.0 * _k, water - 164.0 * _k)
-	_halo = _pic(MenuScene._radial(Color(1.0, 0.85, 0.54, 0.42)), Vector2(150, 150) * _k, _lamp, _add)
+	_halo = _pic(_radial(Color(1.0, 0.85, 0.54, 0.42)), Vector2(150, 150) * _k, _lamp, _add)
 	for i in 2:
 		var b := _pic(BEAM, Vector2(300, 90) * _k * 1.25, Vector2.ZERO, _add)
 		b.pivot_offset = Vector2(b.size.x * 4.0 / 300.0, b.size.y / 2.0)
 		b.position = _lamp - b.pivot_offset
 		_beams.append(b)
-	_core = _pic(MenuScene._radial(Color(1, 1, 1, 0.9)), Vector2(34, 34) * _k, _lamp, _add)
+	_core = _pic(_radial(Color(1, 1, 1, 0.9)), Vector2(34, 34) * _k, _lamp, _add)
 	var ru := Lang.is_ru()
 	var tex: Texture2D = TITLE_RU if ru else TITLE_EN
 	_title = _pic(tex, Vector2(740.0, 740.0 * tex.get_height() / tex.get_width()), Vector2(360.0, water + 160.0), null)
@@ -78,9 +79,24 @@ func _ready() -> void:
 	_sign.shader = SIGN
 	_sign.set_shader_parameter("splits", Vector2(0.37, 1.0) if ru else Vector2(0.445, 1.0))
 	_title.material = _sign
-	_flash = _pic(MenuScene._radial(Color(1.0, 0.92, 0.7, 0.85)), Vector2(400, 400), _lamp, _add)
+	_flash = _pic(_radial(Color(1.0, 0.92, 0.7, 0.85)), Vector2(400, 400), _lamp, _add)
 	_show(0.0)
 	_play_sound()
+
+
+## Мягкое круглое пятно света.
+static func _radial(color: Color) -> GradientTexture2D:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.3, 1.0])
+	g.colors = PackedColorArray([color, Color(color, color.a * 0.4), Color(color, 0.0)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 128
+	tex.height = 128
+	return tex
 
 
 ## Звук заставки живёт в корне дерева: доигрывает хвост уже над меню.
@@ -197,6 +213,8 @@ func _go() -> void:
 ## Глаза тварей в темноте: пары светящихся глаз с узким зрачком, открываются по очереди и моргают.
 class Eyes extends Control:
 	## x, y (доли экрана), размер глаза, когда открылись, номер цвета.
+	const EYE_COLORS := [Color("ff5a3a"), Color("ff3b6b"), Color("3fe0a0"), Color("7fd0ff"), Color("b06cff"),
+			Color("ff7ad9"), Color("5cffc0"), Color("ff6a2a")]
 	const PAIRS := [[0.2, 0.12, 26, 0.05, 1], [0.78, 0.2, 18, 0.2, 4], [0.12, 0.42, 16, 0.42, 2], [0.86, 0.5, 30, 0.12, 0],
 			[0.26, 0.68, 34, 0.3, 4], [0.72, 0.76, 22, 0.5, 3], [0.5, 0.9, 44, 0.38, 1], [0.1, 0.86, 16, 0.6, 7],
 			[0.9, 0.9, 18, 0.68, 6], [0.56, 0.08, 14, 0.55, 3], [0.9, 0.34, 13, 0.72, 5]]
@@ -204,7 +222,7 @@ class Eyes extends Control:
 	var scare := 0.0  ## 0..1: вспышка — глаза жмурятся и отступают от света
 	var centre := Vector2.ZERO
 	var area := Vector2(720, 1560)
-	var _glow := MenuScene._radial(Color(1, 1, 1, 0.5))
+	var _glow: Texture2D
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -221,7 +239,7 @@ class Eyes extends Control:
 			var r: float = e[2]
 			var pos := Vector2(e[0], e[1]) * area
 			pos += (pos - centre).normalized() * 70.0 * ease(scare, 0.5)
-			var col: Color = AbyssScene.BOSS_COLOR[e[4]]
+			var col: Color = EYE_COLORS[e[4]]
 			for side in [-1.0, 1.0]:
 				var c := pos + Vector2(side * r * 1.35, 0)
 				draw_texture_rect(_glow, Rect2(c - Vector2(r, r) * 3.2, Vector2(r, r) * 6.4), false, Color(col, 0.55 * open))

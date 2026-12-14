@@ -103,7 +103,7 @@ func _notification(what: int) -> void:
 
 # --- Что зовёт игра ---------------------------------------------------------
 
-## Ночь началась. level — "Chapter01:Night03", "Tutorial", "Endless".
+## Бой начался. level — "Sortie:Part01" или "Tutorial".
 func level_start(level: String) -> void:
 	if not _open_level.is_empty():
 		_progression("Fail", _open_level)
@@ -113,7 +113,7 @@ func level_start(level: String) -> void:
 	_save_state()
 
 
-## Ночь пройдена (score — звёзды или секунды в бесконечной ночи).
+## Бой выигран.
 func level_complete(level: String, score := -1) -> void:
 	_progression("Complete", level, int(_attempts.get(level, 1)), score)
 	_attempts.erase(level)
@@ -143,16 +143,9 @@ func error(message: String, severity := "error") -> void:
 	_add({"category": "error", "severity": severity, "message": message.left(8000)})
 
 
-## Имя уровня для ночи кампании: "Chapter01:Night03".
+## Имя уровня для статистики.
 static func level_name(night_index: int) -> String:
-	if night_index == Nights.TUTORIAL:
-		return "Tutorial"
-	if night_index == Nights.ENDLESS:
-		return "Endless"
-	if night_index == Nights.SORTIE:
-		return "Sortie:Part01"
-	return "Chapter%02d:Night%02d" % [night_index / Nights.NIGHTS_PER_CHAPTER + 1,
-			night_index % Nights.NIGHTS_PER_CHAPTER + 1]
+	return "Tutorial" if night_index == Nights.TUTORIAL else "Sortie:Part01"
 
 
 ## Игрок включил или выключил статистику в настройках.

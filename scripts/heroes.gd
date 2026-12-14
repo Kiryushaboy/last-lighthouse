@@ -42,16 +42,7 @@ const LIST := [
 		"hp": 5, "speed": 260.0, "damage": 2, "interval": 1.2, "pierce": 0,
 		"sheet": "res://art/heroes/siren_top.png", "portrait": "siren",
 		"tint": Color(1, 1, 1), "neon": Color(0.4, 0.95, 0.85)},
-	# Близняшки: вторая сестра бежит зеркально по другую сторону маяка и тоже стреляет. Сердца общие.
-	{"id": "twins",
-		"story": "Сёстры с сигнальной станции всю жизнь делили пополам всё: вахты, ракеты и даже одно сердце на двоих. Маяк они тоже защищают с двух сторон.",
-		"pros": ["Стреляют сразу с двух сторон маяка", "Их трудно окружить"], "cons": ["Сердца общие: ранят одну, больно обеим", "За сестрой нужно следить"], "stats": [3, 3, 4, 5],
-		 "sprite": "res://art/heroes/twin_a_top.png", "title": "Близняшки", "weapon": "harpoon", "twin": true,
-		"weapon_text": "Сигнальные ракеты",
-		"desc": "Сестра бежит зеркально по другую сторону маяка, стреляют обе. Сердца общие: ранят любую — больно обеим.",
-		"hp": 5, "speed": 270.0, "damage": 1, "interval": 0.7, "pierce": 0,
-		"sheet": "res://art/heroes/twin_a_top.png", "portrait": "twins",
-		"tint": Color(1, 1, 1), "neon": Color(1.0, 0.35, 0.78)},
+
 ]
 
 
@@ -110,7 +101,6 @@ static func apply(hero: Dictionary, player: Player) -> void:
 	player.tint = hero.tint
 	player.texture = load(hero.sprite)
 	player.neon = hero.neon
-	player.twin = hero.get("twin", false)
 	player.orbit = hero.get("orbit", "")
 	Upgrades.set_hero(hero)
 	player.use_sheet(load(hero.sheet) if hero.has("sheet") else null)

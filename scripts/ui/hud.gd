@@ -118,63 +118,6 @@ func set_shells(count: int) -> void:
 	UiFx.bump(l, 1.3)
 
 
-## Задание ночи в углу: «Победить 70 врагов: 23/70», галочка, когда готово.
-## Три звезды ночи — три строки: дожить, не терять много сердец, выполнить задание.
-## Звезда горит золотом, когда условие выполнено, и гаснет, если его уже не выполнить.
-## task — готовая строка задания, task_state: 1 выполнено, 0 в процессе, -1 провалено.
-func set_star_tasks(hits: int, max_hits: int, task: String, task_state: int, first := "") -> void:
-	if _star_rows.is_empty():
-		_build_star_rows()
-	_set_star_row(0, first if first != "" else tr("Дожить до рассвета"), 0)
-	var hits_state := 0 if hits <= max_hits else -1
-	_set_star_row(1, tr("Потерять не больше %d сердец: %d/%d") % [max_hits, mini(hits, max_hits + 1), max_hits], hits_state)
-	_set_star_row(2, task, task_state)
-
-
-var _star_rows: Array[HBoxContainer] = []
-
-
-func _build_star_rows() -> void:
-	_info.get_node("TaskLabel").hide()
-	for i in 3:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.set_meta("state", 0)
-		for j in 2:
-			var l := Label.new()
-			l.add_theme_font_size_override("font_size", 23)
-			l.add_theme_constant_override("outline_size", 4)
-			l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
-			row.add_child(l)
-		_info.add_child(row)
-		_star_rows.append(row)
-
-
-## state: 1 — выполнено, 0 — в процессе, -1 — провалено.
-func _set_star_row(i: int, text: String, state: int) -> void:
-	var row := _star_rows[i]
-	var star: Label = row.get_child(0)
-	var l: Label = row.get_child(1)
-	l.text = text
-	star.text = "✕" if state == -1 else "★"
-	var star_col := Color(0.78, 0.88, 1, 0.45)
-	var col := Color(0.86, 0.92, 1, 0.85)
-	if state == 1:
-		star_col = Color(1.0, 0.82, 0.3)
-		col = Color(1, 1, 1)
-	elif state == -1:
-		star_col = Color(1, 0.42, 0.48)
-		col = Color(1, 0.55, 0.6, 0.55)
-	star.add_theme_color_override("font_color", star_col)
-	l.add_theme_color_override("font_color", col)
-	if state != int(row.get_meta("state")):
-		row.set_meta("state", state)
-		if state == 1:
-			UiFx.bump(star, 1.5)
-
-
-## Заставка в начале ночи: название, особое условие, задание. Сама исчезает.
 func show_night_banner(title: String, modifier: String, task: String) -> void:
 	var banner: Control = $Root/Banner
 	$Root/Banner/Title.text = title
@@ -209,13 +152,6 @@ func show_boss_banner(title: String, subtitle: String) -> void:
 	tw.chain().tween_interval(1.6)
 	tw.chain().tween_property(banner, "modulate:a", 0.0, 0.4)
 	tw.chain().tween_callback(banner.hide)
-
-
-## Бесконечная ночь: в углу рекорд и счётчик врагов этой ночи.
-func set_record(record_text: String, kills: int) -> void:
-	var task: Label = _info.get_node("TaskLabel")
-	task.text = tr("Врагов: %d   %s") % [kills, record_text]
-	task.show()
 
 
 ## Вылазка: в углу одна строка — сколько осталось до вожака.

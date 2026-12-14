@@ -13,7 +13,6 @@ var _box: VBoxContainer
 var _rays: Rays
 var _caption: Label
 var _title: Label
-var _stars: BigStars
 var _checks: VBoxContainer
 var _shell_row: HBoxContainer
 var _shells: Label
@@ -23,7 +22,7 @@ var _daily: Label  ## «Задание дня выполнено», если э�
 var _cta: Button
 var _again: Button
 var _run_shells := 0
-var _next_mode := false  ## золотая кнопка ведёт в следующую ночь (иначе «Ещё раз»)
+var _next_mode := false  ## золотая кнопка после обучения ведёт в вылазку (иначе «Ещё раз»)
 
 
 func _ready() -> void:
@@ -54,8 +53,6 @@ func _build() -> void:
 	_box.add_child(_caption)
 	_title = WatchUi.title("", 72)
 	_box.add_child(_title)
-	_stars = BigStars.new()
-	_box.add_child(_stars)
 	_checks = VBoxContainer.new()
 	_checks.add_theme_constant_override("separation", 10)
 	_box.add_child(_checks)
@@ -127,7 +124,6 @@ func _on_double() -> void:
 
 func show_result(r: Dictionary) -> void:
 	var won: bool = r.won
-	var tutorial: bool = r.get("tutorial", false)
 	# Задания дня, закрытые этой ночью: награда ждёт в главном меню.
 	var done: Array = r.get("daily", [])
 	_daily.visible = not done.is_empty()
@@ -135,46 +131,26 @@ func show_result(r: Dictionary) -> void:
 			+ tr("\nНаграда ждёт в главном меню")
 	for c in _checks.get_children():
 		c.queue_free()
-	if r.endless:
-		_show_endless(r)
-		return
 	if r.get("sortie", false):
 		_show_sortie(r)
 		return
-	_set_title(tr("Рассвет! Маяк устоял") if won else tr("Маяк погас"), won)
-	_caption.text = tr("Ночь %d · %s") % [r.night + 1, tr(r.title)]
-	if tutorial:
-		_set_title(tr("Вахта сдана! Вы готовы") if won else tr("Маяк погас. Бывает!"), won)
-		_caption.text = tr("Обучение · %s") % tr(r.title)
-	_stars.visible = not tutorial
-	_checks.visible = not tutorial
+	# Итог обучения.
+	_set_title(tr("Вахта сдана! Вы готовы") if won else tr("Маяк погас. Бывает!"), won)
+	_caption.text = tr("Обучение · %s") % tr(r.title)
+	_checks.hide()
 	_rays.center_y = -1.0
-	# Три условия звёзд — видно, чего не хватило.
-	var lines := [
-		tr("Победить босса") if r.get("boss_night", false) else tr("Пережить ночь"),
-		tr("Потерять не больше %d сердец (потеряно %d)") % [Nights.MAX_HITS_FOR_STAR, r.hits],
-		r.get("task_line", r.task),
-	]
-	for i in 3:
-		_checks.add_child(WatchUi.goal(r.stars[i], lines[i]))
 	var s := int(r.survived)
 	var shells: int = r.shells
 	var stats := tr("Продержались %d:%02d · уровень %d") % [s / 60, s % 60, r.level]
-	if r.star_bonus != 0:
-		stats += (tr("\nиз них %d — подарок старого смотрителя") if tutorial else tr("\nиз них %d — за новые звёзды")) % r.star_bonus
+	if r.gift != 0:
+		stats += tr("\nиз них %d — подарок старого смотрителя") % r.gift
 	_stats.text = stats
-
-	_next_mode = won and r.has_next
-	_again.visible = _next_mode
-	if _next_mode:
-		WatchUi.set_cta(_cta, tr("Следующая ночь"), "" if tutorial else _next_hint(r.night + 1))
-	else:
-		WatchUi.set_cta(_cta, tr("Ещё раз"))
+	_next_mode = true
+	_again.show()
+	WatchUi.set_cta(_cta, tr("В вылазку"))
 	show()
-	_stars.set_stars(r.stars, true)
-	_light_rays(won and not tutorial)
-	# Ракушки досчитываются на глазах — приятно смотреть на награду.
-	_offer_double(shells, not tutorial)
+	_light_rays(false)
+	_offer_double(shells, false)
 	_shells.text = "+0"
 	var tw := create_tween().set_ignore_time_scale()
 	tw.tween_interval(0.8)
@@ -182,26 +158,11 @@ func show_result(r: Dictionary) -> void:
 	tw.tween_callback(func(): UiFx.bump(_shell_row, 1.2))
 
 
-## Подпись под «Следующая ночь»: номер ночи и сколько осталось до босса главы.
-func _next_hint(next: int) -> String:
-	var text := tr("Ночь %d") % (next + 1)
-	var per := Nights.NIGHTS_PER_CHAPTER
-	var left := (next / per) * per + per - 1 - next
-	var boss: Dictionary = Boss.KINDS.get(Nights.chapter_of(next).boss, {})
-	if boss.is_empty():
-		return text
-	if left <= 0:
-		return "%s · %s %s" % [text, tr(boss.title), tr("этой ночью")]
-	return "%s · %s %s" % [text, tr(boss.title),
-			tr("через %d %s") % [left, WatchUi.plural(left, tr("ночь"), tr("ночи"), tr("ночей"))]]
-
-
 ## Итог вылазки: без звёзд. Победа — часть пройдена, поражение — ракушки всё равно остаются.
 func _show_sortie(r: Dictionary) -> void:
 	var won: bool = r.won
 	_set_title(tr("%s пройден!") % r.part if won else tr("Тьма взяла верх"), won)
 	_caption.text = tr("Вылазка · %s") % r.part
-	_stars.hide()
 	_checks.show()
 	var s := int(r.survived)
 	_checks.add_child(WatchUi.goal(true, tr("Побеждено врагов: %d") % r.kills, false))
@@ -222,34 +183,6 @@ func _show_sortie(r: Dictionary) -> void:
 		UiFx.bump(_title, 1.3)
 
 
-## Итог бесконечной ночи: счётчики и рекорды вместо звёзд.
-func _show_endless(r: Dictionary) -> void:
-	var new_record: bool = r.records[0] or r.records[1]
-	_set_title(tr("Новый рекорд!") if new_record else tr("Маяк погас"), new_record)
-	_caption.text = tr("Бесконечная ночь")
-	_stars.hide()
-	_checks.show()
-	var s := int(r.survived)
-	var b := int(SaveData.best_time)
-	var lines := [
-		[tr("Продержались %d:%02d (рекорд %d:%02d)") % [s / 60, s % 60, b / 60, b % 60], r.records[0]],
-		[tr("Побеждено врагов: %d (рекорд %d)") % [r.kills, SaveData.best_kills], r.records[1]],
-	]
-	for line in lines:
-		_checks.add_child(WatchUi.goal(line[1], line[0], false))
-	_stats.text = tr("Уровень %d") % r.level
-	_next_mode = false
-	_again.hide()
-	WatchUi.set_cta(_cta, tr("Ещё раз"))
-	show()
-	_light_rays(new_record)
-	var shells: int = r.shells
-	_offer_double(shells, true)
-	_shells.text = "+%d" % shells
-	if new_record:
-		UiFx.bump(_title, 1.3)
-
-
 ## Длинный заголовок уменьшаем, чтобы он помещался в одну строку.
 func _set_title(text: String, good: bool) -> void:
 	_title.text = text
@@ -267,7 +200,7 @@ func _light_rays(on: bool) -> void:
 		return
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var target: Control = _stars if _stars.visible else _title
+	var target: Control = _title
 	_rays.center_y = target.global_position.y + target.size.y * 0.6
 	_rays.queue_redraw()
 	create_tween().set_ignore_time_scale().tween_property(_rays, "modulate:a", 1.0, 0.8)
@@ -311,49 +244,3 @@ class Rays extends Control:
 			var alpha := 0.11 if i % 2 == 0 else 0.07
 			draw_polygon(PackedVector2Array([c, c + Vector2.from_angle(a - w) * far, c + Vector2.from_angle(a + w) * far]),
 					PackedColorArray([Color(1.0, 0.86, 0.5, alpha), Color(1.0, 0.8, 0.4, 0.0), Color(1.0, 0.8, 0.4, 0.0)]))
-
-
-## Три крупные звезды веером. Полученные загораются по очереди с «бумом».
-class BigStars extends Control:
-	var filled: Array = [false, false, false]
-	var _pop := [1.0, 1.0, 1.0]
-
-	func _init() -> void:
-		custom_minimum_size = Vector2(0, 200)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-
-	func set_stars(flags: Array, animate := false) -> void:
-		filled = [false, false, false]
-		queue_redraw()
-		if not animate:
-			filled = flags.duplicate()
-			return
-		var tw := create_tween().set_ignore_time_scale()
-		tw.tween_interval(0.35)
-		for i in 3:
-			if flags[i]:
-				tw.tween_callback(_light.bind(i))
-				tw.tween_method(_set_pop.bind(i), 1.6, 1.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			tw.tween_interval(0.12)
-
-	func _set_pop(v: float, i: int) -> void:
-		_pop[i] = v
-		queue_redraw()
-
-	func _light(i: int) -> void:
-		filled[i] = true
-		Sound.play("xp", -2.0)
-
-	func _draw() -> void:
-		var c := Vector2(size.x / 2.0, size.y / 2.0)
-		for i in 3:
-			var side: float = (176.0 if i == 1 else 140.0) * _pop[i]
-			var at := c + Vector2((i - 1) * 160.0, -16.0 if i == 1 else 22.0)
-			draw_set_transform(at, deg_to_rad((i - 1) * 14.0))
-			if filled[i]:
-				draw_texture_rect(preload("res://art/fx/glow.tres"), Rect2(-Vector2(side, side), Vector2(side, side) * 2.0), false,
-						Color(1.0, 0.71, 0.18, 0.4))
-			draw_texture_rect(WatchUi.STAR_ON if filled[i] else WatchUi.STAR_OFF,
-					Rect2(-Vector2(side, side) / 2.0, Vector2(side, side)), false)
-		draw_set_transform(Vector2.ZERO)

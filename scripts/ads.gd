@@ -106,9 +106,9 @@ func chest_tier() -> int:
 	return mini(chests_today(), CHESTS_PER_DAY - 1)
 
 
-## Пределы награды сундука этой редкости, с поправкой на главу, до которой дошёл игрок.
+## Пределы награды сундука этой редкости, с поправкой на ступень наград игрока (SaveData.reward_tier).
 func chest_range(tier: int) -> Vector2i:
-	var bonus := maxi(Nights.CHAPTERS.find(Nights.progress_chapter()), 0) * CHEST_PER_CHAPTER
+	var bonus := SaveData.reward_tier * CHEST_PER_CHAPTER
 	var r: Array = CHEST_RANGE[clampi(tier, 0, CHEST_RANGE.size() - 1)]
 	return Vector2i(r[0] + bonus, r[1] + bonus)
 

@@ -60,12 +60,11 @@ else
 fi
 
 # LIGHT=1: облегчённый APK для проверки одного куска (вылазка «Берег»): только arm64, без листов
-# боссов других глав и без музыки глав 3–10 (игра без них не падает: босс рисуется по-старому, музыка молчит),
+# боссов, которых в вылазке пока нет (игра без них не падает: босс рисуется по-старому),
 # без AAB. В Google Play такая сборка не идёт.
 if [ "${LIGHT:-0}" = 1 ]; then
 	sed -i 's|^architectures/armeabi-v7a=true|architectures/armeabi-v7a=false|' export_presets.cfg
-	DROP="art/mobs/boss_octopus.png, art/mobs/boss_serpent.png, art/mobs/boss_whale.png, art/mobs/boss_kraken.png, art/mobs/boss_jelly_queen.png, art/mobs/boss_ghost_ship.png, art/mobs/boss_lava_turtle.png, art/mobs/boss_hydra.png, art/mobs/boss_leviathan.png, audio/music/boss2.ogg"
-	for n in 3 4 5 6 7 8 9 10; do DROP="$DROP, audio/music/chapter$n.ogg"; done
+	DROP="art/mobs/boss_octopus.png, art/mobs/boss_serpent.png, art/mobs/boss_whale.png, art/mobs/boss_kraken.png, art/mobs/boss_jelly_queen.png, art/mobs/boss_ghost_ship.png, art/mobs/boss_lava_turtle.png, art/mobs/boss_hydra.png, art/mobs/boss_leviathan.png"
 	sed -i "s|^exclude_filter=\"tests/\*, tools/\*, android/\*\"|exclude_filter=\"tests/*, tools/*, android/*, $DROP\"|" export_presets.cfg
 	grep -n '^exclude_filter\|armeabi' export_presets.cfg
 fi
