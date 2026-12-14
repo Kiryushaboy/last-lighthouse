@@ -494,6 +494,11 @@ func _wait(t: float) -> void:
 	await get_tree().create_timer(t, false).timeout
 
 
+## Сколько сердец лечит привал: одно всегда, «Тёплый костёр» из мастерской добавляет ещё.
+static func camp_heal() -> int:
+	return 1 + SaveData.level_of("camp")
+
+
 ## Переход к костру. saved — сохранение, если продолжаем вылазку с этого привала.
 func _to_camp(saved := {}) -> void:
 	if saved.is_empty():
@@ -514,8 +519,8 @@ func _to_camp(saved := {}) -> void:
 	_refresh_near()
 	var choices: Array
 	if saved.is_empty():
-		player.heal(1)
-		choices = Upgrades.pick_choices(main.upgrades_taken, 3)
+		player.heal(camp_heal())
+		choices = Upgrades.pick_choices(main.upgrades_taken, main.choice_count())
 		main.save_camp(choices)
 	else:
 		choices = (saved.get("choices", []) as Array).map(func(id): return Upgrades.info(id)).filter(func(c): return not c.is_empty())

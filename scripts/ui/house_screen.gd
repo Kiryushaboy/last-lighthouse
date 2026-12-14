@@ -1,32 +1,29 @@
 class_name HouseScreen
 extends CanvasLayer
-## «Домик · Мастерская»: вечные улучшения за ракушки (SaveData.PERKS) на отдельном экране.
+## «Домик · Мастерская»: улучшения за ракушки (SaveData.PERKS) одним списком без плиток (образец v2, вид Б).
 ## Открывается нажатием на домик в «Тихой гавани» и ссылкой «Мастерская» в итогах вылазки.
-## Подача как у экрана героев: одно улучшение крупно по центру, стрелки и свайп,
-## под ним лента из девяти значков, описание и одна золотая кнопка. Внизу панель «Маяк · Магазин».
+## Три раздела: перед вылазкой, в бою, на привале и добыча. В строке неоновый значок, название,
+## «сейчас → станет», что делает, уровни и кнопка с ценой: нажали на цену — куплено. Внизу «Маяк · Магазин».
 
 signal closed
 signal shop_pressed  ## нажата вкладка «Магазин» нижней панели
 
-## Порядок на экране: три группы по три улучшения.
-const ORDER := ["hp", "regen", "bubble", "power", "crit", "start", "speed", "pull", "luck"]
-const GROUPS := [["Выживание", Color("ff6b8a")], ["Сила", Color("ff8a65")], ["Добыча", Color("c58aff")]]
 const BACK_TINT := Color(0.55, 0.55, 0.6)
+const ROW_H := 122.0
+const LINE := Color(0.08, 0.14, 0.23)
+const BUY_GOLD := Color("ffc23d")
+const BUY_TEXT := Color("3a2200")
 
-var _perk := ""
 var _t := 0.0
+var _back: Button
 var _closing := false
 var _shells: Label
-var _group: Label
-var _stage: Control
-var _icon: TextureRect
-var _arrows := {}
-var _strip: HBoxContainer
-var _detail: VBoxContainer
+var _list: VBoxContainer
+var _scroll: ScrollContainer
 var _nav: NavBar
 var _parts: Array[Control] = []
-var _press := Vector2.ZERO
-var _dragging := false
+var _rows := {}  ## id улучшения -> строка (для вспышки после покупки)
+var _focus := ""  ## какую строку подсветить: последнюю купленную или ту, с которой открыли
 
 
 func _init() -> void:
@@ -40,16 +37,15 @@ func _ready() -> void:
 
 
 func open(perk := "") -> void:
-	if ORDER.has(perk):
-		_perk = perk
-	elif not ORDER.has(_perk):
-		_perk = _first_choice()
+	_focus = perk if SaveData.perk(perk).size() > 0 else ""
 	_nav.set_active("home", false)
 	_refresh()
+	_scroll.scroll_vertical = 0
 	for p in _parts:
 		p.modulate.a = 0.0
 		p.create_tween().set_ignore_time_scale().tween_property(p, "modulate:a", 1.0, 0.2)
 	show()
+	UiFx.stagger(_list.get_children(), 0.03, 0.05)
 
 
 func close() -> void:
@@ -78,19 +74,10 @@ static func can_buy_any() -> bool:
 	return false
 
 
-## Сначала показываем самое дешёвое из доступных, иначе первое непрокачанное.
-func _first_choice() -> String:
-	var best := ""
-	for id in ORDER:
-		var c := SaveData.next_cost(id)
-		if c >= 0 and c <= SaveData.shells and (best == "" or c < SaveData.next_cost(best)):
-			best = id
-	if best != "":
-		return best
-	for id in ORDER:
-		if SaveData.next_cost(id) >= 0:
-			return id
-	return ORDER[0]
+func _process(delta: float) -> void:
+	if visible:
+		_t += delta
+		_back.queue_redraw()
 
 
 func _build() -> void:
@@ -101,16 +88,15 @@ func _build() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.modulate = BACK_TINT
 	add_child(bg)
-	WatchUi.dim(self, 0.8)
+	WatchUi.dim(self, 0.84)
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 24)
 	add_child(margin)
 	SafeArea.apply_margin.call_deferred(margin)
-	var low := get_viewport().get_visible_rect().size.y < 1420.0
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8 if low else 14)
+	box.add_theme_constant_override("separation", 10)
 	margin.add_child(box)
 
 	# Шапка: кнопка назад, «Домик · МАСТЕРСКАЯ», ракушки.
@@ -118,7 +104,8 @@ func _build() -> void:
 	head.custom_minimum_size.y = 84
 	head.add_theme_constant_override("separation", 18)
 	box.add_child(head)
-	var back := _arrow(-1, Vector2(80, 80))
+	var back := _back_button()
+	_back = back
 	back.pressed.connect(close)
 	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(back)
@@ -137,52 +124,16 @@ func _build() -> void:
 	head.add_child(chip)
 	_shells = chip.get_meta("label")
 
-	_group = WatchUi.caption("", 24, Color.WHITE)
-	_group.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_group)
-
-	# Сцена: свечение, золотые кольца под значком, крупный значок, стрелки по бокам.
-	_stage = Control.new()
-	_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_stage.custom_minimum_size.y = 300 if low else 380
-	_stage.clip_contents = false
-	_stage.draw.connect(_draw_stage)
-	_stage.gui_input.connect(_on_stage_input)
-	box.add_child(_stage)
-	_icon = TextureRect.new()
-	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stage.add_child(_icon)
-	for dir in [-1, 1]:
-		var a := _arrow(dir, Vector2(76, 96))
-		a.pressed.connect(_step.bind(dir))
-		_stage.add_child(a)
-		_arrows[dir] = a
-	_stage.resized.connect(_layout)
-
-	# Лента значков: все девять видны сразу, нажатие выбирает.
-	_strip = HBoxContainer.new()
-	_strip.alignment = BoxContainer.ALIGNMENT_CENTER
-	_strip.add_theme_constant_override("separation", 6)
-	box.add_child(_strip)
-	for id in ORDER:
-		var b := _StripIcon.new()
-		b.id = id
-		b.pressed.connect(func() -> void:
-			if _perk != id:
-				Sound.play("shell", -8.0)
-				_show(id))
-		_strip.add_child(b)
-
-	var wrap := MarginContainer.new()
-	wrap.add_theme_constant_override("margin_left", 24)
-	wrap.add_theme_constant_override("margin_right", 24)
-	box.add_child(wrap)
-	_detail = VBoxContainer.new()
-	_detail.add_theme_constant_override("separation", 10 if low else 12)
-	wrap.add_child(_detail)
+	# Список: на высоком телефоне помещается целиком, на низком листается пальцем.
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	box.add_child(_scroll)
+	_list = VBoxContainer.new()
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.add_theme_constant_override("separation", 0)
+	_scroll.add_child(_list)
 
 	_nav = NavBar.new()
 	_nav.custom_minimum_size.y = NavBar.HEIGHT
@@ -197,230 +148,202 @@ func _build() -> void:
 			_parts.append(c)
 
 
-func _process(delta: float) -> void:
-	if not visible:
-		return
-	_t += delta
-	_layout()
-	_stage.queue_redraw()
-	for dir in _arrows:
-		(_arrows[dir] as Control).queue_redraw()
-
-
-func _layout() -> void:
-	var s := _stage.size
-	var side := minf(s.y * 0.7, 300.0)
-	var bob := sin(_t * 1.8) * 6.0
-	_icon.size = Vector2(side, side)
-	_icon.position = Vector2((s.x - side) / 2.0, s.y * 0.44 - side / 2.0 + bob)
-	for dir in _arrows:
-		var a: Control = _arrows[dir]
-		a.position = Vector2(6.0 if dir < 0 else s.x - 82.0, s.y * 0.44 - 48.0)
-
-
-func _draw_stage() -> void:
-	var s := _stage.size
-	var col := UpgradeIcon.color_of(_perk)
-	var c := Vector2(s.x / 2.0, s.y * 0.44)
-	var r := minf(s.y * 0.7, 300.0)
-	_stage.draw_texture_rect(UpgradeIcon.GLOW, Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false,
-			Color(col, 0.32 + 0.06 * sin(_t * 2.4)))
-	# Золотой «пьедестал» под значком, как компас под героем.
-	var base := Vector2(c.x, c.y + r * 0.55)
-	_stage.draw_set_transform(base, 0.0, Vector2(1.0, 0.26))
-	_stage.draw_arc(Vector2.ZERO, r * 0.62, 0.0, TAU, 72, Color(WatchUi.GOLD, 0.2), 10.0, true)
-	_stage.draw_arc(Vector2.ZERO, r * 0.62, 0.0, TAU, 72, Color(WatchUi.GOLD, 0.8), 3.5, true)
-	_stage.draw_arc(Vector2.ZERO, r * 0.47, 0.0, TAU, 72, Color(WatchUi.GOLD, 0.45), 2.0, true)
-	_stage.draw_set_transform(Vector2.ZERO)
-
-
-func _on_stage_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
-		if e.pressed:
-			_press = e.position
-			_dragging = true
-		elif _dragging:
-			_dragging = false
-			var dx: float = e.position.x - _press.x
-			if absf(dx) > 50.0:
-				_step(-signi(int(dx)))
-
-
-func _step(dir: int) -> void:
-	var i := ORDER.find(_perk) + dir
-	if i < 0 or i >= ORDER.size():
-		return
-	Sound.play("shell", -8.0)
-	_show(ORDER[i], dir)
-
-
-func _show(id: String, dir := 0) -> void:
-	_perk = id
-	_refresh()
-	# Новый значок проявляется и чуть подрастает; при листании — с лёгким поворотом в сторону листания.
-	_icon.modulate.a = 0.0
-	_icon.pivot_offset = _icon.size / 2.0
-	_icon.scale = Vector2(0.85, 0.85)
-	_icon.rotation = dir * 0.12
-	var tw := _icon.create_tween().set_ignore_time_scale().set_parallel()
-	tw.tween_property(_icon, "modulate:a", 1.0, 0.18)
-	tw.tween_property(_icon, "rotation", 0.0, 0.25)
-	tw.tween_property(_icon, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
 func _refresh() -> void:
 	_shells.text = str(SaveData.shells)
-	var i := ORDER.find(_perk)
-	var g: Array = GROUPS[i / 3]
-	_group.text = tr(g[0]).to_upper()
-	_group.add_theme_color_override("font_color", g[1])
-	_icon.texture = UpgradeIcon.texture_of(_perk)
-	(_arrows[-1] as Control).visible = i > 0
-	(_arrows[1] as Control).visible = i < ORDER.size() - 1
-	for b: _StripIcon in _strip.get_children():
-		b.selected = b.id == _perk
-		b.queue_redraw()
-	for c in _detail.get_children():
-		_detail.remove_child(c)
+	for c in _list.get_children():
+		_list.remove_child(c)
 		c.queue_free()
-	_fill_detail(SaveData.perk(_perk))
+	_rows.clear()
+	for g in SaveData.GROUPS.size():
+		var gh := WatchUi.caption(tr(SaveData.GROUPS[g]).to_upper(), 21, PerkIcon.GROUP_COLORS[g])
+		gh.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		gh.custom_minimum_size.y = 52
+		gh.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		_list.add_child(gh)
+		for p: Dictionary in SaveData.PERKS:
+			if int(p.group) == g:
+				var row := _make_row(p)
+				_list.add_child(row)
+				_rows[p.id] = row
 
 
-## Выбранное улучшение: название, уровень, что даёт и что изменится, полоска уровней, кнопка.
-func _fill_detail(p: Dictionary) -> void:
-	var lvl := SaveData.level_of(p.id)
-	var cost := SaveData.next_cost(p.id)
+## Строка улучшения: значок, название, «сейчас → станет», что делает, уровни и цена.
+func _make_row(p: Dictionary) -> Control:
+	var id: String = p.id
+	var lvl := SaveData.level_of(id)
+	var cost := SaveData.next_cost(id)
 	var max_lvl: int = p.costs.size()
-	var col := UpgradeIcon.color_of(p.id).lightened(0.15)
+	var col := PerkIcon.color_of(id)
+	var row := _Row.new()
+	row.color = col
+	row.lit = id == _focus
+	row.custom_minimum_size.y = ROW_H
 
-	var head := HBoxContainer.new()
-	_detail.add_child(head)
-	var title := WatchUi.title(tr(p.title), 40)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	var level := WatchUi.caption((tr("ур. %d из %d") % [lvl, max_lvl]).to_upper(), 19, WatchUi.MUTED)
-	level.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(level)
+	var hb := HBoxContainer.new()
+	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hb.offset_left = 10
+	hb.offset_right = -6
+	hb.add_theme_constant_override("separation", 16)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(hb)
+	var icon := PerkIcon.new()
+	icon.id = id
+	icon.color = col
+	icon.dim = lvl == 0 and (cost < 0 or cost > SaveData.shells)
+	icon.custom_minimum_size = Vector2(70, 70)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(icon)
 
-	# «+1 к урону любого оружия • Урон +1 → +2»: описание спокойно, числа мятным.
-	var parts := _change_text(p.id, lvl, cost < 0).split(": ", true, 1)
-	var change := RichTextLabel.new()
-	change.bbcode_enabled = true
-	change.fit_content = true
-	change.scroll_active = false
-	change.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	change.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	change.add_theme_font_size_override("normal_font_size", 24)
-	change.add_theme_color_override("default_color", WatchUi.SOFT)
-	change.add_theme_constant_override("outline_size", 0)
-	var mint := WatchUi.MINT.to_html(false)
-	var tail: String = parts[0] if parts.size() < 2 else "%s [color=#%s]%s[/color]" % [parts[0], mint, parts[1]]
-	change.text = "%s  •  %s" % [tr(p.desc), tail]
-	_detail.add_child(change)
+	var tx := VBoxContainer.new()
+	tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tx.alignment = BoxContainer.ALIGNMENT_CENTER
+	tx.add_theme_constant_override("separation", 2)
+	tx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(tx)
+	var name_l := WatchUi.title(tr(p.title), 29)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	tx.add_child(name_l)
+	var eff := RichTextLabel.new()
+	eff.bbcode_enabled = true
+	eff.fit_content = true
+	eff.scroll_active = false
+	eff.autowrap_mode = TextServer.AUTOWRAP_OFF
+	eff.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	eff.add_theme_font_size_override("normal_font_size", 22)
+	eff.add_theme_color_override("default_color", WatchUi.MUTED)
+	eff.text = _effect_text(p, lvl)
+	tx.add_child(eff)
+	var what := WatchUi.text(tr(p.desc), 18, Color(WatchUi.MUTED, 0.8))
+	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	what.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	what.add_theme_constant_override("outline_size", 0)
+	tx.add_child(what)
 
-	var pips := Pips.new()
-	pips.bars = true
+	var rt := VBoxContainer.new()
+	rt.alignment = BoxContainer.ALIGNMENT_CENTER
+	rt.add_theme_constant_override("separation", 10)
+	rt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(rt)
+	var pips := _Pips.new()
 	pips.level = lvl
 	pips.max_level = max_lvl
 	pips.color = col
-	_detail.add_child(pips)
-	_detail.add_child(WatchUi.spacer(6))
-
+	pips.size_flags_horizontal = Control.SIZE_SHRINK_END
+	rt.add_child(pips)
 	if SaveData.test_mode:
-		# Тестовый режим: уровень можно свободно убавлять и прибавлять.
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
+		# Тестовый режим: уровень свободно убавляется и прибавляется.
+		var pair := HBoxContainer.new()
+		pair.add_theme_constant_override("separation", 8)
 		for step in [-1, 1]:
-			var b := Button.new()
-			b.text = "−" if step < 0 else "+"
-			b.focus_mode = Control.FOCUS_NONE
-			b.custom_minimum_size = Vector2(0, 96)
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b.theme_type_variation = &"PrimaryButton" if step > 0 else &""
+			var b := _price_button("−" if step < 0 else "+", step > 0, false)
+			b.custom_minimum_size.x = 64
 			b.disabled = (lvl <= 0) if step < 0 else (lvl >= max_lvl)
-			b.pressed.connect(_shift.bind(p.id, step))
-			row.add_child(b)
-		_detail.add_child(row)
-		return
-
-	var buy := WatchUi.cta("")
-	if cost < 0:
-		WatchUi.set_cta(buy, tr("Прокачано до конца"), "", false)
-	elif SaveData.shells >= cost:
-		WatchUi.set_cta(buy, tr("Улучшить за %d") % cost, tr("ракушек хватает"), true, true)
+			b.pressed.connect(_shift.bind(id, step))
+			pair.add_child(b)
+		rt.add_child(pair)
+	elif cost < 0:
+		rt.add_child(_price_button(tr("Макс."), false, true))
 	else:
-		WatchUi.set_cta(buy, tr("Улучшить за %d") % cost, tr("не хватает %d") % (cost - SaveData.shells), false, true)
-	buy.pressed.connect(_buy.bind(p.id))
-	_detail.add_child(buy)
+		var b := _price_button(str(cost), cost <= SaveData.shells, false, true)
+		b.pressed.connect(_buy.bind(id, b))
+		rt.add_child(b)
+	return row
 
 
-func _buy(id: String) -> void:
+## «+8% опыта → +16% опыта»: сейчас серым, следующий уровень мятным. До покупки — только что даст.
+func _effect_text(p: Dictionary, lvl: int) -> String:
+	var steps: Array = p.steps
+	var mint := WatchUi.MINT.to_html(false)
+	if lvl <= 0:
+		return "[color=#%s]%s[/color]" % [mint, tr(steps[0])]
+	if lvl >= steps.size():
+		return "[color=#%s]%s[/color]" % [mint, tr(steps[-1])]
+	return "%s  →  [color=#%s]%s[/color]" % [tr(steps[lvl - 1]), mint, tr(steps[lvl])]
+
+
+## Кнопка цены: золотая, когда хватает ракушек, тёмная, когда нет, мятная рамка «Макс.».
+func _price_button(text: String, can: bool, maxed: bool, shell := false) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(138, 58)
+	b.add_theme_font_override("font", WatchUi.TITLE_FONT)
+	b.add_theme_font_size_override("font_size", 27)
+	var fc := BUY_TEXT if can else (WatchUi.MINT if maxed else WatchUi.MUTED)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
+		b.add_theme_color_override(c, fc)
+	b.add_theme_constant_override("outline_size", 0)
+	var st := StyleBoxFlat.new()
+	st.set_corner_radius_all(18)
+	st.anti_aliasing_size = 1.5
+	st.content_margin_left = 16
+	st.content_margin_right = 16
+	if can:
+		st.bg_color = BUY_GOLD
+		st.border_color = Color("ffe48a")
+		st.border_width_top = 2
+		st.shadow_color = Color(BUY_GOLD, 0.3)
+		st.shadow_size = 10
+	elif maxed:
+		st.bg_color = Color(0, 0, 0, 0)
+		st.border_color = Color(WatchUi.MINT, 0.4)
+		st.set_border_width_all(2)
+	else:
+		st.bg_color = Color(0.06, 0.14, 0.25)
+		st.border_color = Color(0.11, 0.24, 0.41)
+		st.set_border_width_all(2)
+	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(s, st)
+	if shell:
+		b.icon = WatchUi.SHELL
+		b.expand_icon = true
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		b.add_theme_constant_override("icon_max_width", 28)
+		b.add_theme_constant_override("h_separation", 6)
+		var ic := Color(1, 1, 1, 1.0 if can else 0.5)
+		for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color", "icon_disabled_color"]:
+			b.add_theme_color_override(c, ic)
+	if maxed:
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	else:
+		UiFx.add_press_feedback(b)
+	return b
+
+
+func _buy(id: String, b: Button) -> void:
 	if not SaveData.buy(id):
+		# Не хватает ракушек: кнопка вздрагивает, покупки нет.
+		UiFx.bump(b, 1.12)
+		Sound.play("shell", -10.0)
 		return
 	Analytics.design("Economy:Perk:%s:L%d" % [id.capitalize().replace(" ", ""), SaveData.level_of(id)])
 	Sound.play("levelup", -4.0)
 	Settings.vibrate(50, 0.6)
-	_after_change()
+	_after_change(id)
 
 
 func _shift(id: String, step: int) -> void:
 	SaveData.shift_level(id, step)
 	Sound.play("levelup" if step > 0 else "shell", -6.0)
-	_after_change()
+	_after_change(id)
 
 
-func _after_change() -> void:
+func _after_change(id: String) -> void:
+	var at := _scroll.scroll_vertical
+	_focus = id
 	_refresh()
+	_scroll.set_deferred("scroll_vertical", at)
 	UiFx.bump(_shells, 1.3)
-	_icon.pivot_offset = _icon.size / 2.0
-	_icon.modulate = Color(1.8, 1.6, 1.2)
-	_icon.scale = Vector2(1.1, 1.1)
-	var tw := _icon.create_tween().set_ignore_time_scale().set_parallel()
-	tw.tween_property(_icon, "modulate", Color.WHITE, 0.5)
-	tw.tween_property(_icon, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var row: Control = _rows.get(id)
+	if row:
+		row.modulate = Color(1.7, 1.5, 1.2)
+		row.create_tween().set_ignore_time_scale().tween_property(row, "modulate", Color.WHITE, 0.5)
 
 
-## Что именно даст следующий уровень улучшения домика, в цифрах.
-func _change_text(id: String, lvl: int, maxed: bool) -> String:
-	var now := ""
-	var next := ""
-	match id:
-		"hp":
-			return (tr("Сердец: %d") % (5 + lvl)) if maxed else tr("Сердец: %d → %d") % [5 + lvl, 6 + lvl]
-		"power":
-			return (tr("Урон: +%d") % lvl) if maxed else tr("Урон: +%d → +%d") % [lvl, lvl + 1]
-		"crit":
-			now = "%d%%" % (lvl * 8); next = "%d%%" % ((lvl + 1) * 8)
-			return (tr("Двойной урон: %s") % now) if maxed else tr("Двойной урон: %s → %s") % [now, next]
-		"speed":
-			now = "+%d%%" % (lvl * 5); next = "+%d%%" % ((lvl + 1) * 5)
-			return (tr("Скорость: %s") % now) if maxed else tr("Скорость: %s → %s") % [now, next]
-		"start":
-			return (tr("Улучшений сразу: %d") % lvl) if maxed else tr("Улучшений сразу: %d → %d") % [lvl, lvl + 1]
-		"bubble":
-			return tr("Щит уже на старте") if maxed else tr("Щит с первой секунды")
-		"regen":
-			if maxed:
-				return tr("Сердце раз в %d с") % SaveData.REGEN_EVERY[lvl]
-			if lvl == 0:
-				return tr("Сердце раз в %d с") % SaveData.REGEN_EVERY[1]
-			return tr("Сердце раз в %d → %d с") % [SaveData.REGEN_EVERY[lvl], SaveData.REGEN_EVERY[lvl + 1]]
-		"pull":
-			now = "+%d%%" % (lvl * 15); next = "+%d%%" % ((lvl + 1) * 15)
-			return (tr("Радиус сбора: %s") % now) if maxed else tr("Радиус сбора: %s → %s") % [now, next]
-		"luck":
-			now = "+%d%%" % (lvl * 10); next = "+%d%%" % ((lvl + 1) * 10)
-			return (tr("Ракушек: %s") % now) if maxed else tr("Ракушек: %s → %s") % [now, next]
-	return ""
-
-
-## Кнопка-стрелка в стиле экрана героев: тёмно-синяя плашка, светящийся голубой шеврон.
-func _arrow(dir: int, sz: Vector2) -> Button:
+func _back_button() -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	b.size = sz
-	b.custom_minimum_size = sz
+	b.custom_minimum_size = Vector2(80, 80)
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.05, 0.12, 0.25, 0.85)
 	st.border_color = Color(0.165, 0.29, 0.49)
@@ -432,8 +355,8 @@ func _arrow(dir: int, sz: Vector2) -> Button:
 	for s in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 		b.add_theme_stylebox_override(s, st)
 	b.draw.connect(func() -> void:
-		var c := b.size / 2.0 + Vector2(dir * (2.0 + sin(_t * 2.4) * 2.5), 0)
-		var pts := PackedVector2Array([c + Vector2(-dir * 7.0, -15.0), c + Vector2(dir * 7.0, 0), c + Vector2(-dir * 7.0, 15.0)])
+		var c := b.size / 2.0 + Vector2(-(2.0 + sin(_t * 2.4) * 2.5), 0)
+		var pts := PackedVector2Array([c + Vector2(7.0, -15.0), c + Vector2(-7.0, 0), c + Vector2(7.0, 15.0)])
 		b.draw_polyline(pts, Color(WatchUi.CYAN, 0.25), 12.0, true)
 		b.draw_polyline(pts, WatchUi.SKY, 5.5, true)
 		for p in pts:
@@ -442,43 +365,42 @@ func _arrow(dir: int, sz: Vector2) -> Button:
 	return b
 
 
-## Значок ленты: выбранный в голубом кольце, прокачанный до конца с золотой точкой,
-## тот, на который хватает ракушек, ярче остальных.
-class _StripIcon extends Button:
-	var id := ""
-	var selected := false
-	var _tex: Texture2D
+## Строка без плитки: тонкая линия снизу; последняя купленная — с полоской своего цвета слева.
+class _Row extends Control:
+	var color := Color.WHITE
+	var lit := false
 
 	func _init() -> void:
-		flat = true
-		focus_mode = Control.FOCUS_NONE
-		custom_minimum_size = Vector2(68, 68)
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-			add_theme_stylebox_override(st, StyleBoxEmpty.new())
-		UiFx.add_press_feedback(self)
-
-	func _ready() -> void:
-		_tex = UpgradeIcon.texture_of(id)
+		mouse_filter = Control.MOUSE_FILTER_PASS
 
 	func _draw() -> void:
-		var c := size / 2.0
-		var cost := SaveData.next_cost(id)
-		var maxed := cost < 0
-		var can := not maxed and cost <= SaveData.shells
-		if selected:
+		draw_line(Vector2(0, size.y - 1), Vector2(size.x, size.y - 1), HouseScreen.LINE, 2.0)
+		if lit:
 			var st := StyleBoxFlat.new()
-			st.bg_color = Color(0.07, 0.19, 0.35)
-			st.border_color = WatchUi.CYAN
-			st.set_border_width_all(3)
-			st.set_corner_radius_all(int(size.x / 2.0))
-			st.shadow_color = Color(WatchUi.CYAN, 0.35)
-			st.shadow_size = 10
-			st.anti_aliasing_size = 1.5
-			draw_style_box(st, Rect2(Vector2.ZERO, size))
-		if _tex:
-			var s := 46.0
-			var a := 1.0 if selected or can or maxed or SaveData.level_of(id) > 0 else 0.5
-			draw_texture_rect(_tex, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false, Color(1, 1, 1, a))
-		if maxed:
-			draw_circle(Vector2(size.x - 10, 10), 6.0, WatchUi.GOLD)
+			st.bg_color = Color(0.06, 0.14, 0.25, 0.8)
+			st.set_corner_radius_all(10)
+			draw_style_box(st, Rect2(Vector2(0, 3), size - Vector2(0, 6)))
+			draw_rect(Rect2(0, 6, 4, size.y - 12), color)
+
+
+## Уровни улучшения короткими полосками; купленные светятся цветом раздела.
+class _Pips extends Control:
+	var level := 0
+	var max_level := 1
+	var color := Color.WHITE
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(0, 10)
+
+	func _ready() -> void:
+		custom_minimum_size.x = max_level * 26.0 - 6.0
+
+	func _draw() -> void:
+		for i in max_level:
+			var r := Rect2(i * 26.0, 1, 20, 8)
+			if i < level:
+				draw_rect(r.grow(3), Color(color, 0.2))
+				draw_rect(r, color)
+			else:
+				draw_rect(r, Color(0.11, 0.17, 0.27))

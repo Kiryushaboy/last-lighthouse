@@ -12,7 +12,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute("user://mock")
 	seed(7)
 	SaveData.tutorial_done = true
-	SaveData.levels = {"hp": 6, "power": 3, "bubble": 1}
+	SaveData.levels = {"heart": 3, "xp": 2}
 	SaveData.current_night = int(OS.get_environment("NIGHT")) if OS.has_environment("NIGHT") else 3
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)

@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Интерфейс поверх игры: таймер, опыт, жизни, уровень, кнопка паузы.
 
 signal pause_pressed
+signal intro_ended  ## табличка задания при входе закрыта
 
 @onready var _time: Label = $Root/TimeLabel
 @onready var _hearts: Hearts = $Root/Hearts
@@ -204,6 +205,7 @@ func _end_intro() -> void:
 	var gone := _intro
 	_intro = null
 	get_tree().paused = false
+	intro_ended.emit.call_deferred()
 	var banner: Control = $Root/Banner
 	var tw := create_tween().set_parallel()
 	tw.tween_property(gone, "modulate:a", 0.0, 0.3)
