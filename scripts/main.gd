@@ -471,8 +471,8 @@ func _spawn_boss() -> void:
 	enemies.add_child(boss)
 	boss.global_position = sortie.boss_spawn() if sortie else spawn_point(Vector2.UP)
 	hud.show_boss(boss.hp, boss.max_hp, boss.title)
-	Sound.play_music(Nights.BOSS_MUSIC)
-	Sound.play("warning")
+	# Секунда тишины, удар с колоколом и тема вожака; у Кракена своя.
+	Sound.boss_entrance("kraken" if boss.kind == "kraken" else "leader")
 	_boss_intro()
 
 
@@ -802,6 +802,7 @@ func _finish(victory: bool) -> void:
 	var daily_done: Array = Daily.report({"kills": kills, "shells": shells_this_run, "levels": level - 1,
 			"won": victory, "hits": hits_taken, "bosses": _bosses_beaten})
 	Fx.reset()
+	Sound.duck_music(true)  # итог звучит поверх притихшей музыки
 	Sound.play("win" if victory else "lose")
 	end_screen.show_result({
 		"won": victory, "title": night.title, "level": level,
