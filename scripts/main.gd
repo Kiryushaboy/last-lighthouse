@@ -27,6 +27,7 @@ const BOSS_SCENE := preload("res://scenes/enemies/boss.tscn")
 const MENU_SCENE := "res://scenes/menu.tscn"
 var ARENA := Arena.RECT  ## границы мира; в вылазке — большой остров (задаётся в _ready)
 const MAX_ENEMIES := 150
+const INTRO_AFTER := 5.0  ## таблички новых врагов не раньше, чем уйдёт надпись задания
 const SPAWN_MARGIN := 70.0  ## враги появляются чуть дальше края экрана
 ## С 0.47 бой крупнее (камера x2), а ходить можно только по острову: врагов на 20% меньше,
 ## чтобы бой остался таким же по трудности (проверено ботом tests/balance_test.gd).
@@ -62,7 +63,7 @@ var _regen_t := 0.0
 var _boss_down := false  ## вожак повержен, идёт привал: погибнуть уже нельзя
 var _bosses_beaten := 0  ## для задания дня «Победить босса»
 var elapsed := 0.0  ## сколько секунд идёт ночь
-var _level := ""  ## имя для статистики: "Sortie", "Tutorial"
+var _level := ""  ## имя для статистики: "Sortie:Part01"
 var kills := 0
 var hits_taken := 0
 var level := 1
@@ -76,9 +77,11 @@ var won := false
 var shells_this_run := 0
 var boss: Boss
 var _last_hp := 0
-var tutorial := false
 var _pace := 1.0  ## во сколько раз быстрее нарастает темп
-var _tut: Tutorial  ## обучение первой ночи
+var _first_run := false  ## первая вылазка игрока: подсказка движения и подарок ракушек
+var _intro_open := false  ## на экране табличка нового врага, бой стоит
+var _intro_t := 0.0
+var _boss_flying := false  ## камера летит к вожаку и обратно, бой стоит
 var _revive_offered := false  ## «Второй шанс» предлагается один раз за ночь
 var _reviving := false  ## открыто окно «Второй шанс»
 var sortie: SortieRun  ## ход вылазки; в обучении его нет
@@ -92,7 +95,7 @@ func _ready() -> void:
 	night = Nights.get_night(night_index)
 	run_time = night.time
 	time_left = run_time
-	tutorial = night.get("tutorial", false)
+	_first_run = not SaveData.tutorial_done
 	_pace = night.get("pace", 1.0)
 	Upgrades.banned = []
 	if night.get("sortie", false):
@@ -103,8 +106,6 @@ func _ready() -> void:
 		beam.width_mult = 0.0
 		beam.set_process(false)
 		xp_to_next = int(xp_needed(1) * SortieRun.XP_COST)
-	if tutorial:
-		xp_to_next = _xp_for(1)
 	player.arena_rect = ARENA
 	player.global_position = Arena.start()
 	camera.reset_smoothing.call_deferred()
@@ -142,15 +143,10 @@ func _ready() -> void:
 		add_child(sortie)
 		hud.show_night_banner(tr("Вылазка · %s") % tr(sortie.info().title), tr("Маяк острова погашен. Тьма сгущается с каждой минутой"),
 				tr("победите %d врагов, и выйдет вожак") % int(sortie.info().kills))
-	elif tutorial:
-		# В обучении погибнуть трудно: запас сердец побольше.
-		player.max_hp += 4
-		player.heal(4)
-		_tut = Tutorial.new()
-		_tut.main = self
-		add_child(_tut)
-		_tut.begin()
-		spawn_timer.paused = true
+		if _first_run:
+			var hint := MoveHint.new()
+			hint.player = player
+			add_child(hint)
 	_update_task()
 	_level = Analytics.level_name(night_index)
 	Analytics.level_start(_level)
@@ -161,12 +157,9 @@ func _process(delta: float) -> void:
 	if _over:
 		return
 	player.joystick_vector = joystick.vector
-	# Обучение: пока игрок учится ходить, ночь не начинается.
-	if _tut and _tut.hold:
-		return
-	spawn_timer.paused = false
 	elapsed += delta
 	if sortie:
+		_watch_new_mobs(delta)
 		sortie.tick(delta)
 		return
 	_update_regen(delta)
@@ -206,7 +199,7 @@ func _apply_workshop() -> void:
 # --- Пауза -------------------------------------------------------------
 
 func _open_pause() -> void:
-	if _over or _reviving or upgrade_menu.visible or pause_menu.visible or (_tut and _tut.busy()) or (sortie and sortie.resting):
+	if _over or _reviving or upgrade_menu.visible or pause_menu.visible or _intro_open or (sortie and sortie.resting):
 		return
 	joystick.reset()
 	get_tree().paused = true
@@ -218,7 +211,7 @@ func _open_pause() -> void:
 func _pause_caption() -> String:
 	if sortie:
 		return tr("Вылазка · %s") % tr(sortie.info().title)
-	return tr("Обучение · %s") % tr(night.title)
+	return tr(night.title)
 
 
 func _pause_time() -> String:
@@ -243,8 +236,6 @@ func _close_pause() -> void:
 func _count_hits(hp: int, _max_hp: int) -> void:
 	if hp < _last_hp:
 		hits_taken += 1
-		if _tut:
-			_tut.on_hit()
 		_update_task()
 	_last_hp = hp
 
@@ -364,20 +355,40 @@ func _boss_intro() -> void:
 	get_tree().paused = true
 	Settings.vibrate(450, 1.0)
 	Fx.flash(Color(0.5, 0.2, 0.8, 0.45), 0.6)
-	hud.show_boss_banner(tr(boss.title) + "!", boss.subtitle)
+	# Первая встреча с вожаком: вместо надписи табличка «чем опасен, чем слаб», пока камера на нём.
+	var tell := MobIntro.wanted(Nights.BOSS)
+	if not tell:
+		hud.show_boss_banner(tr(boss.title) + "!", boss.subtitle)
+	_boss_flying = true
 	var to_boss := boss.global_position - player.global_position
 	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(camera, "offset", to_boss, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tw.parallel().tween_property(camera, "zoom", Vector2.ONE * GameCamera.ZOOM * 1.25, 0.7).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_callback(Fx.ring.bind(boss.global_position, boss.color.lightened(0.3), 220.0, 0.6, 10.0))
 	tw.tween_callback(Sound.play.bind("slam"))
+	if tell:
+		tw.tween_interval(0.5)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(boss):
+				hud.visible = false  # полоса здоровья вожака не просвечивает сквозь текст
+				_tell_about(Nights.BOSS, boss, 230.0).closed.connect(_boss_fly_back)
+			else:
+				_boss_fly_back())
+		return
 	tw.tween_interval(1.3)
+	tw.tween_callback(_boss_fly_back)
+
+
+func _boss_fly_back() -> void:
+	hud.visible = true
+	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(camera, "offset", Vector2.ZERO, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tw.parallel().tween_property(camera, "zoom", Vector2.ONE * GameCamera.ZOOM, 0.5).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_callback(_end_boss_intro)
 
 
 func _end_boss_intro() -> void:
+	_boss_flying = false
 	if not _over and not upgrade_menu.visible and not pause_menu.visible:
 		get_tree().paused = false
 
@@ -461,16 +472,63 @@ static func xp_needed(lvl: int) -> int:
 	return int(5.0 + 4.0 * k + 0.5 * k * k)
 
 
-## В учебной ночи уровни набираются быстрее.
 func _xp_for(lvl: int) -> int:
 	if sortie:
 		return int(xp_needed(lvl) * SortieRun.XP_COST)
-	return maxi(3, int(xp_needed(lvl) * 0.55)) if tutorial else xp_needed(lvl)
+	return xp_needed(lvl)
 
 
-## Можно ли сейчас остановить игру ради подсказки обучения.
+## Можно ли сейчас остановить игру ради таблички нового врага.
 func can_tutor() -> bool:
-	return not _over and not upgrade_menu.visible and not pause_menu.visible and not get_tree().paused
+	return not _over and not _intro_open and not upgrade_menu.visible and not pause_menu.visible and not get_tree().paused
+
+
+# --- Обучение по ходу вылазки -----------------------------------------------
+
+## Первый раз на экране враг, о котором игрок ещё не знает: бой замирает, табличка рассказывает о нём.
+func _watch_new_mobs(delta: float) -> void:
+	_intro_t -= delta
+	if _intro_t > 0.0 or elapsed < INTRO_AFTER or not can_tutor():
+		return
+	_intro_t = 0.25
+	var screen := get_viewport().get_visible_rect()
+	var area := Rect2(70.0, 230.0, screen.size.x - 140.0, screen.size.y - 420.0)
+	var best: Enemy = null
+	var best_d := INF
+	for e: Node in enemies.get_children():
+		if e is Boss or not e is Enemy:
+			continue
+		if not MobIntro.wanted(_kind_of(e)):
+			continue
+		if not area.has_point((e as Enemy).get_global_transform_with_canvas().origin):
+			continue
+		var d: float = (e as Enemy).global_position.distance_squared_to(player.global_position)
+		if d < best_d:
+			best_d = d
+			best = e
+	if best:
+		_tell_about(_kind_of(best), best, clampf(best.radius * 2.9 * camera.zoom.x, 80.0, 200.0))
+
+
+func _kind_of(e: Node) -> String:
+	return e.scene_file_path.get_file().get_basename()
+
+
+func _tell_about(kind: String, who: Node2D, radius: float) -> MobIntro:
+	_intro_open = true
+	joystick.reset()
+	get_tree().paused = true
+	var intro := MobIntro.new()
+	add_child(intro)
+	intro.open(kind, who, radius)
+	intro.closed.connect(_on_intro_closed)
+	return intro
+
+
+func _on_intro_closed() -> void:
+	_intro_open = false
+	if not _over and not upgrade_menu.visible and not pause_menu.visible and not _boss_flying:
+		get_tree().paused = false
 
 
 func _add_xp(amount: int) -> void:
@@ -501,8 +559,6 @@ func _offer_upgrade() -> void:
 	Fx.ring(player.global_position, Color(1, 0.85, 0.4), 260.0, 0.6, 10.0)
 	Fx.burst(player.global_position, Color(1, 0.85, 0.4), 24, 380.0, 6.0)
 	upgrade_menu.show_choices(choices, upgrades_taken, player)
-	if _tut:
-		_tut.on_upgrade_offered()
 
 
 func _on_upgrade_chosen(id: String) -> void:
@@ -510,8 +566,6 @@ func _on_upgrade_chosen(id: String) -> void:
 	Upgrades.apply(id, player, upgrades_taken[id])
 	hud.set_health(player.hp, player.max_hp)
 	get_tree().paused = false
-	if _tut:
-		_tut.on_upgrade_chosen()
 	if _pending_levels > 0:
 		_offer_upgrade()
 
@@ -521,8 +575,8 @@ func _on_upgrade_chosen(id: String) -> void:
 func _on_player_died() -> void:
 	if _over or _boss_down:
 		return
-	# Один раз за ночь можно вернуться в бой за рекламный ролик (в обучении — нет).
-	if tutorial or _revive_offered:
+	# Один раз за ночь можно вернуться в бой за рекламный ролик .
+	if _revive_offered:
 		_finish(false)
 		return
 	_revive_offered = true
@@ -567,15 +621,12 @@ func _finish(victory: bool) -> void:
 	won = victory
 	joystick.reset()
 	upgrade_menu.hide()
-	if _tut:
-		_tut.close()
 	get_tree().paused = true
 	var gift := 0
-	if sortie:
-		if victory:
-			SaveData.light_lantern()
-	else:
-		# Обучение дарит ракушки на первый бонус мастерской.
+	if sortie and victory:
+		SaveData.light_lantern()
+	if _first_run:
+		# Первая вылазка дарит ракушки на первый бонус мастерской.
 		SaveData.set_tutorial_done(true)
 		gift = 30 if victory else 10
 	# Бонус за выживание: ракушка за каждые 20 секунд боя.
@@ -584,15 +635,12 @@ func _finish(victory: bool) -> void:
 	shells_this_run = int(round(shells_this_run * (1.0 + 0.1 * SaveData.level_of("luck"))))
 	SaveData.add_shells(shells_this_run)
 	_report_end(victory)
-	# Задания дня: обучение не считается.
-	var daily_done := []
-	if not tutorial:
-		daily_done = Daily.report({"kills": kills, "shells": shells_this_run, "levels": level - 1,
-				"won": victory, "hits": hits_taken, "bosses": _bosses_beaten})
+	var daily_done: Array = Daily.report({"kills": kills, "shells": shells_this_run, "levels": level - 1,
+			"won": victory, "hits": hits_taken, "bosses": _bosses_beaten})
 	Fx.reset()
 	Sound.play("win" if victory else "lose")
 	end_screen.show_result({
-		"won": victory, "title": night.title, "level": level, "tutorial": tutorial,
+		"won": victory, "title": night.title, "level": level,
 		"survived": elapsed, "shells": shells_this_run, "gift": gift, "kills": kills, "daily": daily_done,
 		"sortie": sortie != null, "part": tr(sortie.info().title) if sortie else "",
 		"darkness": sortie.darkness() if sortie else 0,

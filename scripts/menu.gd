@@ -500,9 +500,9 @@ func _refresh() -> void:
 	_scene.set_lit(lit, _lit_shown >= 0 and lit > _lit_shown)
 	_lit_shown = lit
 	if tutorial:
-		_sub.text = tr("Старый смотритель покажет, что к чему")
-		_play_text.text = tr("Играть").to_upper()
-		_play_sub.text = tr("Обучение · 1 минута")
+		_sub.text = tr("Маяк острова погашен. Всё покажем по пути")
+		_play_text.text = tr("В вылазку").to_upper()
+		_play_sub.text = tr("Причал · Берег · около 3 минут")
 	else:
 		if lit == 0:
 			_sub.text = tr("Фонари ещё не горят. Зажгите первый")
@@ -584,8 +584,7 @@ func _open_daily() -> void:
 
 
 func _on_play() -> void:
-	# Первый запуск: короткая учебная «Первая вахта», дальше — вылазка.
-	SaveData.current_night = Nights.SORTIE if SaveData.tutorial_done else Nights.TUTORIAL
+	SaveData.current_night = Nights.SORTIE
 	get_tree().change_scene_to_file(GAME_SCENE)
 
 

@@ -2248,3 +2248,72 @@ msgstr "Quests"
 
 msgid "На островке горит фонарей: %d из 12"
 msgstr "Lanterns lit on the islet: %d of 12"
+
+msgid "НОВЫЙ ВРАГ"
+msgstr "NEW ENEMY"
+
+msgid "ВОЖАК"
+msgstr "LEADER"
+
+msgid "Коснитесь, чтобы продолжить"
+msgstr "Tap to continue"
+
+msgid "Опасен"
+msgstr "Danger"
+
+msgid "Опасна"
+msgstr "Danger"
+
+msgid "Слаб"
+msgstr "Weakness"
+
+msgid "Слаба"
+msgstr "Weakness"
+
+msgid "идёт стаей и бьёт вблизи."
+msgstr "comes in packs and strikes up close."
+
+msgid "медленный. Не стойте на месте, и он не догонит."
+msgstr "slow. Keep moving and it will never catch you."
+
+msgid "Раньше крабы боялись света маяка. Теперь маяк погас."
+msgstr "Crabs used to fear the lighthouse. Now its light is out."
+
+msgid "быстрая, плывёт рывками."
+msgstr "fast, moves in sudden dashes."
+
+msgid "гибнет от одного попадания, а после рывка замирает."
+msgstr "dies from a single hit and freezes after each dash."
+
+msgid "В её куполе тлеет украденный свет."
+msgstr "Stolen light smoulders inside its bell."
+
+msgid "быстрый, удар снимает два сердца."
+msgstr "fast, each strike takes two hearts."
+
+msgid "бьёт только вблизи. Держите дистанцию и кружите."
+msgstr "only strikes up close. Keep your distance and circle around."
+
+msgid "Сторожит проход в Глубь с той ночи, как погас маяк."
+msgstr "Guards the way to the Deep since the night the light went out."
+
+msgid "Ведите пальцем по экрану"
+msgstr "Drag your finger across the screen"
+
+msgid "Смотритель идёт следом и стреляет сам"
+msgstr "The keeper follows and shoots on his own"
+
+msgid "Маяк острова погашен. Всё покажем по пути"
+msgstr "The island's light is out. We'll show you the way"
+
+msgid "%d ракушек в подарок за первую вылазку"
+msgstr "%d shells as a gift for your first sortie"
+
+msgid "Подсказки и таблички врагов снова покажутся в вылазке."
+msgstr "Hints and enemy notes will show again in the sortie."
+
+msgid "Краб"
+msgstr "Crab"
+
+msgid "Медуза"
+msgstr "Jellyfish"

@@ -109,9 +109,9 @@ func _add_shells() -> void:
 
 
 func _reset_tutorial() -> void:
-	SaveData.set_tutorial_done(false)
+	SaveData.reset_intro()
 	Sound.play("shell")
-	_hint.text = tr("Обучение снова покажется по кнопке «Играть».")
+	_hint.text = tr("Подсказки и таблички врагов снова покажутся в вылазке.")
 
 
 func _reset_shop() -> void:
