@@ -193,13 +193,13 @@ func _build() -> void:
 	_bars_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	foot.add_child(_bars_box)
 	foot.add_child(WatchUi.spacer(14))
-	_cta = WatchUi.cta(tr("Взять и в путь"), tr("Дальше: глубь острова"))
+	_cta = WatchUi.cta(tr("Взять и в путь"), tr(_run.info().next))
 	_cta.pressed.connect(_go)
 	foot.add_child(_cta)
 	if _choices.is_empty():
 		_name.text = tr("Всё собрано")
 		_stat.text = "[center]%s[/center]" % tr("Отдохните у огня и идите дальше")
-		WatchUi.set_cta(_cta, tr("В путь"), tr("Дальше: глубь острова"))
+		WatchUi.set_cta(_cta, tr("В путь"), tr(_run.info().next))
 
 
 func _tag_text(id: String, level: int) -> String:

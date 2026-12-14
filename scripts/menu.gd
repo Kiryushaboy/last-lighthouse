@@ -598,7 +598,27 @@ func _open_daily() -> void:
 
 func _on_play() -> void:
 	SaveData.current_night = Nights.SORTIE
+	SaveData.resume_sortie = false
+	if SaveData.can_resume_sortie():
+		_ask_resume()
+		return
 	get_tree().change_scene_to_file(GAME_SCENE)
+
+
+## Вылазка сохранена на привале: продолжить с костра или начать с причала.
+func _ask_resume() -> void:
+	var st: Dictionary = SaveData.sortie_run
+	var part: Dictionary = SortieRun.PARTS[clampi(int(st.get("part", 0)), 0, SortieRun.PARTS.size() - 1)]
+	var dlg := UiDialog.new()
+	add_child(dlg)
+	dlg.setup(tr("Вылазка не закончена"), tr("Вы остановились на привале: %s, уровень %d. Продолжить с костра?")
+			% [tr(part.done).to_lower(), int(st.get("level", 1))])
+	dlg.add_choice(tr("Продолжить с привала"), true, func() -> void:
+		SaveData.resume_sortie = true
+		get_tree().change_scene_to_file(GAME_SCENE))
+	dlg.add_choice(tr("Начать заново"), false, func() -> void:
+		get_tree().change_scene_to_file(GAME_SCENE))
+	dlg.open()
 
 
 ## Окно настроек в подаче «Вахты»: без рамки, заголовок шрифтом названия, одна золотая кнопка.

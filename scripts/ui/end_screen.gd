@@ -137,7 +137,7 @@ func show_result(r: Dictionary) -> void:
 ## Итог вылазки: без звёзд. Победа — часть пройдена, поражение — ракушки всё равно остаются.
 func _show_sortie(r: Dictionary) -> void:
 	var won: bool = r.won
-	_set_title(tr("%s пройден!") % r.part if won else tr("Тьма взяла верх"), won)
+	_set_title(r.part_done + "!" if won else tr("Тьма взяла верх"), won)
 	_caption.text = tr("Вылазка · %s") % r.part
 	_checks.show()
 	var s := int(r.survived)
@@ -146,7 +146,7 @@ func _show_sortie(r: Dictionary) -> void:
 	_checks.add_child(WatchUi.goal(true, tr("Собранные ракушки остаются у вас"), false))
 	if won:
 		_checks.add_child(WatchUi.goal(true, tr("На островке горит фонарей: %d из 12") % SaveData.lanterns, false))
-	_stats.text = tr("Уровень %d") % r.level + ("\n" + tr("Глубь острова и маяк — в следующей сборке") if won else "")
+	_stats.text = tr("Уровень %d") % r.level + ("\n" + tr("Маяк и Кракен — в следующей сборке") if won else "")
 	if r.get("gift", 0) != 0:
 		_stats.text += "\n" + tr("%d ракушек в подарок за первую вылазку") % r.gift
 	_next_mode = false

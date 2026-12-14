@@ -21,6 +21,9 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	SaveData.current_night = Nights.SORTIE
+	# Таблички обучения здесь не снимаем (для них tests/intro_capture), остаётся только строка привала.
+	SaveData.tutorial_done = true
+	SaveData.seen_mobs = ["crab", "jellyfish", "crab_king", "spark", "upgrade_1", "upgrade_2", "tip_shell", "tip_hearts", "tip_dark", "tip_goal"]
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	await _wait(1.0)
@@ -78,6 +81,7 @@ func _ready() -> void:
 
 
 func _process(_d: float) -> void:
+	_close_intros(main)
 	# Выбор предмета не должен останавливать съёмку: берём первый.
 	if main and main.upgrade_menu.visible and not main.upgrade_menu._picking:
 		var buttons: Array = main.upgrade_menu.get_node("Box/Choices").get_children()
@@ -97,3 +101,14 @@ func _shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("user://sortie/build1_%s.png" % name)
 	print("кадр ", name)
+
+
+## Таблички закрываются только касанием: проверка «касается» сама, чуть погодя.
+func _close_intros(m) -> void:
+	if not is_instance_valid(m):
+		return
+	for n in m.get_children():
+		if n.get_script() and String(n.get_script().resource_path).ends_with("mob_intro.gd") and n._t > 1.2:
+			n.close()
+	if m.hud._intro != null and Time.get_ticks_msec() - m.hud._intro_since > 1200:
+		m.hud._end_intro()

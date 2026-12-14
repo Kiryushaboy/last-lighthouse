@@ -15,6 +15,8 @@ const PEARL := Color(0.3, 1.0, 0.85)
 
 var look := ""  ## "pearl" — жемчужина Сирены: тот же снаряд в другом облике
 
+var storm := false  ## гарпун «Шквала» (суперверсия): крупнее, с длинным золотым следом
+
 var _spent := false
 
 
@@ -66,6 +68,11 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, 7.5, 0.0, TAU, 20, PEARL, 1.8, true)
 		draw_circle(Vector2(2.5, -2.5), 2.2, Color.WHITE)
 		return
+	if storm:
+		# «Шквал»: длинный двойной след и яркий золотой ореол вокруг гарпуна.
+		draw_colored_polygon(PackedVector2Array([Vector2(-120, 0), Vector2(-6, -6.5), Vector2(-6, 6.5)]), Color(1.0, 0.8, 0.35, 0.3))
+		draw_texture_rect(GLOW, Rect2(-36, -36, 72, 72), false, Color(1.0, 0.8, 0.35, 0.75))
+		draw_arc(Vector2(4, 0), 12.0, -1.1, 1.1, 12, Color(1.0, 0.95, 0.75, 0.9), 2.0, true)
 	# След: светлая полоса позади гарпуна (узел повёрнут по направлению полёта).
 	var trail := PackedVector2Array([Vector2(-70, 0), Vector2(-6, -3.5), Vector2(-6, 3.5)])
 	draw_colored_polygon(trail, Color(1.0, 0.9, 0.6, 0.35))

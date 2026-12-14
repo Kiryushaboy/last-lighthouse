@@ -47,7 +47,7 @@ func _run() -> void:
 	_check(daily.claim_bonus() == 0 and not daily.bonus_ready(), "она тоже одна")
 
 	print("Задания, выданные до 0.42.0")
-	save.daily = {"day": daily.day(), "bonus": false, "rerolled": false, "v": 2, "quests": [
+	save.daily = {"day": daily.day(), "bonus": false, "rerolled": false, "v": daily.POOL_VERSION, "quests": [
 		{"kind": "levels", "goal": 12, "reward": 20, "progress": 8, "claimed": false},
 		{"kind": "wins", "goal": 2, "reward": 30, "progress": 1, "claimed": false},
 		{"kind": "clean", "goal": 2, "reward": 40, "progress": 1, "claimed": false}]}

@@ -27,6 +27,8 @@ const BOSS_SCENE := preload("res://scenes/enemies/boss.tscn")
 const MENU_SCENE := "res://scenes/menu.tscn"
 var ARENA := Arena.RECT  ## границы мира; в вылазке — большой остров (задаётся в _ready)
 const MAX_ENEMIES := 150
+const INTRO_GAP := 8.0  ## пауза между табличками, чтобы не сыпались подряд
+const GOAL_TIP_AT := 30.0  ## когда подсказать про счёт до вожака
 const INTRO_AFTER := 5.0  ## таблички новых врагов не раньше, чем уйдёт надпись задания
 const SPAWN_MARGIN := 70.0  ## враги появляются чуть дальше края экрана
 ## С 0.47 бой крупнее (камера x2), а ходить можно только по острову: врагов на 20% меньше,
@@ -82,6 +84,8 @@ const REVIVE_PUSH := 700.0  ## толчок врагам при «втором �
 var _first_run := false  ## первая вылазка игрока: подсказка движения и подарок ракушек
 var _intro_open := false  ## на экране табличка нового врага, бой стоит
 var _intro_t := 0.0
+var _intro_next := 0.0  ## раньше этого времени боя новую табличку с паузой не показываем
+var tips: TipLine  ## строки-подсказки без паузы
 var _boss_flying := false  ## камера летит к вожаку и обратно, бой стоит
 var _revive_offered := false  ## «Второй шанс» предлагается один раз за ночь
 var _reviving := false  ## открыто окно «Второй шанс»
@@ -99,6 +103,11 @@ func _ready() -> void:
 	_first_run = not SaveData.tutorial_done
 	_pace = night.get("pace", 1.0)
 	Upgrades.banned = []
+	# Продолжение вылазки с привала: сохранение берём один раз, новая вылазка его стирает.
+	var saved: Dictionary = SaveData.sortie_run if (SaveData.resume_sortie and night.get("sortie", false)) else {}
+	SaveData.resume_sortie = false
+	if night.get("sortie", false) and saved.is_empty():
+		SaveData.clear_sortie()
 	if night.get("sortie", false):
 		# Вылазка: большой остров, маяк острова погашен (луча нет), ход ведёт SortieRun.
 		ARENA = Arena.bounds()
@@ -116,7 +125,10 @@ func _ready() -> void:
 	camera.limit_right = int(ARENA.end.x)
 	camera.limit_bottom = int(ARENA.end.y)
 
-	_apply_workshop()
+	if saved.is_empty():
+		_apply_workshop()
+	else:
+		_restore(saved)
 	player.died.connect(_on_player_died)
 	player.health_changed.connect(hud.set_health)
 	player.health_changed.connect(_count_hits)
@@ -147,13 +159,21 @@ func _ready() -> void:
 	if night.get("sortie", false):
 		sortie = SortieRun.new()
 		sortie.main = self
+		sortie._resume = saved
 		add_child(sortie)
-		hud.show_intro(tr("Вылазка · %s") % tr(sortie.info().title), tr("Маяк острова погашен. Тьма сгущается с каждой минутой"),
-				tr("победите %d врагов, и выйдет вожак") % int(sortie.info().kills))
-		if _first_run:
-			var hint := MoveHint.new()
-			hint.player = player
-			add_child(hint)
+		tips = TipLine.new()
+		tips.main = self
+		add_child(tips)
+		if saved.is_empty():
+			hud.show_intro(tr("Вылазка · %s") % tr(sortie.info().title), tr(sortie.info().intro),
+					tr("победите %d врагов, и выйдет вожак") % int(sortie.info().kills))
+			if _first_run:
+				var hint := MoveHint.new()
+				hint.player = player
+				add_child(hint)
+		else:
+			hud.set_xp(xp, xp_to_next, level)
+			hud.set_shells(shells_this_run)
 	_update_task()
 	_level = Analytics.level_name(night_index)
 	Analytics.level_start(_level)
@@ -187,6 +207,7 @@ func _apply_workshop() -> void:
 	Heroes.apply(Heroes.current(), player)
 	upgrades_taken[player.weapon] = 1  # оружие героя сразу в первом слоте, 1 уровень
 	player.max_hp += SaveData.level_of("hp")
+	_apply_perks()
 	# Ступени за покупку героев (неважно каких): каждый купленный делает всех чуть сильнее.
 	var bought := Heroes.bought_count()
 	if bought >= 1:
@@ -201,10 +222,6 @@ func _apply_workshop() -> void:
 			upgrades_taken[gift] = 1
 			Upgrades.apply(gift, player, 1)
 	player.hp = player.max_hp
-	player.crit_chance = 0.08 * SaveData.level_of("crit")
-	player.speed *= 1.0 + 0.05 * SaveData.level_of("speed")
-	player.damage += SaveData.level_of("power")
-	player.pickup_radius *= 1.0 + 0.15 * SaveData.level_of("pull")
 	if SaveData.level_of("bubble") > 0:
 		upgrades_taken["shield"] = 1
 		Upgrades.apply("shield", player, 1)
@@ -214,6 +231,72 @@ func _apply_workshop() -> void:
 			break
 		upgrades_taken[choice[0].id] = upgrades_taken.get(choice[0].id, 0) + 1
 		Upgrades.apply(choice[0].id, player, upgrades_taken[choice[0].id])
+
+
+## Бонусы мастерской, которые не предметы: шанс двойного урона, скорость, урон, радиус сбора.
+func _apply_perks() -> void:
+	player.crit_chance = 0.08 * SaveData.level_of("crit")
+	player.speed *= 1.0 + 0.05 * SaveData.level_of("speed")
+	player.damage += SaveData.level_of("power")
+	player.pickup_radius *= 1.0 + 0.15 * SaveData.level_of("pull")
+
+
+# --- Сохранение на привале ---------------------------------------------
+
+## Привал: записать вылазку, чтобы после выхода из игры продолжить с этого костра.
+## choices — три предмета этого привала: при возвращении они те же, перебрать их выходом нельзя.
+func save_camp(choices: Array) -> void:
+	SaveData.save_sortie({"v": 1, "hero": Upgrades._hero, "part": sortie.part, "dark_time": sortie.dark_time,
+		"elapsed": elapsed, "kills": kills, "hits": hits_taken, "bosses": _bosses_beaten,
+		"level": level, "xp": xp, "shells": shells_this_run, "taken": upgrades_taken.duplicate(),
+		"hp": player.hp, "max_hp": player.max_hp, "revive": _revive_offered,
+		"choices": choices.map(func(c): return c.id)})
+
+
+## Вернуть героя таким, каким он сел у костра: герой, предметы по порядку, сердца, опыт, счёт.
+func _restore(st: Dictionary) -> void:
+	Heroes.apply(Heroes.get_hero(st.get("hero", SaveData.hero)), player)
+	_apply_perks()
+	upgrades_taken = {}
+	var taken: Dictionary = st.get("taken", {})
+	for id: String in taken:
+		var n := int(taken[id])
+		for lvl in range(1, n + 1):
+			if not (lvl == 1 and id == player.weapon):  # оружие героя уже в первом слоте
+				Upgrades.apply(id, player, lvl)
+		upgrades_taken[id] = n
+	if not upgrades_taken.has(player.weapon):
+		upgrades_taken[player.weapon] = 1
+	player.max_hp = int(st.get("max_hp", player.max_hp))
+	player.hp = clampi(int(st.get("hp", player.max_hp)), 1, player.max_hp)
+	elapsed = float(st.get("elapsed", 0.0))
+	kills = int(st.get("kills", 0))
+	hits_taken = int(st.get("hits", 0))
+	_bosses_beaten = int(st.get("bosses", 0))
+	level = int(st.get("level", 1))
+	xp = int(st.get("xp", 0))
+	xp_to_next = int(xp_needed(level) * SortieRun.XP_COST)
+	shells_this_run = int(st.get("shells", 0))
+	_revive_offered = bool(st.get("revive", false))
+	check_super(true)
+
+
+## Суперверсия: гарпуны 5 уровня вместе с амулетом «Рог» становятся «Шквалом».
+## quiet — без надписи и вспышки (вылазка продолжена с привала, шквал уже был).
+func check_super(quiet := false) -> void:
+	var id := Upgrades.super_ready(upgrades_taken, player)
+	if id == "":
+		return
+	player.weapon_slot(id)["super"] = true
+	if quiet:
+		return
+	Sound.play("levelup")
+	Settings.vibrate(120, 0.8)
+	Fx.flash(Color(1, 0.85, 0.4, 0.6), 0.7)
+	Fx.ring(player.global_position, Color(1, 0.85, 0.4), 360.0, 0.8, 14.0)
+	Fx.burst(player.global_position, Color(1, 0.85, 0.4), 40, 460.0, 7.0)
+	hud.show_boss_banner(tr("Суперверсия!"), tr(Upgrades.super_text(id)))
+	Analytics.design("Sortie:Super:%s" % id.capitalize())
 
 
 # --- Пауза -------------------------------------------------------------
@@ -256,6 +339,8 @@ func _close_pause() -> void:
 func _count_hits(hp: int, _max_hp: int) -> void:
 	if hp < _last_hp:
 		hits_taken += 1
+		if tips:
+			tips.push("hearts")
 		_update_task()
 	_last_hp = hp
 
@@ -296,7 +381,7 @@ func _on_spawn_request(enemy_type: String, at: Vector2) -> void:
 		_spawn_enemy.call_deferred(elapsed, enemy_type, at.clamp(ARENA.position, ARENA.end))
 
 
-func _spawn_enemy(elapsed: float, enemy_type := "", at := Vector2.INF) -> void:
+func _spawn_enemy(elapsed: float, enemy_type := "", at := Vector2.INF, elite := false) -> void:
 	var scene: PackedScene = ENEMY_SCENES[enemy_type] if enemy_type != "" else _pick_enemy_type(elapsed)
 	var enemy := scene.instantiate() as Enemy
 	enemy.target = player
@@ -308,6 +393,8 @@ func _spawn_enemy(elapsed: float, enemy_type := "", at := Vector2.INF) -> void:
 	enemy.max_hp = maxi(1, roundi(enemy.max_hp * grow * night.hp))
 	# Обычные враги не быстрее героя без бонусов: от них всегда можно убежать.
 	enemy.speed = minf(enemy.speed * night.speed * (sortie.speed_mult() if sortie else 1.0), MAX_ENEMY_SPEED)
+	if elite:
+		enemy.make_elite()
 	if enemy is Squid:
 		(enemy as Squid).projectile_container = enemy_projectiles
 	elif enemy is Puffer:
@@ -376,7 +463,7 @@ func _boss_intro() -> void:
 	Settings.vibrate(450, 1.0)
 	Fx.flash(Color(0.5, 0.2, 0.8, 0.45), 0.6)
 	# Первая встреча с вожаком: вместо надписи табличка «чем опасен, чем слаб», пока камера на нём.
-	var tell := MobIntro.wanted(Nights.BOSS)
+	var tell := MobIntro.wanted(boss.kind)
 	if not tell:
 		hud.show_boss_banner(tr(boss.title) + "!", boss.subtitle)
 	_boss_flying = true
@@ -391,7 +478,7 @@ func _boss_intro() -> void:
 		tw.tween_callback(func() -> void:
 			if is_instance_valid(boss):
 				hud.visible = false  # полоса здоровья вожака не просвечивает сквозь текст
-				_tell_about(Nights.BOSS, boss, 230.0).closed.connect(_boss_fly_back)
+				_tell_about(boss.kind, boss, 230.0).closed.connect(_boss_fly_back)
 			else:
 				_boss_fly_back())
 		return
@@ -442,7 +529,7 @@ func _add_shells(amount: int) -> void:
 ## Случайный тип врага с учётом весов среди уже открывшихся к этой секунде.
 func _pick_enemy_type(elapsed: float) -> PackedScene:
 	# Записи ночи: [тип, с какой секунды, вес].
-	var open: Array = night.enemies.filter(func(t): return elapsed >= t[1])
+	var open: Array = sortie.enemy_table() if sortie else night.enemies.filter(func(t): return elapsed >= t[1])
 	# Стрелков (кальмаров, рыб-ежей) одновременно немного: иначе экран тонет в чернилах.
 	var alive := {}
 	for e in enemies.get_children():
@@ -481,6 +568,8 @@ func _spawn_gem(at: Vector2, value: int, is_shell := false) -> void:
 	gem.collected.connect(_add_shells if is_shell else _add_xp)
 	gems.add_child(gem)
 	gem.global_position = at
+	if is_shell and tips:
+		tips.push("shell")
 
 
 # --- Опыт и улучшения --------------------------------------------------
@@ -508,7 +597,9 @@ func can_tutor() -> bool:
 ## Первый раз на экране враг, о котором игрок ещё не знает: бой замирает, табличка рассказывает о нём.
 func _watch_new_mobs(delta: float) -> void:
 	_intro_t -= delta
-	if _intro_t > 0.0 or elapsed < INTRO_AFTER or not can_tutor():
+	if elapsed >= GOAL_TIP_AT and not boss:
+		tips.push("goal")
+	if _intro_t > 0.0 or elapsed < maxf(INTRO_AFTER, _intro_next) or not can_tutor():
 		return
 	_intro_t = 0.25
 	var screen := get_viewport().get_visible_rect()
@@ -528,25 +619,34 @@ func _watch_new_mobs(delta: float) -> void:
 			best = e
 	if best:
 		_tell_about(_kind_of(best), best, clampf(best.radius * 2.9 * camera.zoom.x, 80.0, 200.0))
+		return
+	# Первая искра опыта на земле: что это и зачем полоса сверху.
+	if MobIntro.wanted("spark"):
+		for g: Node in gems.get_children():
+			var gem := g as XpGem
+			if gem and not gem.is_shell and area.has_point(gem.get_global_transform_with_canvas().origin):
+				_tell_about("spark", gem, 70.0, hud.xp_rect())
+				return
 
 
 func _kind_of(e: Node) -> String:
 	return e.scene_file_path.get_file().get_basename()
 
 
-func _tell_about(kind: String, who: Node2D, radius: float) -> MobIntro:
+func _tell_about(kind: String, who: Node2D, radius: float, box := Rect2()) -> MobIntro:
 	_intro_open = true
 	joystick.reset()
 	get_tree().paused = true
 	var intro := MobIntro.new()
 	add_child(intro)
-	intro.open(kind, who, radius)
+	intro.open(kind, who, radius, box)
 	intro.closed.connect(_on_intro_closed)
 	return intro
 
 
 func _on_intro_closed() -> void:
 	_intro_open = false
+	_intro_next = elapsed + INTRO_GAP
 	if not _over and not upgrade_menu.visible and not pause_menu.visible and not _boss_flying:
 		get_tree().paused = false
 
@@ -578,6 +678,13 @@ func _offer_upgrade() -> void:
 	Fx.flash(Color(1, 0.85, 0.4, 0.5), 0.5)
 	Fx.ring(player.global_position, Color(1, 0.85, 0.4), 260.0, 0.6, 10.0)
 	Fx.burst(player.global_position, Color(1, 0.85, 0.4), 24, 380.0, 6.0)
+	# Первые два выбора: под предметами подсказка, что такое оружие, амулеты и уровни.
+	upgrade_menu.hint_on = false
+	for key: String in ["upgrade_1", "upgrade_2"]:
+		if not SaveData.seen_mobs.has(key):
+			SaveData.mark_seen(key)
+			upgrade_menu.hint_on = true
+			break
 	upgrade_menu.show_choices(choices, upgrades_taken, player)
 
 
@@ -586,6 +693,7 @@ func _on_upgrade_chosen(id: String) -> void:
 	Upgrades.apply(id, player, upgrades_taken[id])
 	hud.set_health(player.hp, player.max_hp)
 	get_tree().paused = false
+	check_super()
 	if _pending_levels > 0:
 		_offer_upgrade()
 
@@ -644,8 +752,10 @@ func _finish(victory: bool) -> void:
 	upgrade_menu.hide()
 	get_tree().paused = true
 	var gift := 0
-	if sortie and victory:
-		SaveData.light_lantern()
+	if sortie:
+		SaveData.clear_sortie()  # вылазка кончилась: продолжать с привала больше нечего
+		if victory:
+			SaveData.light_lantern()
 	if _first_run:
 		# Первая вылазка дарит ракушки на первый бонус мастерской.
 		SaveData.set_tutorial_done(true)
@@ -664,6 +774,7 @@ func _finish(victory: bool) -> void:
 		"won": victory, "title": night.title, "level": level,
 		"survived": elapsed, "shells": shells_this_run, "gift": gift, "kills": kills, "daily": daily_done,
 		"sortie": sortie != null, "part": tr(sortie.info().title) if sortie else "",
+		"part_done": tr(sortie.info().done) if sortie else "",
 		"darkness": sortie.darkness() if sortie else 0,
 	})
 
@@ -690,6 +801,7 @@ func _report_quit(how: String) -> void:
 
 func _restart() -> void:
 	_report_quit("Restart")
+	SaveData.clear_sortie()  # «Заново» — это новая вылазка с причала
 	Fx.reset()
 	get_tree().paused = false
 	get_tree().reload_current_scene()

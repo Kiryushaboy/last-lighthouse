@@ -127,7 +127,7 @@ func _ready() -> void:
 	SortieIsland.active = Nights.get_night(SaveData.current_night).get("sortie", false)
 	if SortieIsland.active:
 		# Вылазка: вместо этой арены — большой остров из трёх зон, он рисует и строит всё сам.
-		SortieIsland.gate_closed = true
+		SortieIsland.reset()
 		island = SortieIsland.new()
 		add_child(island)
 		set_process(false)
