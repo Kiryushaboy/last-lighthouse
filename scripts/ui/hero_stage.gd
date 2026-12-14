@@ -175,7 +175,7 @@ func refresh() -> void:
 		var cost := Heroes.price()
 		if SaveData.shells >= cost and confirm:
 			var sub := tr("ракушек хватает")
-			if Heroes.others_locked(hero_id) > 0:
+			if Heroes.PRICE_STEP > 0 and Heroes.others_locked(hero_id) > 0:
 				sub = tr("остальные герои подорожают до %d") % Heroes.price_after(Heroes.bought_count() + 1)
 			WatchUi.set_cta(_cta, tr("Купить за %d") % cost, sub, true, true)
 			_cta.set_meta("bump", true)
