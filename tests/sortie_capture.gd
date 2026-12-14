@@ -21,6 +21,9 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	SaveData.current_night = Nights.SORTIE
+	# Таблички обучения здесь не снимаем (для них tests/intro_capture), остаётся только строка привала.
+	SaveData.tutorial_done = true
+	SaveData.seen_mobs = ["crab", "jellyfish", "crab_king", "spark", "upgrade_1", "upgrade_2", "tip_shell", "tip_hearts", "tip_dark", "tip_goal"]
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	await _wait(1.0)

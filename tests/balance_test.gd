@@ -51,7 +51,7 @@ func _initialize() -> void:
 	sd.tutorial_done = true
 	sd._save()
 	# Бот меряет баланс: таблички новых врагов ему не показываем.
-	sd.seen_mobs = ["crab", "jellyfish", "crab_king", "squid", "puffer", "angler", "serpent"]
+	sd.seen_mobs = ["crab", "jellyfish", "crab_king", "squid", "puffer", "angler", "serpent", "spark", "upgrade_1", "upgrade_2", "tip_shell", "tip_hearts", "tip_dark", "tip_goal", "tip_camp"]
 	sd._save()
 	sd.current_night = 97
 	sortie = true

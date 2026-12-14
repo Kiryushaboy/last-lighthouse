@@ -27,6 +27,8 @@ const BOSS_SCENE := preload("res://scenes/enemies/boss.tscn")
 const MENU_SCENE := "res://scenes/menu.tscn"
 var ARENA := Arena.RECT  ## границы мира; в вылазке — большой остров (задаётся в _ready)
 const MAX_ENEMIES := 150
+const INTRO_GAP := 8.0  ## пауза между табличками, чтобы не сыпались подряд
+const GOAL_TIP_AT := 30.0  ## когда подсказать про счёт до вожака
 const INTRO_AFTER := 5.0  ## таблички новых врагов не раньше, чем уйдёт надпись задания
 const SPAWN_MARGIN := 70.0  ## враги появляются чуть дальше края экрана
 ## С 0.47 бой крупнее (камера x2), а ходить можно только по острову: врагов на 20% меньше,
@@ -82,6 +84,8 @@ const REVIVE_PUSH := 700.0  ## толчок врагам при «втором �
 var _first_run := false  ## первая вылазка игрока: подсказка движения и подарок ракушек
 var _intro_open := false  ## на экране табличка нового врага, бой стоит
 var _intro_t := 0.0
+var _intro_next := 0.0  ## раньше этого времени боя новую табличку с паузой не показываем
+var tips: TipLine  ## строки-подсказки без паузы
 var _boss_flying := false  ## камера летит к вожаку и обратно, бой стоит
 var _revive_offered := false  ## «Второй шанс» предлагается один раз за ночь
 var _reviving := false  ## открыто окно «Второй шанс»
@@ -151,6 +155,9 @@ func _ready() -> void:
 		sortie.main = self
 		sortie._resume = saved
 		add_child(sortie)
+		tips = TipLine.new()
+		tips.main = self
+		add_child(tips)
 		if saved.is_empty():
 			hud.show_intro(tr("Вылазка · %s") % tr(sortie.info().title), tr(sortie.info().intro),
 					tr("победите %d врагов, и выйдет вожак") % int(sortie.info().kills))
@@ -326,6 +333,8 @@ func _close_pause() -> void:
 func _count_hits(hp: int, _max_hp: int) -> void:
 	if hp < _last_hp:
 		hits_taken += 1
+		if tips:
+			tips.push("hearts")
 		_update_task()
 	_last_hp = hp
 
@@ -553,6 +562,8 @@ func _spawn_gem(at: Vector2, value: int, is_shell := false) -> void:
 	gem.collected.connect(_add_shells if is_shell else _add_xp)
 	gems.add_child(gem)
 	gem.global_position = at
+	if is_shell and tips:
+		tips.push("shell")
 
 
 # --- Опыт и улучшения --------------------------------------------------
@@ -580,7 +591,9 @@ func can_tutor() -> bool:
 ## Первый раз на экране враг, о котором игрок ещё не знает: бой замирает, табличка рассказывает о нём.
 func _watch_new_mobs(delta: float) -> void:
 	_intro_t -= delta
-	if _intro_t > 0.0 or elapsed < INTRO_AFTER or not can_tutor():
+	if elapsed >= GOAL_TIP_AT and not boss:
+		tips.push("goal")
+	if _intro_t > 0.0 or elapsed < maxf(INTRO_AFTER, _intro_next) or not can_tutor():
 		return
 	_intro_t = 0.25
 	var screen := get_viewport().get_visible_rect()
@@ -600,25 +613,34 @@ func _watch_new_mobs(delta: float) -> void:
 			best = e
 	if best:
 		_tell_about(_kind_of(best), best, clampf(best.radius * 2.9 * camera.zoom.x, 80.0, 200.0))
+		return
+	# Первая искра опыта на земле: что это и зачем полоса сверху.
+	if MobIntro.wanted("spark"):
+		for g: Node in gems.get_children():
+			var gem := g as XpGem
+			if gem and not gem.is_shell and area.has_point(gem.get_global_transform_with_canvas().origin):
+				_tell_about("spark", gem, 70.0, hud.xp_rect())
+				return
 
 
 func _kind_of(e: Node) -> String:
 	return e.scene_file_path.get_file().get_basename()
 
 
-func _tell_about(kind: String, who: Node2D, radius: float) -> MobIntro:
+func _tell_about(kind: String, who: Node2D, radius: float, box := Rect2()) -> MobIntro:
 	_intro_open = true
 	joystick.reset()
 	get_tree().paused = true
 	var intro := MobIntro.new()
 	add_child(intro)
-	intro.open(kind, who, radius)
+	intro.open(kind, who, radius, box)
 	intro.closed.connect(_on_intro_closed)
 	return intro
 
 
 func _on_intro_closed() -> void:
 	_intro_open = false
+	_intro_next = elapsed + INTRO_GAP
 	if not _over and not upgrade_menu.visible and not pause_menu.visible and not _boss_flying:
 		get_tree().paused = false
 
@@ -650,6 +672,13 @@ func _offer_upgrade() -> void:
 	Fx.flash(Color(1, 0.85, 0.4, 0.5), 0.5)
 	Fx.ring(player.global_position, Color(1, 0.85, 0.4), 260.0, 0.6, 10.0)
 	Fx.burst(player.global_position, Color(1, 0.85, 0.4), 24, 380.0, 6.0)
+	# Первые два выбора: под предметами подсказка, что такое оружие, амулеты и уровни.
+	upgrade_menu.hint_on = false
+	for key: String in ["upgrade_1", "upgrade_2"]:
+		if not SaveData.seen_mobs.has(key):
+			SaveData.mark_seen(key)
+			upgrade_menu.hint_on = true
+			break
 	upgrade_menu.show_choices(choices, upgrades_taken, player)
 
 
