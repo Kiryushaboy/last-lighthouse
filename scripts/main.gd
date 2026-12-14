@@ -97,6 +97,7 @@ var _hp_mult := 1.0
 var tutorial := false
 var _pace := 1.0  ## во сколько раз быстрее нарастает темп
 var _tut: Tutorial  ## обучение первой ночи
+const REVIVE_PUSH := 700.0  ## толчок врагам при «втором шансе»: отлетают примерно на 270
 var _revive_offered := false  ## «Второй шанс» предлагается один раз за ночь
 var _reviving := false  ## открыто окно «Второй шанс»
 var sortie: SortieRun  ## ход вылазки; в обычных ночах его нет
@@ -777,8 +778,9 @@ func _on_revive_ad(ok: bool) -> void:
 	player._invulnerable = 2.5
 	_last_hp = player.hp
 	for e: Node2D in enemies.get_children():
-		if e.global_position.distance_to(player.global_position) < 420.0 and e.has_method("hit"):
-			e.hit(9999)
+		# Только отбрасывает: никого не убивает, вожак стоит где стоял.
+		if e is Enemy and not e is Boss and e.global_position.distance_to(player.global_position) < 420.0:
+			e._knock = player.global_position.direction_to(e.global_position) * REVIVE_PUSH
 	Fx.ring(player.global_position, Color(1.0, 0.9, 0.5), 420.0, 0.6, 14.0)
 	Fx.flash(Color(1, 0.95, 0.7, 0.6), 0.6)
 	Sound.play("levelup")
