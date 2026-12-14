@@ -6,4 +6,4 @@
     python3 bake.py     # face.html и top.html — облик А «Анемоня»
     node bake.js        # anya_face.png (портрет анфас) и anya_top.png (вид сверху, смотрит вправо)
 
-Готовые PNG кладутся в `art/mascot/`. Шрифты для доски — из `ui/fonts/`.
+Готовые PNG уменьшаются (портрет до 176×170, спрайт до 128×128) и кладутся в `art/mascot/`. Шрифты для доски — из `ui/fonts/`.
