@@ -2210,15 +2210,6 @@ msgstr "Islet"
 msgid "Тихая гавань"
 msgstr "Safe Haven"
 
-msgid "Фонари ещё не горят. Зажгите первый"
-msgstr "No lanterns lit yet. Light the first one"
-
-msgid "Горят все %d фонарей"
-msgstr "All %d lanterns are lit"
-
-msgid "%s %d %s из %d · до Кракена %d"
-msgstr "%s %d %s of %d · Kraken in %d"
-
 msgid "Горит"
 msgstr "Lit:"
 
@@ -2248,9 +2239,6 @@ msgstr "Cottage"
 
 msgid "Задания"
 msgstr "Quests"
-
-msgid "На островке горит фонарей: %d из 12"
-msgstr "Lanterns lit on the islet: %d of 12"
 
 msgid "нажмите, чтобы начать"
 msgstr "tap to start"
@@ -2582,3 +2570,6 @@ msgstr "Keeper's log · entry %d"
 
 msgid "Причал"
 msgstr "The Pier"
+
+msgid "Путь к маяку: Берег, Глубь, Кракен"
+msgstr "Path to the lighthouse: Shore, Deep, Kraken"

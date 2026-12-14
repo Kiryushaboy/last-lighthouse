@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Интерфейс поверх игры: таймер, опыт, жизни, уровень, кнопка паузы.
 
 signal pause_pressed
+signal intro_done  ## табличка задания закрыта и убрана
 
 @onready var _time: Label = $Root/TimeLabel
 @onready var _hearts: Hearts = $Root/Hearts
@@ -140,9 +141,21 @@ func show_night_banner(title: String, modifier: String, task: String) -> void:
 const INTRO_MIN := 0.6
 var _intro: Control
 var _intro_since := 0
+var _plate: Panel
+var _intro_fading := false
+var _hint: Label
+var _banner_tw: Tween  ## надпись босса/суперверсии: её прячем, когда встаёт табличка задания
+var _banner_args: Array = []  ## что было на этой надписи, чтобы показать её после таблички
 
 func show_intro(title: String, modifier: String, task: String) -> void:
 	var banner: Control = $Root/Banner
+	# Надпись босса или суперверсии, если ещё идёт, иначе спрячет текст таблички посреди показа.
+	if _banner_tw and _banner_tw.is_running():
+		_banner_tw.kill()
+		var again := _banner_args.duplicate()
+		intro_done.connect(func() -> void: show_boss_banner(again[0], again[1]), CONNECT_ONE_SHOT)
+	_banner_tw = null
+	banner.scale = Vector2.ONE
 	$Root/Banner/Title.text = title
 	_fit_banner_title()
 	$Root/Banner/Modifier.text = modifier
@@ -181,14 +194,17 @@ func show_intro(title: String, modifier: String, task: String) -> void:
 	banner.modulate.a = 1.0
 	_intro.modulate.a = 0.0
 	get_tree().paused = true
+	_plate = plate
+	_hint = hint
+	# Табличка идёт за текстом при каждой перекладке: высота строк с переносом известна не сразу,
+	# и снятая один раз мерка на телефоне могла растянуть табличку на весь экран.
+	if not banner.item_rect_changed.is_connected(_fit_plate):
+		banner.item_rect_changed.connect(_fit_plate)
+	_fit_plate()
 	await get_tree().process_frame
 	if _intro == null:
 		return
-	var r := banner.get_global_rect().grow_individual(14, 30, 14, 30)
-	plate.global_position = r.position
-	plate.size = r.size
-	hint.global_position = Vector2(r.position.x, r.end.y + 24.0)
-	hint.size.x = r.size.x
+	_fit_plate()
 	_intro_since = Time.get_ticks_msec()
 	_intro.gui_input.connect(func(e: InputEvent) -> void:
 		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed \
@@ -198,11 +214,23 @@ func show_intro(title: String, modifier: String, task: String) -> void:
 	tw.tween_property(_intro, "modulate:a", 1.0, 0.25)
 
 
+func _fit_plate() -> void:
+	if _intro == null or not is_instance_valid(_plate):
+		return
+	var banner: Control = $Root/Banner
+	var r := banner.get_global_rect().grow_individual(14, 30, 14, 30)
+	_plate.global_position = r.position
+	_plate.size = r.size
+	_hint.global_position = Vector2(r.position.x, r.end.y + 24.0)
+	_hint.size.x = r.size.x
+
+
 func _end_intro() -> void:
 	if _intro == null:
 		return
 	var gone := _intro
 	_intro = null
+	_intro_fading = true
 	get_tree().paused = false
 	var banner: Control = $Root/Banner
 	var tw := create_tween().set_parallel()
@@ -210,12 +238,19 @@ func _end_intro() -> void:
 	tw.tween_property(banner, "modulate:a", 0.0, 0.3)
 	tw.chain().tween_callback(func() -> void:
 		gone.queue_free()
-		banner.hide())
+		if _intro == null:  # новая табличка могла встать, пока гасла старая
+			banner.hide()
+		_intro_fading = false
+		intro_done.emit())
 
 
 ## Крупная надпись при появлении босса. Работает и пока игра на паузе.
 func show_boss_banner(title: String, subtitle: String) -> void:
+	# Пока открыта табличка задания, надпись ждёт: обе живут в одном месте экрана.
+	while _intro != null or _intro_fading:
+		await intro_done
 	var banner: Control = $Root/Banner
+	_banner_args = [title, subtitle]
 	$Root/Banner/Title.text = title
 	_fit_banner_title()
 	$Root/Banner/Modifier.text = subtitle
@@ -225,7 +260,10 @@ func show_boss_banner(title: String, subtitle: String) -> void:
 	banner.modulate.a = 0.0
 	banner.pivot_offset = banner.size / 2.0
 	banner.scale = Vector2(1.4, 1.4)
+	if _banner_tw:
+		_banner_tw.kill()
 	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel()
+	_banner_tw = tw
 	tw.tween_property(banner, "modulate:a", 1.0, 0.25)
 	tw.tween_property(banner, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.chain().tween_interval(1.6)
