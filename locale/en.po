@@ -2210,15 +2210,6 @@ msgstr "Islet"
 msgid "Тихая гавань"
 msgstr "Safe Haven"
 
-msgid "Фонари ещё не горят. Зажгите первый"
-msgstr "No lanterns lit yet. Light the first one"
-
-msgid "Горят все %d фонарей"
-msgstr "All %d lanterns are lit"
-
-msgid "%s %d %s из %d · до Кракена %d"
-msgstr "%s %d %s of %d · Kraken in %d"
-
 msgid "Горит"
 msgstr "Lit:"
 
@@ -2248,9 +2239,6 @@ msgstr "Cottage"
 
 msgid "Задания"
 msgstr "Quests"
-
-msgid "На островке горит фонарей: %d из 12"
-msgstr "Lanterns lit on the islet: %d of 12"
 
 msgid "нажмите, чтобы начать"
 msgstr "tap to start"
@@ -2582,3 +2570,129 @@ msgstr "Keeper's log · entry %d"
 
 msgid "Причал"
 msgstr "The Pier"
+
+msgid "Путь к маяку: Берег, Глубь, Кракен"
+msgstr "Path to the lighthouse: Shore, Deep, Kraken"
+
+msgid "Крепкое сердце"
+msgstr "Strong Heart"
+
+msgid "Начинаете с лишним сердцем"
+msgstr "Start with an extra heart"
+
+msgid "+1 сердце"
+msgstr "+1 heart"
+
+msgid "+2 сердца"
+msgstr "+2 hearts"
+
+msgid "+3 сердца"
+msgstr "+3 hearts"
+
+msgid "Сборы в дорогу"
+msgstr "Packing Up"
+
+msgid "Перед вылазкой сами выбираете предмет из трёх"
+msgstr "Before a sortie, pick an item out of three yourself"
+
+msgid "1 предмет"
+msgstr "1 item"
+
+msgid "2 предмета"
+msgstr "2 items"
+
+msgid "Яркая искра"
+msgstr "Bright Spark"
+
+msgid "Искры дают больше опыта: предметы в бою приходят чаще"
+msgstr "Sparks give more XP: items come more often in battle"
+
+msgid "+8% опыта"
+msgstr "+8% XP"
+
+msgid "+16% опыта"
+msgstr "+16% XP"
+
+msgid "+24% опыта"
+msgstr "+24% XP"
+
+msgid "Четвёртый вариант"
+msgstr "Fourth Option"
+
+msgid "При новом уровне и на привале 4 предмета на выбор вместо 3"
+msgstr "On level up and at camp, choose from 4 items instead of 3"
+
+msgid "4 варианта"
+msgstr "4 options"
+
+msgid "Перебор"
+msgstr "Reroll"
+
+msgid "Не нравятся предметы? Смените все варианты"
+msgstr "Don't like the items? Swap all the options"
+
+msgid "1 раз за вылазку"
+msgstr "once per sortie"
+
+msgid "2 раза за вылазку"
+msgstr "twice per sortie"
+
+msgid "3 раза за вылазку"
+msgstr "3 times per sortie"
+
+msgid "Гроза вожаков"
+msgstr "Bane of Bosses"
+
+msgid "Сильнее бьёте вожаков и Кракена"
+msgstr "Hit bosses and the Kraken harder"
+
+msgid "+8% урона"
+msgstr "+8% damage"
+
+msgid "+16% урона"
+msgstr "+16% damage"
+
+msgid "+24% урона"
+msgstr "+24% damage"
+
+msgid "Тёплый костёр"
+msgstr "Warm Campfire"
+
+msgid "На каждом привале лечит сердца"
+msgstr "Heals hearts at every camp"
+
+msgid "Больше ракушек за вылазку"
+msgstr "More shells per sortie"
+
+msgid "+10% ракушек"
+msgstr "+10% shells"
+
+msgid "+20% ракушек"
+msgstr "+20% shells"
+
+msgid "+30% ракушек"
+msgstr "+30% shells"
+
+msgid "Перед вылазкой"
+msgstr "Before the sortie"
+
+msgid "В бою"
+msgstr "In battle"
+
+msgid "На привале и добыча"
+msgstr "Camp and loot"
+
+msgid "Сменить варианты · осталось %d"
+msgstr "Swap options · %d left"
+
+msgid "Сменить предметы · осталось %d"
+msgstr "Swap items · %d left"
+
+msgid "Сердце вернулось"
+msgstr "A heart is back"
+
+msgid "Сердца вернулись"
+msgstr "Hearts are back"
+
+msgid " · тьма стоит на [b][color=#%s]%d[/color][/b]"
+msgstr " · darkness holds at [b][color=#%s]%d[/color][/b]"

@@ -1,6 +1,6 @@
 extends Node2D
-## Главное меню «Тихая гавань»: островок у маяка, вид сверху (сцена HavenScene). По берегу 12 фонарей:
-## каждая победа в вылазке зажигает один. Золотая кнопка ведёт в вылазку на остров «Причал».
+## Главное меню «Тихая гавань»: островок у маяка, вид сверху (сцена HavenScene).
+## Золотая кнопка ведёт в вылазку на остров «Причал»: один путь Берег → Глубь → Маяк с Кракеном.
 ## Нажимаются сами предметы островка: герой у костра — экран героев, домик — мастерская,
 ## буй на воде — задания дня, сундук на берегу — сундук за рекламу.
 ## Всё собирается кодом; картинки сцены лежат в art/menu/haven, значки в art/menu.
@@ -19,7 +19,6 @@ const MUTED := Color(0.64, 0.71, 0.84)
 
 const HOLD_TIME := 1.2  ## сколько держать «Настройки», чтобы открылось тестовое окно
 
-static var _lit_shown := -1  ## сколько фонарей горело, когда игрок видел экран в прошлый раз
 
 var _test_panel: TestPanel
 var _daily: DailyPanel
@@ -42,7 +41,6 @@ var _chest_tag: HBoxContainer
 var _house: Button
 var _house_tag: HBoxContainer
 var _hero: Button
-var _lamps_tag: HBoxContainer
 var _play: Button
 var _play_pic: TextureRect
 var _play_text: Label
@@ -192,7 +190,7 @@ func _build() -> void:
 	_settings_btn.button_up.connect(func(): _holding = false)
 	top.add_child(_settings_btn)
 
-	# Заголовок: островок и сколько фонарей уже горит.
+	# Заголовок: островок и куда ведёт вылазка.
 	var head := VBoxContainer.new()
 	head.position = Vector2(44, 124)
 	head.size = Vector2(632, 0)
@@ -222,7 +220,6 @@ func _build() -> void:
 	_set_tag(_house_tag, tr("Домик"))
 	_chest_tag = _tag(HavenScene.CHEST + Vector2(0, 26), inset.x)
 	_buoy_tag = _tag(HavenScene.BUOY + Vector2(0, 34), inset.x)
-	_lamps_tag = _tag(HavenScene.lamp_point(0) + Vector2(0, -22), inset.x)
 
 	# Одна главная кнопка.
 	_play = Button.new()
@@ -504,34 +501,27 @@ func _picture(tex: Texture2D, side: int) -> TextureRect:
 
 func _refresh() -> void:
 	var tutorial := not SaveData.tutorial_done
-	var lit := clampi(SaveData.lanterns, 0, HavenScene.LAMPS)
 	_shells.text = _group(SaveData.shells)
 	_scene.set_hero(SaveData.hero)
-	# Новый фонарь вспыхивает, когда игрок возвращается с победой.
-	_scene.set_lit(lit, _lit_shown >= 0 and lit > _lit_shown)
-	_lit_shown = lit
 	if tutorial:
 		_sub.text = tr("Маяк острова погашен. Всё покажем по пути")
 		_play_text.text = tr("В вылазку").to_upper()
 		_play_sub.text = tr("Причал · Берег · около 3 минут")
 	else:
-		if lit == 0:
-			_sub.text = tr("Фонари ещё не горят. Зажгите первый")
-		elif lit >= HavenScene.LAMPS:
-			_sub.text = tr("Горят все %d фонарей") % HavenScene.LAMPS
+		# Один путь Берег → Глубь → Маяк с Кракеном; после первой победы маяк Причала горит.
+		if Story.final_wanted():
+			_sub.text = tr("Путь к маяку: Берег, Глубь, Кракен")
 		else:
-			_sub.text = tr("%s %d %s из %d · до Кракена %d") % [_plural(lit, tr("Горит"), tr("Горят"), tr("Горит")), lit,
-					_plural(lit, tr("фонарь"), tr("фонаря"), tr("фонарей")), HavenScene.LAMPS, HavenScene.LAMPS - lit]
+			_sub.text = tr("Маяк Причала горит")
 		_play_text.text = tr("В вылазку").to_upper()
 		_play_sub.text = tr("Причал · Берег · около 3 минут")
-	_set_tag(_lamps_tag, tr("Фонари"), tr("%d из %d") % [lit, HavenScene.LAMPS])
 	_refresh_today()
 
 
 ## Буй с заданиями дня, сундук на берегу и серия в шапке.
 func _refresh_today() -> void:
 	var on := SaveData.tutorial_done
-	for c: CanvasItem in [_buoy, _buoy_tag, _chest, _chest_tag, _house, _house_tag, _hero, _lamps_tag, _streak_chip]:
+	for c: CanvasItem in [_buoy, _buoy_tag, _chest, _chest_tag, _house, _house_tag, _hero, _streak_chip]:
 		c.visible = on
 	_scene.buoy.visible = on
 	_scene.chest.visible = on

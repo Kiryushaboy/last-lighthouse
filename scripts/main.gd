@@ -157,7 +157,11 @@ func _ready() -> void:
 
 	hud.set_health(player.hp, player.max_hp)
 	hud.set_xp(xp, xp_to_next, level)
-	hud.set_time(time_left)
+	# В вылазке вверху «Тьма N» с первого кадра (таймера ночи нет, иначе там стояло «Рассвет близко»).
+	if night.get("sortie", false):
+		hud.set_time_text(tr("Тьма %d") % int(float(saved.get("dark_time", 0.0)) / 60.0))
+	else:
+		hud.set_time(time_left)
 	_last_hp = player.hp
 	if night.get("sortie", false):
 		sortie = SortieRun.new()
@@ -192,7 +196,7 @@ func _sortie_intro() -> void:
 	# «Сборы в дорогу»: сразу после таблички задания выбрать предметы из трёх.
 	var pack := SaveData.level_of("pack")
 	if pack > 0:
-		await hud.intro_ended
+		await hud.intro_done
 		if _over:
 			return
 		_pack_left = pack
@@ -785,8 +789,6 @@ func _finish(victory: bool) -> void:
 	var gift := 0
 	if sortie:
 		SaveData.clear_sortie()  # вылазка кончилась: продолжать с привала больше нечего
-		if victory:
-			SaveData.light_lantern()
 	if _first_run:
 		# Первая вылазка дарит ракушки на первый бонус мастерской.
 		SaveData.set_tutorial_done(true)

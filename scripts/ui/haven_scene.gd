@@ -2,12 +2,10 @@ class_name HavenScene
 extends Node2D
 ## Сцена главного экрана «Тихая гавань»: островок у маяка, вид сверху.
 ## Неподвижная часть (море, берег, домик, причал, костёр) — одна картинка; поверх неё живут луч маяка,
-## 12 фонарей по берегу (счёт побед в вылазке), костёр, выбранный герой, буй и сундук.
+## костёр, выбранный герой, буй и сундук. Фонарей по берегу нет (решено 14 дек: один путь до Кракена).
 ## Картинки рисует tools/menu_art/make_haven.js. Координаты ниже — в единицах островка (как в макете).
 
 const K := 1.81  ## сколько точек экрана в одной единице островка при scale = 1
-const LAMPS := 12
-const LAMP_SHIFT := 0.1644  ## фонари стоят так, чтобы причал оказался ровно между двумя
 const LH := Vector2(-8, -34)  ## маяк
 const HERO := Vector2(-8, 48)
 const HOUSE := Vector2(-78, 52)
@@ -16,8 +14,6 @@ const CHEST := Vector2(-14, 104)
 const BUOY := Vector2(128, -196)
 
 const BASE := preload("res://art/menu/haven/base.jpg")
-const LAMP_ON := preload("res://art/menu/haven/lamp_on.png")
-const LAMP_OFF := preload("res://art/menu/haven/lamp_off.png")
 const LIGHTHOUSE := preload("res://art/menu/haven/lighthouse.png")
 const BEAM := preload("res://art/menu/haven/beam.png")
 const GLOW := preload("res://art/menu/haven/glow.png")
@@ -29,8 +25,6 @@ var chest: Sprite2D
 var _beam: Sprite2D
 var _fire: Sprite2D
 var _hero: Sprite2D
-var _lamps: Array[Sprite2D] = []
-var _lit := -1
 var _t := 0.0
 
 
@@ -39,8 +33,6 @@ func _ready() -> void:
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_sprite(BASE, Vector2.ZERO)
 	chest = _sprite(CHEST_PIC, CHEST)
-	for i in LAMPS:
-		_lamps.append(_sprite(LAMP_OFF, lamp_point(i)))
 	_beam = _sprite(BEAM, LH)
 	_beam.centered = false
 	_beam.offset = Vector2(-10, -160)
@@ -74,32 +66,9 @@ static func shore(a: float, k := 1.0) -> Vector2:
 	return Vector2(cos(a) * r, sin(a) * r * 1.1)
 
 
-## Где стоит фонарь номер i: первый вверху, дальше по часовой стрелке.
-static func lamp_point(i: int) -> Vector2:
-	return shore(-PI / 2.0 + LAMP_SHIFT + float(i) / LAMPS * TAU, 0.9)
-
-
 ## Точка островка на экране (в координатах слоя сцены).
 func to_screen(at: Vector2) -> Vector2:
 	return position + at * K * scale.x
-
-
-## Сколько фонарей горит. flash — последний только что зажгли: он вспыхивает.
-func set_lit(n: int, flash := false) -> void:
-	n = clampi(n, 0, LAMPS)
-	if n == _lit:
-		return
-	_lit = n
-	for i in LAMPS:
-		_lamps[i].texture = LAMP_ON if i < n else LAMP_OFF
-		_lamps[i].scale = Vector2.ONE * (1.3 if i < n else 1.0)
-	if flash and n > 0:
-		var lamp := _lamps[n - 1]
-		lamp.scale = Vector2.ONE * 3.2
-		lamp.modulate = Color(2.0, 1.8, 1.4)
-		var tw := create_tween().set_parallel()
-		tw.tween_property(lamp, "scale", Vector2.ONE * 1.3, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.5)
-		tw.tween_property(lamp, "modulate", Color.WHITE, 1.2).set_delay(0.5)
 
 
 ## У костра стоит выбранный герой.
@@ -117,5 +86,3 @@ func _process(delta: float) -> void:
 	_fire.scale = Vector2.ONE * (0.95 + 0.08 * sin(_t * 5.1))
 	buoy.position = BUOY * K + Vector2(0, sin(_t * 1.1) * 4.0)
 	buoy.rotation = sin(_t * 0.9) * 0.06
-	for i in _lit:
-		_lamps[i].self_modulate = Color(1, 1, 1, 0.9 + 0.1 * sin(_t * 2.0 + i * 1.7))
