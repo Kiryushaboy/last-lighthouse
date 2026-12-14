@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="background:#000">
+<script src="scene.js"></script>
+<script>
+// Масштаб: 1 единица островка = Z*2 точек картинки. В игре (экран 720) макет 390 × zoom .98 даёт 1.81.
+const Z=0.905,S=Z*2;
+function part(w,h,ox,oy,fn){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');c.translate(ox,oy);c.scale(S,S);fn(c);document.body.appendChild(cv);return cv.toDataURL('image/png')}
+window.OUT={};
+// Фон: море и островок с маяком-основанием, домиком, причалом, костром. 960x2200, центр островка в середине.
+(()=>{const cv=document.createElement('canvas');document.body.appendChild(cv);
+  drawScene(cv,{W:480,H:1100,cam:[240,550],zoom:Z,pierAng:.95,vin0:218,vin1:561});OUT.base=cv.toDataURL('image/jpeg',.92)})();
+OUT.lamp_on=part(72,72,36,36,c=>lamp(c,0,0,true));
+OUT.lamp_off=part(72,72,36,36,c=>lamp(c,0,0,false));
+OUT.lighthouse=part(232,232,116-LH.x*S,116-LH.y*S,c=>lighthouse(c));
+OUT.buoy=part(100,100,50,50,c=>buoy(c,0,0));
+OUT.chest=part(112,112,56,56,c=>chest(c,0,0));
+// Луч: начало в точке (10, 160) картинки, светит вправо.
+OUT.beam=part(620,320,10,160,c=>{const L=330;let bg=c.createLinearGradient(0,0,L,0);bg.addColorStop(0,'rgba(255,232,170,.62)');bg.addColorStop(.35,'rgba(255,215,140,.26)');bg.addColorStop(1,'rgba(255,200,120,0)');
+  c.fillStyle=bg;c.filter='blur(2px)';c.beginPath();c.moveTo(8,-5);c.lineTo(L,-L*.24);c.lineTo(L,L*.24);c.lineTo(8,5);c.closePath();c.fill();
+  bg=c.createLinearGradient(0,0,L*.8,0);bg.addColorStop(0,'rgba(255,245,210,.5)');bg.addColorStop(1,'rgba(255,220,150,0)');c.fillStyle=bg;c.beginPath();c.moveTo(8,-3);c.lineTo(L*.8,-L*.09);c.lineTo(L*.8,L*.09);c.lineTo(8,3);c.closePath();c.fill()});
+// Тёплое пятно света: мерцание костра.
+OUT.glow=part(160,160,80,80,c=>{const g=c.createRadialGradient(0,0,0,0,0,44);g.addColorStop(0,'rgba(255,150,60,.55)');g.addColorStop(.35,'rgba(255,120,40,.2)');g.addColorStop(1,'rgba(255,100,30,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,44,0,TAU);c.fill()});
+document.title='ready';
+</script></body></html>

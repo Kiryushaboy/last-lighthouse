@@ -802,6 +802,8 @@ func _finish(victory: bool) -> void:
 	var records := [false, false]
 	if sortie:
 		star_flags = [false, false, false]
+		if victory:
+			SaveData.light_lantern()
 	elif tutorial:
 		# Обучение звёзд не даёт, зато дарит ракушки на первый бонус мастерской.
 		SaveData.set_tutorial_done(true)

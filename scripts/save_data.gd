@@ -26,6 +26,7 @@ const PERKS := [
 var shells := 0
 var levels := {}  ## id бонуса -> купленный уровень
 var stars := {}  ## номер ночи -> лучший результат в звёздах (0..3)
+var lanterns := 0  ## сколько фонарей «Тихой гавани» зажжено: по одному за победу в вылазке (до 12)
 var current_night := 0  ## какую ночь сейчас играем (не сохраняется)
 var hero := "keeper"  ## выбранный герой
 var heroes := ["keeper"]  ## открытые герои
@@ -47,6 +48,7 @@ func _ready() -> void:
 		shells = cfg.get_value("progress", "shells", 0)
 		levels = cfg.get_value("progress", "levels", {})
 		stars = cfg.get_value("progress", "stars", {})
+		lanterns = cfg.get_value("progress", "lanterns", 0)
 		best_time = cfg.get_value("endless", "best_time", 0.0)
 		hero = cfg.get_value("heroes", "current", "keeper")
 		heroes = cfg.get_value("heroes", "owned", ["keeper"])
@@ -181,6 +183,15 @@ func record_stars(night: int, got: int) -> int:
 	return maxi(got - before, 0)
 
 
+## Победа в вылазке зажигает ещё один фонарь на островке. Возвращает true, если фонарь новый.
+func light_lantern() -> bool:
+	if lanterns >= 12:
+		return false
+	lanterns += 1
+	_save()
+	return true
+
+
 ## Записать результат бесконечной ночи. Возвращает [новый рекорд времени?, новый рекорд врагов?].
 func record_endless(time: float, kills: int) -> Array:
 	var r := [time > best_time, kills > best_kills]
@@ -228,6 +239,7 @@ func _save() -> void:
 	cfg.set_value("progress", "shells", shells)
 	cfg.set_value("progress", "levels", levels)
 	cfg.set_value("progress", "stars", stars)
+	cfg.set_value("progress", "lanterns", lanterns)
 	cfg.set_value("endless", "best_time", best_time)
 	cfg.set_value("heroes", "current", hero)
 	cfg.set_value("heroes", "owned", heroes)
